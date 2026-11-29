@@ -7,8 +7,12 @@ import { AdminPendingCountsQuery } from "@/lib/admin/gql/AdminPendingCounts";
 import { fetchWaitingCount } from "@/lib/admin/reviewsClient";
 
 const CHANGED_EVENT = "admin-pending-changed";
-const VISIBLE_MS = 30_000;
-const HIDDEN_MS = 5 * 60_000;
+/*
+  신고, 버그는 백엔드가 세서 자주 읽어도 Vercel 비용이 없다. 리뷰는 우리 함수가 세고,
+  수집이나 처리 때만 바뀌어 드물게 읽는다(#357). 처리한 뒤와 탭으로 돌아올 때는 둘 다 바로 읽는다.
+*/
+const TICK_MS = 30_000;
+const EVERY = { backend: { visible: 30_000, hidden: 5 * 60_000 }, reviews: { visible: 2 * 60_000, hidden: 30 * 60_000 } };
 
 /** 신고나 버그, 리뷰를 처리한 뒤 불러 메뉴 숫자를 바로 맞춘다. */
 export const refreshPendingCounts = () => window.dispatchEvent(new Event(CHANGED_EVENT));
@@ -35,9 +39,9 @@ const notify = () => listeners.forEach((l) => l());
 
 function start(environment: Environment): () => void {
   let active = true;
-  let readAt = 0;
-  const read = () => {
-    readAt = Date.now();
+  const readAt = { backend: 0, reviews: 0 };
+  const readBackend = () => {
+    readAt.backend = Date.now();
     fetchQuery<AdminPendingCounts>(environment, AdminPendingCountsQuery, {}, { fetchPolicy: "network-only" })
       .toPromise()
       .then((data) => {
@@ -47,7 +51,10 @@ function start(environment: Environment): () => void {
         }
       })
       .catch(() => {});
-    // 리뷰는 우리 서버가 세어서 따로 읽는다. 실패하면 마지막 숫자를 그대로 둔다
+  };
+  // 리뷰는 우리 서버가 세어서 따로 읽는다. 실패하면 마지막 숫자를 그대로 둔다
+  const readReviews = () => {
+    readAt.reviews = Date.now();
     fetchWaitingCount()
       .then((n) => {
         if (active) {
@@ -57,15 +64,22 @@ function start(environment: Environment): () => void {
       })
       .catch(() => {});
   };
+  const read = () => {
+    readBackend();
+    readReviews();
+  };
+  // 타이머가 조금 일찍 울려도 한 바퀴를 건너뛰지 않게 1초 여유를 둔다
+  const due = (kind: keyof typeof EVERY) => Date.now() - readAt[kind] >= EVERY[kind][document.visibilityState === "visible" ? "visible" : "hidden"] - 1_000;
   const tick = () => {
-    if (document.visibilityState === "visible" || Date.now() - readAt >= HIDDEN_MS) read();
+    if (due("backend")) readBackend();
+    if (due("reviews")) readReviews();
   };
   const onVisibility = () => {
     if (document.visibilityState === "visible") read();
   };
 
   read();
-  const timer = window.setInterval(tick, VISIBLE_MS);
+  const timer = window.setInterval(tick, TICK_MS);
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener(CHANGED_EVENT, read);
   return () => {

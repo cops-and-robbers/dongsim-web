@@ -11,7 +11,7 @@ import { bucketFromUri, download, listPrefix } from "@/lib/metrics/play/run";
 import { NotCached, unwrapNotCached } from "@/lib/release/reliable";
 import { asc, play, playToken, PLAY_API, releaseAscToken, StoreError } from "@/lib/release/stores";
 import { ascWrite } from "@/lib/store-page/sendImages";
-import { fromAsc, fromPlay, fromPlayCsv, type Inbox, type Platform, type PlayReview, type Review, type StoreReview } from "./model";
+import { fromAsc, fromPlay, fromPlayCsv, reopenedCount, type Inbox, type Platform, type PlayReview, type Review, type StoreReview } from "./model";
 
 const TABLE = "store_reviews";
 const TAG = "store-reviews";
@@ -120,8 +120,33 @@ export async function inbox(): Promise<Inbox> {
   return { reviews, syncError: sync?.error ?? null, writable: production(), readOnlyReason: production() ? undefined : "답글은 운영 어드민에서만 쓸 수 있어요." };
 }
 
-/** 메뉴 숫자용. 스토어는 부르지 않고 표만 읽는다 */
+/** 스토어는 부르지 않고 표만 읽는다 */
 export const allReviews = readRows;
+
+/**
+ * 메뉴 숫자용 답글 대기 수. 어드민 탭마다 주기적으로 부르니 본문 없이 셀 칸만 읽는다(#357).
+ * 규칙은 stateOf 와 같다: 답글도 넘기기도 없으면 대기, 처리한 뒤 고쳐졌으면 다시 대기.
+ * 앞의 것은 개수만 받고, 뒤의 것은 처리한 리뷰의 시각 두 칸만 읽어 비교한다. 읽지 못하면 null
+ */
+export async function waitingTotal(): Promise<number | null> {
+  try {
+    const [fresh, replied, skipped] = await Promise.all([
+      db().from(TABLE).select("review_id", { count: "exact", head: true }).is("reply", null).is("skipped_at", null),
+      db().from(TABLE).select("reviewed_at,reply_at").not("reply", "is", null),
+      db().from(TABLE).select("reviewed_at,skipped_at").is("reply", null).not("skipped_at", "is", null),
+    ]);
+    const error = fresh.error ?? replied.error ?? skipped.error;
+    if (error) throw new Error(error.message);
+    const pairs: [string, string | null][] = [
+      ...((replied.data ?? []) as { reviewed_at: string; reply_at: string | null }[]).map((r): [string, string | null] => [r.reviewed_at, r.reply_at]),
+      ...((skipped.data ?? []) as { reviewed_at: string; skipped_at: string | null }[]).map((r): [string, string | null] => [r.reviewed_at, r.skipped_at]),
+    ];
+    return (fresh.count ?? 0) + reopenedCount(pairs);
+  } catch (e) {
+    console.error("[reviews] 대기 수", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
 
 async function findRow(platform: Platform, id: string): Promise<Row | null> {
   const { data, error } = await db().from(TABLE).select(COLUMNS).match({ platform, review_id: id }).maybeSingle();

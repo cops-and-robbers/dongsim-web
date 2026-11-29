@@ -59,6 +59,9 @@ export function listFor(tab: Tab, reviews: Review[], platform: Platform | "all")
 
 export const waitingCount = (reviews: Review[]) => reviews.filter((r) => stateOf(r) === "waiting").length;
 
+/** 답글이나 넘기기 뒤에 고쳐진 리뷰 수. [리뷰 시각, 답글이나 넘기기 시각] 쌍을 받는다(editedAfter 와 같은 비교) */
+export const reopenedCount = (pairs: [string, string | null][]) => pairs.filter(([reviewedAt, doneAt]) => isLater(reviewedAt, doneAt)).length;
+
 export const countOf = (text: string) => [...text].length;
 
 /** 답글을 등록할 수 없는 이유. 없으면 null */
