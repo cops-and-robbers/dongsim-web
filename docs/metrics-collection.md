@@ -18,6 +18,7 @@ GitHub Actions
                                        → /api/metrics/ga4
                                        → /api/metrics/admob
                                        → /api/metrics/play
+                                       → /api/metrics/server  (그라파나, 서버 이용과 상태)
 ```
 
 소스마다 라우트를 나눈 이유: 한 소스가 실패해도 나머지는 저장되고, 각 호출이 Vercel 300초 한도 안에 든다.
@@ -35,6 +36,7 @@ GitHub Actions
 | Google Play | `play_daily` | 미국 서부(PT) | 지난달과 이번 달 파일 | API 가 없고 Cloud Storage 에 달마다 CSV(UTF-16). 3~7일 늦게 채워진다. 같은 버킷에 다른 앱 파일도 있어 패키지로 거른다. 아래 "Google Play" |
 | 구글 서치 콘솔 | `gsc_inspection_daily`, `gsc_search_daily`, `gsc_sitemap_daily` | 판정은 한국 날짜, 검색 실적은 미국 서부(PT) | 판정은 오늘만, 실적은 최근 10일 | 실적은 2~3일 늦게 확정돼 `final` 만 받는다. 판정 API 는 그날 상태만 줘서 매일 남겨야 추세가 생긴다. 사이트당 하루 2,000건. 자세한 건 `docs/search-indexing.md` (#309) |
 | 당근 키워드 광고 | `daangn_ads_daily` | Asia/Seoul | 최근 7일 | OpenAPI 는 소재 단위까지만 준다(키워드별 없음). 설치 칸은 측정 서비스를 연결해야 채워져 받지 않는다. 키는 조회 전용이 없다 |
+| 서버(그라파나) | `server_hourly`, `server_daily` | 한국 정시, 한국 날짜 | 최근 3일 | 끝난 시간과 날만 넣는다. 요청도 무전도 없는 시간은 모니터링이 못 모은 시간이라 넣지 않는다(0 으로 넣으면 "아무도 안 썼다"로 읽힌다). `?from=all` 은 Prometheus 가 가진 가장 오래된 날(2026-11-19)부터. 경고 수는 그라파나 상태 기록이 남아 있는 날만 센다. 아래 "서버" |
 
 **App Store 판매 상품 유형(`product_type`)**: `1`, `1F`, `1T` 신규 다운로드 / `3`, `3F` 재다운로드 / `7`, `7F`, `7T` 업데이트.
 
@@ -319,6 +321,16 @@ Play Console 통계에는 2026-07 부터 총노출수, 사용자 노출수(그�
 리포트 버킷의 `store_performance_*` 은 2026-09-30, `total_store_performance_*` 은 2026-08-20 이후 갱신되지 않았다(설치 파일은 10-07 까지 갱신).
 구글이 2026-07 에 스토어 등록정보 지표를 "획득"에서 "설치 버튼 클릭" 기준으로 바꾼다고 했는데, 그 여파로 이 파일이 끊기는 것일 수 있다.
 10월 파일이 계속 안 생기면 스토어 탭의 Google Play 방문자, 획득, 전환율은 9월까지만 보이게 된다. 그때 칸을 접을지 정한다.
+
+## 서버 (그라파나)
+
+서버 화면(`docs/admin-ui.md` "서버")의 지난 값을 쌓는다. 지금 값과 최근 그래프는 화면이 그라파나에서 바로 읽고, 여기에는 끝난 시간과 날만 둔다.
+
+- 왜 쌓나: Prometheus 는 180일까지만 보관한다. 4주 이용 흐름을 볼 때마다 4주치를 다시 물으면 작은 모니터링 서버와 Vercel 사용량을 쓴다. GA4, 광고, 행사 표와 같은 곳에 있으면 "행사 날 서버 부하", "게시물 뒤 요청"을 SQL 하나로 엮는다
+- 화면은 `server_hourly` 에서 4주를 읽고 최근 48시간과 아직 안 쌓인 시간만 그라파나에서 읽는다. 표가 없거나 읽기가 실패하면 4주를 전부 그라파나에서 읽는다
+- 토큰은 서버 화면과 같은 `GRAFANA_TOKEN`(그라파나 서비스 계정 `admin-server-status`, Viewer)
+- 손으로 채우기: `GRAFANA_TOKEN` 과 `.env.local` 의 Supabase 값을 환경에 두고 `lib/metrics/server/run.ts` 의 `runServer({ from: "all" })` 을 부른다(2026-11-30 처음 채움)
+- 처음 연결: `supabase/migrations/0030_server_metrics.sql` 을 SQL Editor 에서 한 번 실행한다
 
 ## 아직 남은 것
 

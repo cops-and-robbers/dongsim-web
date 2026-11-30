@@ -3,7 +3,7 @@
  * 역할은 카드 키만 들고 있고(admin_roles.cards), 카드가 무엇을 어디서 읽는지는 여기가 정본이다.
  */
 
-export type CardKey = "newu" | "ig" | "views" | "ad" | "site" | "fun" | "ret" | "d7" | "post" | "week" | "win" | "dur" | "end" | "games" | "crash" | "anr" | "rel" | "bug" | "rep" | "rv" | "chk" | "ev" | "frame" | "draft";
+export type CardKey = "newu" | "ig" | "views" | "ad" | "site" | "fun" | "ret" | "d7" | "post" | "week" | "win" | "dur" | "end" | "games" | "crash" | "anr" | "rel" | "srv" | "bug" | "rep" | "rv" | "chk" | "ev" | "frame" | "draft";
 export type CardGroup = "성장" | "게임" | "안정성" | "운영" | "준비";
 /** server 는 개요 요약 API 가 계산하고, live 는 화면이 백엔드에서 바로 읽는다 */
 export type CardSource = "server" | "live";
@@ -41,6 +41,7 @@ export const CARDS: Record<CardKey, CardDef> = {
   crash: { title: "Android 비정상 종료율", group: "안정성", size: 1, source: "server", fresh: "최근 28일", href: "/admin/store-check" },
   anr: { title: "응답 없음 비율", group: "안정성", size: 1, source: "server", fresh: "최근 28일", href: "/admin/store-check" },
   rel: { title: "출시 단계", group: "안정성", size: 1, source: "server", fresh: "실시간", href: "/admin/release", todo: true },
+  srv: { title: "서버 상태", group: "안정성", size: 1, source: "server", fresh: "실시간", href: "/admin/server" },
   bug: { title: "미처리 버그", group: "안정성", size: 1, source: "live", fresh: "실시간", href: "/admin/bugs?status=PENDING", todo: true },
   rep: { title: "미처리 신고", group: "운영", size: 1, source: "live", fresh: "실시간", href: "/admin/reports?status=PENDING", todo: true },
   rv: { title: "답글 대기 리뷰", group: "운영", size: 1, source: "live", fresh: "실시간", href: "/admin/reviews", todo: true },
@@ -155,8 +156,16 @@ export type StageData = { kind: "stage"; tracks: { platform: "ios" | "android"; 
 export type DueData = { kind: "due"; title: string | null; due: string | null; daysLeft: number | null; open: number };
 export type EventData = { kind: "event"; label: string | null; day: string | null; done: number; total: number; next: string | null; frames: number; builtinFrame: boolean };
 export type CountData = { kind: "count"; count: number; detail: string | null };
+/** 서버 상태 한 줄(lib/admin/serverStatus.ts headlineOf). task 는 울리는 알림이 있을 때 지금 할 일로 띄울 것 */
+export type ServerData = {
+  kind: "server";
+  tone: "good" | "warn" | "bad" | "idle";
+  label: string;
+  detail: string | null;
+  task: { title: string; detail: string; tone: "urgent" | "soon" } | null;
+};
 
-export type CardData = TrendData | RatioData | LimitData | PostData | StageData | DueData | EventData | CountData;
+export type CardData = TrendData | RatioData | LimitData | PostData | StageData | DueData | EventData | CountData | ServerData;
 export type CardResult = CardData | { kind: "error"; message: string };
 export type OverviewData = { cards: Partial<Record<CardKey, CardResult>>; readAt: string };
 

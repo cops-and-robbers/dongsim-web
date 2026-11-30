@@ -13,6 +13,8 @@ import { releaseBoard } from "@/lib/release/server";
 import { ANR_LIMIT, CRASH_LIMIT, daysLeft } from "@/lib/store-check/model";
 import { manualDeadlines, playVitals } from "@/lib/store-check/server";
 import { readDrafts, readImageDrafts } from "@/lib/store-page/server";
+import { readServerAlerts } from "@/lib/admin/server/grafana";
+import { headlineOf, serverTaskOf } from "@/lib/admin/serverStatus";
 import { CARDS, type CardKey, type CardResult, type OverviewData, type RatioData, type TrendData } from "./cards";
 
 const DAYS = 28;
@@ -135,6 +137,17 @@ async function stageCard(): Promise<CardResult> {
   };
 }
 
+/** 서버 상태(docs/admin-ui.md "서버"). 그라파나의 알림 상태와 기록만 읽는다 */
+async function serverCard(): Promise<CardResult> {
+  const s = await readServerAlerts();
+  if (!s.connected) return { kind: "error", message: "그라파나를 연결하면 볼 수 있어요." };
+  const now = Date.now();
+  const h = headlineOf(s, now);
+  const firing = (s.rules ?? []).some((r) => r.state === "firing");
+  const label = h.tone === "idle" ? "확인 못 함" : h.tone === "good" ? "정상" : firing ? "경고" : "기준 넘음";
+  return { kind: "server", tone: h.tone, label, detail: h.tone === "good" ? h.detail : h.title, task: serverTaskOf(s, now) };
+}
+
 async function vitalCards(keys: CardKey[]): Promise<Partial<Record<CardKey, CardResult>>> {
   const v = await playVitals();
   const out: Partial<Record<CardKey, CardResult>> = {};
@@ -163,6 +176,7 @@ export async function overview(keys: CardKey[]): Promise<OverviewData> {
   if (events.length) jobs.push(eventCards(events).then((r) => Object.assign(cards, r)).catch((e) => events.forEach((k) => (cards[k] = failed(e, "행사를 읽지 못했어요.")))));
   if (has("draft").length) jobs.push(draftCard().then((r) => void (cards.draft = r)).catch((e) => void (cards.draft = failed(e, "초안을 읽지 못했어요."))));
   if (has("chk").length) jobs.push(dueCard().then((r) => void (cards.chk = r)).catch((e) => void (cards.chk = failed(e, "점검 기한을 읽지 못했어요."))));
+  if (has("srv").length) jobs.push(serverCard().then((r) => void (cards.srv = r)).catch((e) => void (cards.srv = failed(e, "서버 상태를 불러오지 못했어요."))));
   if (has("rel").length) jobs.push(stageCard().then((r) => void (cards.rel = r)).catch((e) => void (cards.rel = failed(e, "출시 상태를 읽지 못했어요."))));
 
   await Promise.all(jobs);

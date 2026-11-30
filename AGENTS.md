@@ -45,6 +45,7 @@ pnpm build                 # 검증 기준은 이 빌드의 "Compiled successful
 | Vercel 사용량 경고, `proxy.ts` 매처나 `revalidate` 주기를 바꿀 때 | `docs/gotchas.md` "Vercel 무료 사용량" |
 | 어드민 웹 애플 로그인 설정·문제 해결 | `docs/apple-signin-web.md` |
 | 온라인 게임 입구(`/online`)와 어드민 "온라인 게임" | `docs/online-game.md` |
+| 어드민 "서버"(그라파나 서버 상태, 알림 기록), `GRAFANA_TOKEN` | `docs/admin-ui.md` "서버" |
 | 팀원에게 블로그 글쓰기를 안내할 때 | `docs/blog-writing-guide.md` |
 | 이용약관·개인정보 처리방침 등 법적 문서 | `docs/legal-documents.md` |
 | 행사 값(포토부스, 홈 팝업, /event, 홈 미니게임), 어드민 화면 원칙 | `docs/admin-ui.md` |

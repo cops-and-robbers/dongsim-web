@@ -17,6 +17,7 @@ export const SAMPLE_CARDS: Partial<Record<CardKey, CardResult>> = {
   crash: { kind: "limit", rate: 0.0042, limit: 0.0109 },
   anr: { kind: "limit", rate: 0.0011, limit: 0.0047 },
   rel: { kind: "stage", tracks: [{ platform: "ios", label: "애플 심사 중", tone: "wait", live: "3.2.7" }, { platform: "android", label: "출시 완료", tone: "done", live: "3.2.7" }], next: null },
+  srv: { kind: "server", tone: "good", label: "정상", detail: "가장 최근 경고는 어제 14:22에 온 운영 서버 메모리 경고예요.", task: null },
   chk: { kind: "due", title: "Google Play 판매자 상태를 신고해 주세요", due: "2026-12-01", daysLeft: 21, open: 2 },
   ev: { kind: "event", label: "학교 축제 부스", day: ymd(-5), done: 4, total: 6, next: "시험 인쇄를 해 주세요", frames: 2, builtinFrame: false },
   frame: { kind: "event", label: "학교 축제 부스", day: ymd(-5), done: 4, total: 6, next: "시험 인쇄를 해 주세요", frames: 2, builtinFrame: false },

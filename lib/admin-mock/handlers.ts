@@ -3,6 +3,7 @@
 // delay()로 약간의 지연을 줘서 로딩 상태 UX를 실제처럼 다듬을 수 있게 한다.
 import { graphql, http, HttpResponse, delay } from "msw";
 import { mockAppConfig, mockApplyAppConfig, mockUploadBanner } from "./appConfig";
+import { mockServerStatus } from "./server";
 import { mockApplyWebgame, mockWebgame, mockWebgameMonitor } from "./webgame";
 import { mockEvent, mockEvents, mockSaveEvent, mockSaveMinigame } from "./events";
 import { mockCompany, mockRemovePerson, mockRemoveRecord, mockSavePerson, mockSaveRecord, mockSkipEvent } from "./company";
@@ -509,6 +510,12 @@ export const handlers = [
   http.get("/api/admin/webgame/monitor", async () => {
     await delay(400);
     return HttpResponse.json(mockWebgameMonitor());
+  }),
+
+  // 서버 화면. 로컬에서는 실제 그라파나에 닿지 않는다. ?scenario= 로 상황을 고른다(lib/admin-mock/server.ts)
+  http.get("/api/admin/server", async ({ request }) => {
+    await delay(400);
+    return HttpResponse.json(mockServerStatus(request.url));
   }),
 
   http.get("/api/admin/webgame", async () => {
