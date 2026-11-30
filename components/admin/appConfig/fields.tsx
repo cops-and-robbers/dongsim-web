@@ -148,3 +148,70 @@ export function HttpsUrlInput({
     </div>
   );
 }
+
+/**
+ * 글자 수를 세는 입력. 칸이 max 를 넘겨 받지 않고, 남은 수를 오른쪽에 보여 준다.
+ * lines 가 2 이상이면 여러 줄 칸이 되고 그 줄 수를 넘는 줄바꿈은 받지 않는다. 앱 모달이 그 줄 수에 맞춰 그려져서다.
+ */
+export function CountedTextInput({
+  id,
+  value,
+  max,
+  lines = 1,
+  onChange,
+  placeholder,
+  disabled,
+  invalid,
+}: {
+  id: string;
+  value: string;
+  max: number;
+  lines?: number;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+}) {
+  const left = max - value.length;
+  const count = (
+    <span aria-hidden className={`shrink-0 pr-3.5 text-[12px] tabular-nums ${left <= 0 ? "text-sd-warning" : "text-sd-fg-subtle"}`}>
+      {value.length}/{max}
+    </span>
+  );
+  const box = `flex rounded-xl border bg-sd-surface transition focus-within:border-accent ${invalid ? "border-sd-critical" : "border-sd-line"} ${disabled ? "opacity-50" : ""}`;
+  const field = "min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-[14px] text-sd-fg outline-none placeholder:text-sd-placeholder";
+  if (lines > 1) {
+    return (
+      <div className={`${box} items-end`}>
+        <textarea
+          id={id}
+          value={value}
+          rows={lines}
+          disabled={disabled}
+          placeholder={placeholder}
+          maxLength={max}
+          aria-invalid={invalid || undefined}
+          onChange={(e) => onChange(e.target.value.split("\n").slice(0, lines).join("\n"))}
+          className={`${field} resize-none leading-relaxed`}
+        />
+        <span className="pb-2.5">{count}</span>
+      </div>
+    );
+  }
+  return (
+    <div className={`${box} items-center`}>
+      <input
+        id={id}
+        value={value}
+        disabled={disabled}
+        placeholder={placeholder}
+        maxLength={max}
+        autoComplete="off"
+        aria-invalid={invalid || undefined}
+        onChange={(e) => onChange(e.target.value)}
+        className={field}
+      />
+      {count}
+    </div>
+  );
+}

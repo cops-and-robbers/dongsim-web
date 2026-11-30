@@ -8,13 +8,15 @@ import { DemoHome } from "@/components/demo/scenes/DemoHome";
 import { DemoCommunityList } from "@/components/demo/scenes/DemoCommunityList";
 import { DemoTabBar } from "@/components/demo/DemoTabBar";
 import { appColors } from "@/lib/app-tokens";
+import { EventModalOverlay } from "@/components/admin/appConfig/EventModalPreview";
+import { EVENT_EXAMPLE_IMAGE, EVENT_LANGS, isActiveAt, readForApp, type EventLang } from "@/lib/admin/eventModal";
 import { appVersionOutcome, evidenceLayout, evidenceUrls, versionSamples, type AppConfigValues, type VersionOutcome } from "@/lib/admin/appConfig";
 
 // 앱 설정 옆의 폰. 고르는 값이 앱의 어느 화면, 어느 자리에 나오는지 실제 앱 화면으로 보여 준다.
 // 화면은 사이트 데모(components/demo)의 실측 장면을 그대로 쓰고, 없는 화면은 앱 코드를 옮겼다.
 // 저장 전 값으로 그리고, 안의 버튼을 눌러 사용자가 겪을 일을 따라가 볼 수 있다.
 
-export type PreviewScene = "maintenance" | "version" | "community-ad" | "game-end-ad" | "banner" | "evidence";
+export type PreviewScene = "maintenance" | "version" | "community-ad" | "game-end-ad" | "banner" | "evidence" | "event-modal";
 
 // 고른 값이 나오는 자리 표시. 앱에는 없는 관리자용 테두리다
 const SPOT = "rounded-[14px] outline outline-[3px] outline-offset-[3px] outline-[#339DFF]";
@@ -27,6 +29,7 @@ export function AppPreview({ scene, values }: { scene: PreviewScene; values: App
   const [sampleIndex, setSampleIndex] = useState(0);
   const [tapNote, setTapNote] = useState<string | null>(null);
   const [evidenceOpened, setEvidenceOpened] = useState<number | null>(null);
+  const [lang, setLang] = useState<EventLang>("ko");
 
   const samples = versionSamples(values);
   // 값이 바뀌어 고르던 버전이 사라지면 첫 버전을 보여 준다
@@ -49,7 +52,15 @@ export function AppPreview({ scene, values }: { scene: PreviewScene; values: App
       <div className="mx-auto w-full max-w-[280px] lg:max-w-[clamp(200px,calc((100svh_-_208px)*9/19),280px)]">
         <PhoneFrame clock="9:41" unbounded>
           <AppScreen playing scrollRef={screenRef} statusBar={appColors.white} className="bg-white">
-            <Scene key={`${scene}-${sample?.version}-${outcome}-${replay}`} scene={scene} values={values} outcome={outcome} onTap={setTapNote} evidenceOpened={opened} />
+            <Scene
+              key={`${scene}-${sample?.version}-${outcome}-${replay}`}
+              scene={scene}
+              values={values}
+              outcome={outcome}
+              onTap={setTapNote}
+              evidenceOpened={opened}
+              lang={lang}
+            />
           </AppScreen>
         </PhoneFrame>
       </div>
@@ -102,11 +113,56 @@ export function AppPreview({ scene, values }: { scene: PreviewScene; values: App
         </div>
       )}
 
+      {scene === "event-modal" && (
+        <div className="mt-3 text-center">
+          <p className="mb-1.5 text-[12px] font-medium text-sd-fg-subtle">미리보기 언어</p>
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {EVENT_LANGS.map((l) => (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={l === lang}
+                onClick={() => {
+                  setLang(l);
+                  restart();
+                }}
+                className={`rounded-lg px-2.5 py-1 text-[12px] font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-accent ${
+                  l === lang ? "bg-accent-weak text-accent" : "bg-sd-gray-200 text-sd-fg-subtle hover:text-sd-fg-muted"
+                }`}
+              >
+                {LANG_NAMES[l]}
+              </button>
+            ))}
+            {tapNote && (
+              <button
+                type="button"
+                onClick={restart}
+                className="rounded-lg bg-sd-gray-200 px-2.5 py-1 text-[12px] font-semibold text-sd-fg-subtle outline-none transition hover:text-sd-fg-muted focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                다시 띄우기
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <p aria-live="polite" className="mt-3 text-center text-[13px] leading-relaxed text-sd-fg-muted">
         {tapNote ?? captionOf(scene, values, outcome, sample?.version ?? "")}
       </p>
     </div>
   );
+}
+
+const LANG_NAMES: Record<EventLang, string> = { ko: "한국어", en: "English", ja: "日本語" };
+
+function eventCaption(raw: string) {
+  if (!raw) return "안 띄우기를 골라 앱 홈에 모달이 뜨지 않아요.";
+  const modal = readForApp(raw);
+  if (modal?.imageUrl === EVENT_EXAMPLE_IMAGE) return "그림을 올리면 예시 그림 자리에 나와요.";
+  if (!modal) return "지금 설정으로는 앱에 모달이 뜨지 않아요. 왼쪽 설정을 확인해 주세요.";
+  const now = Date.now();
+  if (!isActiveAt(modal, now)) return modal.until !== null && now >= modal.until ? "기간이 끝나 지금은 뜨지 않아요." : "시작 시각이 되면 앱 홈을 열 때 이렇게 떠요.";
+  return "앱 홈을 열면 이렇게 떠요. 버튼을 눌러 보거나 모달을 닫아 보세요.";
 }
 
 function captionOf(scene: PreviewScene, v: AppConfigValues, outcome: VersionOutcome, version: string) {
@@ -125,6 +181,8 @@ function captionOf(scene: PreviewScene, v: AppConfigValues, outcome: VersionOutc
     case "game-end-ad":
       if (!adsOn) return "전체 광고가 꺼져 있어 게임이 끝나도 광고가 나오지 않아요.";
       return v.game_end_ads_enabled === "true" ? "게임을 마치고 나갈 때 전면 광고가 떠요. 닫으면 다음 화면이 보여요." : "지금 설정이면 광고 없이 바로 넘어가요.";
+    case "event-modal":
+      return eventCaption(v.home_event_modal);
     case "evidence":
       return "게임이 끝날 때와 검거 현황에서 이 보드가 보여요.";
     case "banner":
@@ -139,13 +197,24 @@ function Scene({
   outcome,
   onTap,
   evidenceOpened,
+  lang,
 }: {
   scene: PreviewScene;
   values: AppConfigValues;
   outcome: VersionOutcome;
   onTap: (note: string) => void;
   evidenceOpened: number;
+  lang: EventLang;
 }) {
+  if (scene === "event-modal") {
+    const modal = readForApp(values.home_event_modal);
+    return (
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <Home />
+        {modal && <EventModalOverlay modal={modal} lang={lang} onTap={onTap} spot={SPOT} />}
+      </div>
+    );
+  }
   if (scene === "evidence") return <EvidenceBoard urls={evidenceUrls(values)} opened={evidenceOpened} />;
   if (scene === "maintenance") return <MaintenanceScreen message={values.maintenance_message} spot />;
   if (scene === "version") return <VersionScene values={values} outcome={outcome} onTap={onTap} />;
