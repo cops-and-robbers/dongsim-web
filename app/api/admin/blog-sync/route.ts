@@ -12,7 +12,7 @@ import { checkAdmin } from "@/lib/admin/server/checkAdmin";
  *   2. 서버에만 있는 시크릿을 붙여 동기화를 대신 호출한다
  *
  * 권한 확인은 백엔드 수정 없이 기존 것을 재사용한다 - 어드민 전용 GraphQL
- * (adminDashboard)을 그 토큰으로 호출해 보면, 토큰이 유효한지와 어드민인지가
+ * (checkAdmin, 가벼운 `__typename` 질의)을 그 토큰으로 호출해 보면, 토큰이 유효한지와 어드민인지가
  * 한 번에 검증된다. 일반 유저 토큰이면 백엔드가 거부한다.
  */
 

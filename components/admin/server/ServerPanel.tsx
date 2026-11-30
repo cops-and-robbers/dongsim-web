@@ -80,7 +80,7 @@ function Prod({ s, range, onRange, strip }: { s: ServerStatus; range: RangeKey; 
   const db = m?.db;
   return (
     <>
-      <Block title="지금">
+      <Block title="지금" right="게임 앱에서 온 요청만 세요">
         {!m ? (
           <p className="text-[13px] text-sd-fg-subtle">{s.errors.metrics ?? "지금 값을 불러오지 못했어요."}</p>
         ) : (
@@ -112,7 +112,7 @@ function Prod({ s, range, onRange, strip }: { s: ServerStatus; range: RangeKey; 
           <div className="space-y-8">
             <div>
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <p className="text-[13px] font-semibold text-sd-fg-muted">요청과 오류</p>
+                <p className="text-[13px] font-semibold text-sd-fg-muted">앱 요청과 오류</p>
                 <p className="text-[12px] text-sd-fg-subtle">{requestSummary(t.requests, t.errors)}</p>
               </div>
               <RequestBars requests={t.requests} errors={t.errors} range={range} />
