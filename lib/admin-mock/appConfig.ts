@@ -37,6 +37,8 @@ let template: RemoteConfigTemplate = {
     event_evidence_image_1_url: value(""),
     event_evidence_image_2_url: value(""),
     event_evidence_image_3_url: value(""),
+    // 콘솔에는 빈 값으로 만들어 두었다(버전 111)
+    home_event_modal: value(""),
   },
 };
 const history: AppConfigHistoryItem[] = [

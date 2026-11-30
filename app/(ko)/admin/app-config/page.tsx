@@ -12,7 +12,11 @@ import { PreviewPane } from "@/components/admin/ops/PreviewPane";
 import { WorldClock } from "@/components/admin/ops/WorldClock";
 import { BannerImagePicker } from "@/components/admin/appConfig/BannerImagePicker";
 import { EvidenceImagePicker } from "@/components/admin/appConfig/EvidenceImagePicker";
-import { HttpsUrlInput, VersionInput } from "@/components/admin/appConfig/fields";
+import { EventModalImagePicker } from "@/components/admin/appConfig/EventModalImagePicker";
+import { CountedTextInput, HttpsUrlInput, VersionInput } from "@/components/admin/appConfig/fields";
+import { Checkbox } from "@/components/admin/Checkbox";
+import { Dropdown } from "@/components/admin/Dropdown";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SingleDatePicker } from "@/components/admin/metrics/DateRangePicker";
 import { TimeSelect } from "@/components/admin/metrics/TimeSelect";
 import {
@@ -35,6 +39,31 @@ import {
   type AppConfigState,
   type AppConfigValues,
 } from "@/lib/admin/appConfig";
+import {
+  buildEventModal,
+  EVENT_DESTINATIONS,
+  EXAMPLE_LEFT,
+  exampleEventModalForm,
+  type EventModalField,
+  previewEventModal,
+  EVENT_LANGS,
+  EVENT_TEXT,
+  EVENT_TEXT_KEYS,
+  newEventId,
+  parseEventModal,
+  ratioFor,
+  textKeysFor,
+  validateEventModal,
+  type EventDestination,
+  type EventDismiss,
+  type EventLang,
+  type EventModalForm,
+  type EventPosition,
+  type EventRatio,
+  type EventStyle,
+  type EventTextKey,
+  type KstDateTime,
+} from "@/lib/admin/eventModal";
 import { AppConfigError, applyAppConfig, fetchAppConfig } from "@/lib/admin/appConfigClient";
 import { formatDateTime } from "@/lib/admin/format";
 import { useListParams } from "@/lib/admin/useListParams";
@@ -51,7 +80,7 @@ const END_TIME_TIMING = "새 버전 앱의 점검 화면에는 바로 보여요.
 const EVIDENCE_TIMING = "새 버전 앱은 다음 게임부터 새 사진이 나와요. 게임 중에 바꾸면 앱을 다시 켠 사람만 새 사진을 볼 수 있으니 행사 전에 바꿔 주세요. 이 기능이 없는 옛 버전 앱에는 앱에 든 사진이 나와요.";
 const CONSOLE_HISTORY = `https://console.firebase.google.com/project/${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID}/config/env/firebase/history`;
 
-const PARAMS = { tab: ["maintenance", "version", "ads", "banner", "evidence"] } as const;
+const PARAMS = { tab: ["maintenance", "version", "ads", "banner", "evidence", "event-modal"] } as const;
 type Tab = (typeof PARAMS.tab)[number];
 type AdScene = "community-ad" | "game-end-ad";
 
@@ -116,6 +145,7 @@ export default function AppConfigPage() {
     ads: draftFor("ads"),
     banner: draftFor("banner"),
     evidence: draftFor("evidence"),
+    "event-modal": draftFor("event-modal"),
   }));
 
   const tab = current.tab;
@@ -143,6 +173,7 @@ export default function AppConfigPage() {
               { label: "광고", value: "ads" },
               { label: "홈 배너", value: "banner" },
               { label: "이벤트 게임", value: "evidence" },
+              { label: "행사 모달", value: "event-modal" },
             ]}
           />
 
@@ -154,7 +185,7 @@ export default function AppConfigPage() {
             <PreviewPane>
               <AppPreview
                 scene={scene}
-                values={{ ...state.values, ...drafts.maintenance, ...drafts.version, ...drafts.ads, ...drafts.banner, ...drafts.evidence }}
+                values={{ ...state.values, ...drafts.maintenance, ...drafts.version, ...drafts.ads, ...drafts.banner, ...drafts.evidence, ...drafts["event-modal"] }}
               />
             </PreviewPane>
           </div>
@@ -203,6 +234,9 @@ function Panels({
       </div>
       <div hidden={tab !== "evidence"}>
         <EvidencePanel {...shared} onDraft={onDrafts.evidence} />
+      </div>
+      <div hidden={tab !== "event-modal"}>
+        <EventModalPanel {...shared} onDraft={onDrafts["event-modal"]} />
       </div>
     </>
   );
@@ -872,6 +906,416 @@ function EvidencePanel({ values, canEdit, apply, onDraft }: Shared) {
           title="이대로 적용할까요?"
           items={describeChanges(values, changes)}
           note={EVIDENCE_TIMING}
+          pending={pending}
+          error={error}
+          onClose={() => setReviewing(false)}
+          onConfirm={() => run(changes, () => setReviewing(false))}
+        />
+      )}
+    </SectionCard>
+  );
+}
+
+// ── 행사 모달 ─────────────────────────────────────────────
+// 앱은 값 하나(JSON)를 읽는다. 사람이 JSON, 경로, 비율, id 를 몰라도 되게 고르기로만 만들고, 앱이 숨기는 조합은 저장 전에 막는다.
+// 규칙은 lib/admin/eventModal.ts, 근거는 docs/admin-ui.md "앱 설정 > 행사 모달"
+
+const STYLE_OPTIONS: { value: EventStyle; label: string; hint: string }[] = [
+  { value: "card", label: "카드", hint: "그림 아래에 제목, 설명, 버튼이 나와요" },
+  { value: "poster", label: "그림만", hint: "그림을 누르면 이동해요" },
+  { value: "full", label: "꽉 찬 그림과 버튼", hint: "그림 위에 버튼이 나와요" },
+];
+
+const CARD_RATIOS: { value: EventRatio; label: string }[] = [
+  { value: "16:9", label: "가로 16:9" },
+  { value: "1:1", label: "정사각형 1:1" },
+  { value: "4:5", label: "세로 4:5" },
+];
+
+const DISMISS_OPTIONS: { value: EventDismiss; label: string; hint: string }[] = [
+  { value: "forever", label: "다시 보지 않기", hint: "누른 사람에게는 이 행사가 다시 뜨지 않아요." },
+  { value: "today", label: "오늘은 다시 보지 않기", hint: "누른 날만 안 뜨고, 다음 날 다시 떠요." },
+  { value: "none", label: "닫기만", hint: "앱을 켤 때마다 한 번씩 떠요." },
+];
+
+const LANG_LABELS: Record<EventLang, string> = { ko: "한국어", en: "English", ja: "日本語" };
+// 앱은 사용자 언어 → 영어 → 한국어 순서로 문구를 찾는다. 탭마다 비웠을 때 무엇이 나오는지 알려 준다
+const LANG_HINT: Record<EventLang, string> = {
+  ko: "칸을 비워 두면 앱에 그 줄이 나오지 않아요.",
+  en: "영어 문구를 비워 두면 한국어 문구가 나와요. 한국어 문구도 비어 있으면 그 줄이 나오지 않아요.",
+  ja: "일본어 문구를 비워 두면 영어 문구가 나와요. 영어 문구도 비어 있으면 한국어 문구가 나와요.",
+};
+
+const TEXT_PLACEHOLDER: Record<EventTextKey, string> = {
+  badge: "예: 12.20 (토) ~ 12.25 (목)",
+  title: "예: 크리스마스 술래잡기",
+  body: "예: 친구와 함께 산타를 잡아요",
+  button: "예: 보러 가기",
+};
+
+/** 모양 고르기 카드 안의 작은 그림. 고르기 전에 결과 모양이 보이게 한다 */
+function StyleSketch({ style }: { style: EventStyle }) {
+  const bar = "rounded-full bg-sd-gray-400";
+  return (
+    <span aria-hidden className="flex h-[76px] w-[52px] flex-col overflow-hidden rounded-[8px] border border-sd-line bg-sd-surface">
+      {style === "card" && (
+        <>
+          <span className="h-[26px] bg-accent-weak" />
+          <span className="flex flex-1 flex-col items-center gap-[4px] pt-[6px]">
+            <span className={`h-[4px] w-[28px] ${bar}`} />
+            <span className={`h-[3px] w-[20px] ${bar} opacity-60`} />
+            <span className="mt-[2px] h-[8px] w-[36px] rounded-[3px] bg-accent" />
+          </span>
+        </>
+      )}
+      {style === "poster" && <span className="flex-1 bg-accent-weak" />}
+      {style === "full" && (
+        <span className="relative flex-1 bg-accent-weak">
+          <span className="absolute inset-x-[6px] bottom-[6px] h-[8px] rounded-[3px] bg-sd-surface" />
+        </span>
+      )}
+      <span className="h-[10px] border-t border-sd-hairline" />
+    </span>
+  );
+}
+
+function ChoiceCards<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  disabled,
+  sketch,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; hint: string }[];
+  onChange: (v: T) => void;
+  disabled: boolean;
+  sketch?: (v: T) => ReactNode;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={`grid gap-2 sm:grid-cols-3 ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-accent ${
+              active ? "border-accent bg-accent-weak" : "border-sd-line bg-sd-surface hover:bg-sd-pressed"
+            }`}
+          >
+            {sketch?.(o.value)}
+            <span className="min-w-0">
+              <span className={`block text-[14px] ${active ? "font-semibold text-sd-fg" : "font-medium text-sd-fg-muted"}`}>{o.label}</span>
+              <span className="mt-0.5 block text-[12px] leading-snug text-sd-fg-subtle">{o.hint}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 시작이나 끝 한쪽. 비워 두면 그쪽이 열려 있다 */
+function PeriodEdge({
+  label,
+  openLabel,
+  value,
+  onChange,
+  minDate,
+  disabled,
+}: {
+  label: string;
+  openLabel: string;
+  value: KstDateTime | null;
+  onChange: (v: KstDateTime | null) => void;
+  minDate: string;
+  disabled: boolean;
+}) {
+  return (
+    <div className={disabled ? "pointer-events-none opacity-50" : ""}>
+      <p className="mb-1.5 text-[13px] font-semibold text-sd-fg-subtle">{label}</p>
+      <div className="flex flex-wrap items-start gap-2">
+        <SegmentedControl<"open" | "pick">
+          value={value ? "pick" : "open"}
+          onChange={(v) => onChange(v === "open" ? null : { date: minDate, time: "" })}
+          options={[
+            { label: openLabel, value: "open" },
+            { label: "날짜 고르기", value: "pick" },
+          ]}
+        />
+        {value && (
+          <>
+            <SingleDatePicker value={value.date} min={value.date < minDate ? value.date : minDate} max={addDays(minDate, 365)} onChange={(date) => onChange({ ...value, date })} />
+            <TimeSelect value={value.time} onChange={(time) => onChange({ ...value, time })} label={label} placeholder="시각" allDay />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EventModalPanel({ values, canEdit, apply, onDraft }: Shared) {
+  const raw = values.home_event_modal;
+  // 화면을 연 시각. 새 id 와 "이미 지난 기간" 검사가 이 값을 쓴다
+  const [now] = useState(() => Date.now());
+  const [{ form: saved, readable }] = useState(() => parseEventModal(raw));
+  const [freshId] = useState(() => newEventId(now));
+  const [form, setForm] = useState<EventModalForm>(saved);
+  const [renew, setRenew] = useState(false);
+  const [lang, setLang] = useState<EventLang>("ko");
+  const [reviewing, setReviewing] = useState(false);
+  const { pending, error, run, clear } = useApply(apply);
+  const editable = canEdit(["home_event_modal"]);
+  const today = kstToday(now);
+
+  // id 는 칸으로 두지 않는다. 처음 만드는 행사거나 "새 행사로"를 고르면 새로 짓고, 고치기만 하면 그대로 둔다
+  const isNew = !saved.id || !saved.on;
+  const id = isNew || renew ? freshId : saved.id;
+  const next = buildEventModal(form, id);
+  // 콘솔에서 적은 값은 칸 순서가 달라도 같은 내용이면 고친 게 아니다
+  const edited = next !== buildEventModal(saved, saved.id) || !readable;
+  const changes = edited ? diffAppConfig(values, { home_event_modal: next }) : {};
+  const dirty = edited || renew;
+  const errors = validateEventModal(form, now);
+  const hasError = Object.keys(errors).length > 0;
+  const keys = textKeysFor(form.style, form.destination);
+  const ratio = ratioFor(form.style, form.cardRatio);
+
+  // 옆 폰은 그림을 아직 안 올렸어도 그림 자리를 보여 준다. 저장 값(next)과는 따로 만든다
+  const preview = previewEventModal(form, id);
+  useEffect(() => onDraft({ home_event_modal: preview }), [onDraft, preview]);
+
+  const set = (patch: Partial<EventModalForm>) => setForm((f) => ({ ...f, ...patch }));
+  const [refilling, setRefilling] = useState(false);
+  // 예시로 다시 채워도 올린 그림은 남긴다. 다시 올리는 수고가 크고, 그림은 예시가 없다
+  const fillExample = () => setForm((f) => ({ ...exampleEventModalForm(now), imageUrl: f.imageUrl, style: f.style, position: f.position, cardRatio: f.cardRatio }));
+  const turnOn = () => {
+    // 처음 띄우는데 아무것도 안 적었으면 예시로 채워, 빈 칸 대신 결과를 보면서 고치게 한다
+    const blank = !form.imageUrl && EVENT_TEXT_KEYS.every((key) => EVENT_LANGS.every((l) => !form.text[key][l].trim()));
+    if (isNew && blank) fillExample();
+    else set({ on: true });
+  };
+  const setText = (key: EventTextKey, value: string) => setForm((f) => ({ ...f, text: { ...f.text, [key]: { ...f.text[key], [lang]: value } } }));
+  // 예시 문구가 남은 칸은 틀린 게 아니라 아직 안 고친 것이다. 처음 띄우자마자 칸이 전부 빨개지지 않게 흐린 안내로 두고, 저장만 막는다
+  const realError = (field: EventModalField) => (errors[field] === EXAMPLE_LEFT ? undefined : errors[field]);
+  const langsWithError = EVENT_LANGS.filter((l) => l !== lang && keys.some((k) => realError(`${k}.${l}`)));
+  const langsWithExample = EVENT_LANGS.filter((l) => l !== lang && keys.some((k) => errors[`${k}.${l}`] === EXAMPLE_LEFT));
+
+  return (
+    <SectionCard title="행사 모달">
+      <div className="space-y-5">
+        <Intro>앱 홈을 열면 뜨는 행사 안내예요. 모양을 고르고 그림과 문구를 넣어 주세요. 앱에 어떻게 뜨는지 오른쪽에서 볼 수 있어요.</Intro>
+
+        {!readable && <Callout variant="warning">저장된 설정으로는 앱에 모달이 뜨지 않아요. 새로 만들거나 &quot;안 띄우기&quot;로 적용해 주세요.</Callout>}
+
+        <div className={editable ? "" : "pointer-events-none opacity-50"}>
+          <SegmentedControl<string>
+            value={form.on ? "on" : "off"}
+            onChange={(v) => (v === "on" ? turnOn() : set({ on: false }))}
+            options={[
+              { label: "띄우기", value: "on" },
+              { label: "안 띄우기", value: "off" },
+            ]}
+          />
+        </div>
+
+        {form.on && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sd-fill px-4 py-3">
+              <p className="text-[13px] leading-relaxed text-sd-fg-muted">예시 문구가 남은 칸은 행사에 맞게 바꿔야 저장할 수 있어요.</p>
+              <Button variant="neutral" size="sm" onClick={() => setRefilling(true)} disabled={!editable}>
+                예시로 다시 채우기
+              </Button>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-[13px] font-semibold text-sd-fg-subtle">모양</p>
+              <ChoiceCards<EventStyle>
+                label="모양"
+                value={form.style}
+                options={STYLE_OPTIONS}
+                onChange={(style) => set({ style })}
+                disabled={!editable}
+                sketch={(v) => <StyleSketch style={v} />}
+              />
+            </div>
+
+            <div className={editable ? "" : "pointer-events-none opacity-50"}>
+              <p className="mb-1.5 text-[13px] font-semibold text-sd-fg-subtle">뜨는 자리</p>
+              <SegmentedControl<EventPosition>
+                value={form.position}
+                onChange={(position) => set({ position })}
+                options={[
+                  { label: "가운데", value: "center" },
+                  { label: "아래에서 올라오기", value: "bottom" },
+                ]}
+              />
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-[13px] font-semibold text-sd-fg-subtle">그림{form.style === "card" ? " (선택)" : ""}</p>
+              {form.style === "card" && (
+                <div className={`mb-3 ${editable ? "" : "pointer-events-none opacity-50"}`}>
+                  <SegmentedControl<EventRatio> value={form.cardRatio} onChange={(cardRatio) => set({ cardRatio })} options={CARD_RATIOS} />
+                </div>
+              )}
+              <EventModalImagePicker value={form.imageUrl} ratio={ratio} onChange={(imageUrl) => set({ imageUrl })} error={errors.image} disabled={!editable} />
+              <p className="mt-1.5 text-[13px] leading-relaxed text-sd-fg-subtle">
+                {form.style === "card" ? "그림 없이 글만 띄울 수도 있어요." : "세로 4:5 그림 한 장을 띄워요. 문구는 그림 안에 넣어 주세요."}
+              </p>
+            </div>
+
+            {keys.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[13px] font-semibold text-sd-fg-subtle">문구</p>
+                  <SegmentedControl<EventLang> value={lang} onChange={setLang} options={EVENT_LANGS.map((l) => ({ label: LANG_LABELS[l], value: l }))} />
+                </div>
+                {langsWithError.length > 0 ? (
+                  <p role="alert" className="text-[13px] leading-relaxed text-sd-critical">
+                    문구에서 {langsWithError.map((l) => LANG_LABELS[l]).join(", ")} 탭을 확인해 주세요.
+                  </p>
+                ) : (
+                  langsWithExample.length > 0 && (
+                    <p className="text-[13px] leading-relaxed text-sd-fg-subtle">저장하려면 {langsWithExample.map((l) => LANG_LABELS[l]).join(", ")} 탭의 예시 문구도 바꿔 주세요.</p>
+                  )
+                )}
+                {keys.map((key) => {
+                  const def = EVENT_TEXT[key];
+                  const fieldId = `event-${key}-${lang}`;
+                  const fieldError = realError(`${key}.${lang}`);
+                  const exampleLeft = errors[`${key}.${lang}`] === EXAMPLE_LEFT;
+                  return (
+                    <Field
+                      key={key}
+                      id={fieldId}
+                      label={`${def.label}${key === "button" || (key === "title" && !form.imageUrl) ? "" : " (선택)"}`}
+                      error={fieldError}
+                      hint={exampleLeft ? EXAMPLE_LEFT : undefined}
+                    >
+                      <CountedTextInput
+                        id={fieldId}
+                        value={form.text[key][lang]}
+                        max={def.max}
+                        lines={def.lines}
+                        placeholder={lang === "ko" ? TEXT_PLACEHOLDER[key] : form.text[key].ko || undefined}
+                        onChange={(v) => setText(key, v)}
+                        disabled={!editable}
+                        invalid={Boolean(fieldError)}
+                      />
+                    </Field>
+                  );
+                })}
+                <p className="text-[13px] leading-relaxed text-sd-fg-subtle">
+                  {LANG_HINT[lang]}
+                </p>
+              </div>
+            )}
+
+            <Field
+              id="event-destination"
+              label={form.style === "poster" ? "그림을 눌렀을 때" : "버튼을 눌렀을 때"}
+              error={errors.destination}
+              hint={form.destination === "none" ? "버튼 없이 떠요." : undefined}
+            >
+              <div className={`flex flex-wrap items-center gap-2 ${editable ? "" : "pointer-events-none opacity-50"}`}>
+                <Dropdown<EventDestination>
+                  value={form.destination}
+                  onChange={(destination) => set({ destination })}
+                  options={EVENT_DESTINATIONS.map((d) => ({ label: d.label, value: d.value }))}
+                />
+                {form.destination === "post" && (
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="event-destination"
+                      aria-label="모집글 번호"
+                      value={form.postId}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder="모집글 번호"
+                      onChange={(e) => set({ postId: e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 10) })}
+                      className={`h-10 w-28 rounded-xl border bg-sd-surface px-3.5 text-[14px] tabular-nums text-sd-fg outline-none transition placeholder:text-sd-placeholder focus:border-accent ${
+                        errors.destination ? "border-sd-critical" : "border-sd-line"
+                      }`}
+                    />
+                  </div>
+                )}
+                {form.destination === "web" && (
+                  <div className="min-w-[220px] flex-1">
+                    <HttpsUrlInput id="event-destination" value={form.webUrl} onChange={(webUrl) => set({ webUrl })} invalid={Boolean(errors.destination)} />
+                  </div>
+                )}
+              </div>
+            </Field>
+
+            <div>
+              <p className="mb-1.5 text-[13px] font-semibold text-sd-fg-subtle">닫는 방법</p>
+              <ChoiceCards<EventDismiss> label="닫는 방법" value={form.dismiss} options={DISMISS_OPTIONS} onChange={(dismiss) => set({ dismiss })} disabled={!editable} />
+            </div>
+
+            <div className="space-y-3">
+              <PeriodEdge label="시작" openLabel="바로" value={form.from} onChange={(from) => set({ from })} minDate={today} disabled={!editable} />
+              <PeriodEdge label="끝" openLabel="끌 때까지" value={form.until} onChange={(until) => set({ until })} minDate={form.from?.date && form.from.date > today ? form.from.date : today} disabled={!editable} />
+              {errors.period ? (
+                <p role="alert" className="text-[13px] leading-relaxed text-sd-critical">
+                  {errors.period}
+                </p>
+              ) : (
+                <p className="text-[13px] leading-relaxed text-sd-fg-subtle">한국 시간 기준이에요. 끝나는 시각이 되면 더 이상 뜨지 않아요.</p>
+              )}
+            </div>
+
+            {!isNew && (
+              <Checkbox checked={renew} onChange={setRenew} disabled={!editable}>
+                새 행사로 저장 (이미 닫은 사람에게도 다시 띄우기)
+              </Checkbox>
+            )}
+          </>
+        )}
+
+        <SaveBar
+          dirty={dirty}
+          disabled={(form.on && hasError) || !editable || Object.keys(changes).length === 0}
+          onReset={() => {
+            setForm(saved);
+            setRenew(false);
+          }}
+          onReview={() => {
+            clear();
+            setReviewing(true);
+          }}
+        />
+      </div>
+
+      <ConfirmDialog
+        open={refilling}
+        title="예시로 다시 채울까요?"
+        message="지금 설정한 문구와 버튼, 기간이 예시로 바뀌어요. 올린 그림과 모양은 그대로예요."
+        confirmText="예시로 채우기"
+        onConfirm={() => {
+          fillExample();
+          setRefilling(false);
+        }}
+        onClose={() => setRefilling(false)}
+      />
+
+      {reviewing && (
+        <ChangeDialog
+          title="이대로 적용할까요?"
+          items={describeChanges(values, changes)}
+          note={
+            !form.on
+              ? "앱을 새로 켜면 모달이 뜨지 않아요."
+              : isNew || renew
+                ? "앱을 새로 켜면 새 행사가 떠요. 전에 닫은 사람에게도 다시 떠요."
+                : "앱을 새로 켜면 고친 내용이 보여요. 이미 닫은 사람에게는 다시 뜨지 않아요."
+          }
           pending={pending}
           error={error}
           onClose={() => setReviewing(false)}

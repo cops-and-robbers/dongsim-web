@@ -25,6 +25,7 @@ import {
   type AppConfigChanges,
   type AppConfigState,
 } from "@/lib/admin/appConfig";
+import { isOurEventModalUrl, readForApp } from "@/lib/admin/eventModal";
 import { recordChange } from "@/lib/changes/server";
 
 /**
@@ -69,7 +70,7 @@ export async function PUT(req: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "요청을 읽지 못했어요." }, { status: 400 });
   }
 
-  // 정해 둔 14개 말고는 받지 않는다. 앱에 없는 값이나 콘솔에서 쓰는 다른 값을 이 경로로 바꿀 수 없다
+  // 정해 둔 값(APP_CONFIG_KEYS) 말고는 받지 않는다. 앱에 없는 값이나 콘솔에서 쓰는 다른 값을 이 경로로 바꿀 수 없다
   const requested: AppConfigChanges = {};
   for (const [key, value] of Object.entries(body.changes)) {
     if (!isAppConfigKey(key) || typeof value !== "string") {
@@ -97,6 +98,12 @@ export async function PUT(req: Request): Promise<NextResponse> {
 
     if (EVIDENCE_KEYS.some((key) => changes[key] && !isOurEvidenceUrl(changes[key], storageBucket()))) {
       return NextResponse.json({ error: "이 이미지 주소는 쓸 수 없어요. 새로 올려 주세요." }, { status: 400 });
+    }
+
+    // 행사 모달 그림도 우리 event-modals 폴더에 올린 것만 내보낸다
+    const eventImage = changes.home_event_modal ? readForApp(changes.home_event_modal)?.imageUrl : null;
+    if (eventImage && !isOurEventModalUrl(eventImage, storageBucket())) {
+      return NextResponse.json({ error: "이 그림은 쓸 수 없어요. 새로 올려 주세요." }, { status: 400 });
     }
 
     const errors = validateChanges(values, changes);

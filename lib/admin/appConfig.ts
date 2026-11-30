@@ -2,6 +2,8 @@
 // 값 이름은 앱의 lib/core/services/remote_config/remote_config_keys.dart 와 같아야 한다.
 // 설계와 근거는 docs/admin-ui.md "앱 설정"
 
+import { EVENT_MODAL_KEY, eventModalError } from "./eventModal.ts";
+
 export const APP_CONFIG_KEYS = [
   "maintenance",
   "maintenance_message",
@@ -17,6 +19,7 @@ export const APP_CONFIG_KEYS = [
   "event_evidence_image_1_url",
   "event_evidence_image_2_url",
   "event_evidence_image_3_url",
+  "home_event_modal",
 ] as const;
 
 export type AppConfigKey = (typeof APP_CONFIG_KEYS)[number];
@@ -47,6 +50,8 @@ const APP_DEFAULTS: AppConfigValues = {
   event_evidence_image_1_url: "",
   event_evidence_image_2_url: "",
   event_evidence_image_3_url: "",
+  // 비어 있으면 앱은 행사 모달을 띄우지 않는다
+  home_event_modal: "",
 };
 
 const LABELS: Record<AppConfigKey, string> = {
@@ -64,6 +69,7 @@ const LABELS: Record<AppConfigKey, string> = {
   event_evidence_image_1_url: "증거 사진 1번",
   event_evidence_image_2_url: "증거 사진 2번",
   event_evidence_image_3_url: "증거 사진 3번",
+  home_event_modal: "행사 모달",
 };
 
 // 한 카드에서 함께 저장하는 묶음. 고친 묶음의 규칙만 본다. 콘솔에서 넣어 둔 다른 묶음의 값 때문에 저장이 막히면 안 된다
@@ -73,6 +79,7 @@ const GROUPS: AppConfigKey[][] = [
   ["ads_enabled", "community_ads_enabled", "game_end_ads_enabled"],
   ["banner_enabled", "banner_image_url", "banner_link_url"],
   ["event_evidence_image_1_url", "event_evidence_image_2_url", "event_evidence_image_3_url"],
+  ["home_event_modal"],
 ];
 
 type Parameter = {
@@ -92,7 +99,7 @@ export type RemoteConfigTemplate = {
 const appReadsTrue = (raw: string) => ["true", "1"].includes(raw.toLowerCase());
 
 /**
- * 템플릿에서 14개 값을 읽는다. 조건이 걸린 값(conditioned)은 사람마다 다르게 내려가서 한 값으로 보여 줄 수 없다.
+ * 템플릿에서 정해 둔 값(APP_CONFIG_KEYS)을 읽는다. 조건이 걸린 값(conditioned)은 사람마다 다르게 내려가서 한 값으로 보여 줄 수 없다.
  * 지금은 조건이 없지만, 콘솔에서 걸면 화면은 그 값을 잠근다.
  */
 export function readAppConfig(template: RemoteConfigTemplate) {
@@ -189,6 +196,10 @@ export function validateAppConfig(values: AppConfigValues): Partial<Record<AppCo
     else if (values[key] && previous && !values[previous]) errors[key] = `${i}번 사진을 먼저 올려 주세요.`;
   });
 
+  // 앱은 읽지 못하는 행사 모달을 말없이 띄우지 않는다. 화면을 거치지 않고 보낸 값도 여기서 막는다
+  const eventError = eventModalError(values.home_event_modal);
+  if (eventError) errors.home_event_modal = eventError;
+
   return errors;
 }
 
@@ -213,6 +224,8 @@ const showValue = (key: AppConfigKey, value: string, side: "before" | "after") =
   if (isBooleanKey(key)) return value === "true" ? "켜짐" : "꺼짐";
   // 긴 저장소 주소는 읽어도 알 수 없다. 사진은 옆 폰에서 본다
   if (isEvidenceKey(key)) return !value ? "없음" : side === "before" ? "지금 사진" : "새 사진";
+  // JSON 을 그대로 보여 주면 읽을 수 없다. 내용은 옆 폰에서 본다
+  if (key === EVENT_MODAL_KEY) return !value ? "꺼짐" : side === "before" ? "지금 모달" : "새 모달";
   return value || "없음";
 };
 
@@ -277,7 +290,7 @@ export function versionSamples(values: AppConfigValues) {
 
 /** Firebase 버전 설명에 남기는 한 줄. 콘솔의 변경 내역과 화면의 이력에 그대로 보인다. */
 export function describeForHistory(actor: string, before: AppConfigValues, changes: AppConfigChanges) {
-  const lines = describeChanges(before, changes).map((c) => (c.key === "banner_image_url" || c.key === "banner_link_url" || isEvidenceKey(c.key) ? `${c.label} 변경` : `${c.label} ${c.before}→${c.after}`));
+  const lines = describeChanges(before, changes).map((c) => (c.key === "banner_image_url" || c.key === "banner_link_url" || c.key === EVENT_MODAL_KEY || isEvidenceKey(c.key) ? `${c.label} 변경` : `${c.label} ${c.before}→${c.after}`));
   return `${actor}: ${lines.join(", ")}`.slice(0, 200);
 }
 
