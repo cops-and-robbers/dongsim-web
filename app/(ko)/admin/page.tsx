@@ -44,8 +44,9 @@ export default function AdminOverviewPage() {
 }
 
 function Overview() {
-  // 진행중 게임, 처리 대기 수는 지금 상태라 열어 둔 동안 뒤에서 새로 받는다(lib/admin/useLiveRefresh.ts)
-  const live = useLiveRefresh();
+  // 진행중 게임, 처리 대기 수는 지금 상태라 열어 둔 동안 뒤에서 새로 받는다(lib/admin/useLiveRefresh.ts).
+  // 개요가 읽는 adminDashboard 는 백엔드가 매번 DB 조회 11개를 돌려서 1분마다 읽는다(#363). 진행 중 게임 수가 1분 늦어도 할 일은 같다
+  const live = useLiveRefresh(60_000);
   const fresh = { fetchKey: live, fetchPolicy: "store-and-network" } as const;
   const dashboard = useLazyLoadQuery<AdminDashboard>(AdminDashboardQuery, {}, fresh);
   const d = dashboard.adminDashboard;

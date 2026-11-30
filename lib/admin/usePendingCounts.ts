@@ -8,11 +8,12 @@ import { fetchWaitingCount } from "@/lib/admin/reviewsClient";
 
 const CHANGED_EVENT = "admin-pending-changed";
 /*
-  신고, 버그는 백엔드가 세서 자주 읽어도 Vercel 비용이 없다. 리뷰는 우리 함수가 세고,
+  신고, 버그는 백엔드가 세서 Vercel 비용은 없지만, 어드민 화면마다 메뉴가 떠 있어 운영 백엔드 요청이 쌓인다(#363).
+  메뉴 숫자는 1분 늦어도 할 일이 달라지지 않아 보이는 동안 1분, 숨긴 탭은 10분마다 읽는다. 리뷰는 우리 함수가 세고,
   수집이나 처리 때만 바뀌어 드물게 읽는다(#357). 처리한 뒤와 탭으로 돌아올 때는 둘 다 바로 읽는다.
 */
 const TICK_MS = 30_000;
-const EVERY = { backend: { visible: 30_000, hidden: 5 * 60_000 }, reviews: { visible: 2 * 60_000, hidden: 30 * 60_000 } };
+const EVERY = { backend: { visible: 60_000, hidden: 10 * 60_000 }, reviews: { visible: 2 * 60_000, hidden: 30 * 60_000 } };
 
 /** 신고나 버그, 리뷰를 처리한 뒤 불러 메뉴 숫자를 바로 맞춘다. */
 export const refreshPendingCounts = () => window.dispatchEvent(new Event(CHANGED_EVENT));
