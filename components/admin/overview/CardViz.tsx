@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AppStoreMark, GooglePlayMark } from "@/components/admin/icons";
-import { changeOf, LOW_DEN, ratioOf, type CountData, type DueData, type EventData, type LimitData, type PostData, type RatioData, type StageData, type TrendData } from "@/lib/admin/overview/cards";
+import { changeOf, LOW_DEN, ratioOf, type ServerData, type CountData, type DueData, type EventData, type LimitData, type PostData, type RatioData, type StageData, type TrendData } from "@/lib/admin/overview/cards";
 
 // 개요 카드의 그림 (docs/admin-ui.md "개요 카드"). 지표마다 읽는 법이 달라 모양도 다르다.
 // 추이는 꺾은선, 비율은 고리, 기준이 있는 값은 기준선 막대, 쌓이는 일은 큰 숫자와 상태 문구다.
@@ -220,6 +220,22 @@ export function Queue({ count, unit }: { count: number; unit: string }) {
         <span className="ml-0.5 text-[16px]">{unit}</span>
       </Big>
       <Note tone={count ? "critical" : "info"}>{count ? "확인이 필요해요." : "모두 처리됐어요."}</Note>
+    </>
+  );
+}
+
+/** 서버 상태. 점과 글자가 같은 말을 하고(색만으로 말하지 않기), 아래 한 줄이 무엇 때문인지 말한다 */
+export function Server({ d }: { d: ServerData }) {
+  const big = ({ good: "fg", warn: "warning", bad: "critical", idle: "fg" } as const)[d.tone];
+  const note = ({ good: "subtle", warn: "warning", bad: "critical", idle: "subtle" } as const)[d.tone];
+  const dot = { good: "bg-sd-positive", warn: "bg-sd-warning", bad: "bg-sd-critical animate-pulse", idle: "bg-sd-fg-subtle" }[d.tone];
+  return (
+    <>
+      <div className="flex items-center gap-2">
+        <span className={`size-2.5 shrink-0 rounded-full ${dot}`} aria-hidden />
+        <Big tone={big}>{d.label}</Big>
+      </div>
+      {d.detail && <Note tone={note}>{d.detail}</Note>}
     </>
   );
 }

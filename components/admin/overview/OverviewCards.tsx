@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { Count, Due, Frames, Limit, NextEvent, Note, Post, Queue, Ratio, Stage, Trend, Big } from "@/components/admin/overview/CardViz";
+import { Count, Due, Frames, Limit, NextEvent, Note, Post, Queue, Ratio, Server, Stage, Trend, Big } from "@/components/admin/overview/CardViz";
 import { CARDS, pack, type CardKey, type CardResult, type LiveValues, type OverviewData } from "@/lib/admin/overview/cards";
 import { END_REASON_LABEL, formatDuration, labelOf } from "@/lib/admin/format";
 import { fetchOverview } from "@/lib/admin/overviewClient";
@@ -81,6 +81,8 @@ function ServerViz({ k, r }: { k: CardKey; r: CardResult | undefined }) {
       return k === "frame" ? <Frames d={r} /> : <NextEvent d={r} />;
     case "count":
       return <Count d={r} empty="보내지 않은 초안이 없어요." />;
+    case "server":
+      return <Server d={r} />;
   }
 }
 
