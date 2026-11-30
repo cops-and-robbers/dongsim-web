@@ -42,7 +42,9 @@ import {
 import {
   buildEventModal,
   EVENT_DESTINATIONS,
+  EXAMPLE_LEFT,
   exampleEventModalForm,
+  type EventModalField,
   previewEventModal,
   EVENT_LANGS,
   EVENT_TEXT,
@@ -1100,7 +1102,10 @@ function EventModalPanel({ values, canEdit, apply, onDraft }: Shared) {
     else set({ on: true });
   };
   const setText = (key: EventTextKey, value: string) => setForm((f) => ({ ...f, text: { ...f.text, [key]: { ...f.text[key], [lang]: value } } }));
-  const langsWithError = EVENT_LANGS.filter((l) => l !== lang && keys.some((k) => errors[`${k}.${l}`]));
+  // 예시 문구가 남은 칸은 틀린 게 아니라 아직 안 고친 것이다. 처음 띄우자마자 칸이 전부 빨개지지 않게 흐린 안내로 두고, 저장만 막는다
+  const realError = (field: EventModalField) => (errors[field] === EXAMPLE_LEFT ? undefined : errors[field]);
+  const langsWithError = EVENT_LANGS.filter((l) => l !== lang && keys.some((k) => realError(`${k}.${l}`)));
+  const langsWithExample = EVENT_LANGS.filter((l) => l !== lang && keys.some((k) => errors[`${k}.${l}`] === EXAMPLE_LEFT));
 
   return (
     <SectionCard title="행사 모달">
@@ -1172,17 +1177,28 @@ function EventModalPanel({ values, canEdit, apply, onDraft }: Shared) {
                   <p className="text-[13px] font-semibold text-sd-fg-subtle">문구</p>
                   <SegmentedControl<EventLang> value={lang} onChange={setLang} options={EVENT_LANGS.map((l) => ({ label: LANG_LABELS[l], value: l }))} />
                 </div>
-                {langsWithError.length > 0 && (
+                {langsWithError.length > 0 ? (
                   <p role="alert" className="text-[13px] leading-relaxed text-sd-critical">
                     문구에서 {langsWithError.map((l) => LANG_LABELS[l]).join(", ")} 탭을 확인해 주세요.
                   </p>
+                ) : (
+                  langsWithExample.length > 0 && (
+                    <p className="text-[13px] leading-relaxed text-sd-fg-subtle">저장하려면 {langsWithExample.map((l) => LANG_LABELS[l]).join(", ")} 탭의 예시 문구도 바꿔 주세요.</p>
+                  )
                 )}
                 {keys.map((key) => {
                   const def = EVENT_TEXT[key];
                   const fieldId = `event-${key}-${lang}`;
-                  const fieldError = errors[`${key}.${lang}`];
+                  const fieldError = realError(`${key}.${lang}`);
+                  const exampleLeft = errors[`${key}.${lang}`] === EXAMPLE_LEFT;
                   return (
-                    <Field key={key} id={fieldId} label={`${def.label}${key === "button" || (key === "title" && !form.imageUrl) ? "" : " (선택)"}`} error={fieldError}>
+                    <Field
+                      key={key}
+                      id={fieldId}
+                      label={`${def.label}${key === "button" || (key === "title" && !form.imageUrl) ? "" : " (선택)"}`}
+                      error={fieldError}
+                      hint={exampleLeft ? EXAMPLE_LEFT : undefined}
+                    >
                       <CountedTextInput
                         id={fieldId}
                         value={form.text[key][lang]}
