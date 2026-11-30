@@ -20,6 +20,8 @@ const DAY = 24 * HOUR;
 const KST = 9 * HOUR;
 const REFETCH_DAYS = 3;
 const PROD = 'env="prod"';
+// 앱이 보낸 요청만 센다. /graphql 은 어드민, /actuator 는 수집기다(lib/admin/server/grafana.ts 의 APP 과 같다, #363)
+const APP = `${PROD},uri!~"/graphql|/actuator.*"`;
 
 type Matrix = { status: string; data: { result: { metric: Record<string, string>; values: [number, string][] }[] } };
 type Vector = { status: string; data: { result: { value: [number, string] }[] } };
@@ -91,7 +93,7 @@ export async function collectServer({ from, now = Date.now() }: { from?: string;
   else start = today - REFETCH_DAYS * DAY;
   const lastHour = hourStart(now); // 이 시간은 아직 끝나지 않았다
 
-  const sum = (m: string, extra = "") => `sum(increase(http_server_requests_seconds_${m}{${PROD}${extra}}[1h]))`;
+  const sum = (m: string, extra = "") => `sum(increase(http_server_requests_seconds_${m}{${APP}${extra}}[1h]))`;
   const [req, err, lsum, people, rooms] = await Promise.all([
     stepped(get, sum("count"), start, lastHour, HOUR),
     stepped(get, `${sum("count", ',status=~"5.."')} or vector(0)`, start, lastHour, HOUR),
@@ -128,7 +130,7 @@ export async function collectServer({ from, now = Date.now() }: { from?: string;
     maxDay(host("prod").mem),
     maxDay(host("prod").disk),
     maxDay(`max(jvm_memory_used_bytes{${PROD},id="G1 Old Gen"} / jvm_memory_max_bytes{${PROD},id="G1 Old Gen"})`),
-    stepped(get, `1000 * max(max_over_time(http_server_requests_seconds_max{${PROD}}[1d]))`, start, lastDay, DAY),
+    stepped(get, `1000 * max(max_over_time(http_server_requests_seconds_max{${APP}}[1d]))`, start, lastDay, DAY),
     maxDay("sum(livekit_participant_total)"),
     maxDay("sum(livekit_room_total)"),
     maxDay(host("voice").cpu),

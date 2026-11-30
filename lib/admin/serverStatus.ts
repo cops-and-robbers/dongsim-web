@@ -495,6 +495,7 @@ export function bucketLabel(start: number, step: number, range: RangeKey): strin
 export function pathLabel(uri: string): { path: string | null; note: string | null } {
   if (uri === "/**") return { path: null, note: "없는 주소로 온 요청" };
   if (uri === "/connection") return { path: uri, note: "게임 실시간 연결" };
+  if (uri === "/graphql") return { path: uri, note: "어드민 요청" };
   return { path: uri, note: null };
 }
 

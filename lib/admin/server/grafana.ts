@@ -85,13 +85,16 @@ async function series(query: string, start: number, step: number, count: number)
 
 // 알림 규칙과 같은 식이다(백엔드 저장소 infra/monitoring/grafana/provisioning/alerting/rules.yml)
 const PROD = 'env="prod"';
+// 앱이 보낸 요청. /graphql 은 어드민만 쓰고(2026-11 운영 요청의 74%), /actuator 는 수집기가 부른다.
+// 요청, 오류, 응답 시간과 이용 흐름은 사용자 기준이어야 해서 둘을 뺀다. 경로별 표에는 그대로 둔다(#363)
+const APP = `${PROD},uri!~"/graphql|/actuator.*"`;
 const Q = {
   slotsUp: `sum(up{job="be",${PROD}})`,
-  rpm: `sum(rate(http_server_requests_seconds_count{${PROD}}[5m])) * 60`,
+  rpm: `sum(rate(http_server_requests_seconds_count{${APP}}[5m])) * 60`,
   // 5xx 시계열은 배포 뒤 첫 오류 전까지 없어서 비면 0 으로 본다(값은 "-"인데 오류율은 0% 로 나오지 않게)
-  req1h: `sum(increase(http_server_requests_seconds_count{${PROD}}[1h])) or vector(0)`,
-  err1h: `sum(increase(http_server_requests_seconds_count{${PROD},status=~"5.."}[1h])) or vector(0)`,
-  avgMs: `1000 * sum(rate(http_server_requests_seconds_sum{${PROD}}[5m])) / sum(rate(http_server_requests_seconds_count{${PROD}}[5m]))`,
+  req1h: `sum(increase(http_server_requests_seconds_count{${APP}}[1h])) or vector(0)`,
+  err1h: `sum(increase(http_server_requests_seconds_count{${APP},status=~"5.."}[1h])) or vector(0)`,
+  avgMs: `1000 * sum(rate(http_server_requests_seconds_sum{${APP}}[5m])) / sum(rate(http_server_requests_seconds_count{${APP}}[5m]))`,
   heap: `max(jvm_memory_used_bytes{${PROD},id="G1 Old Gen"} / jvm_memory_max_bytes{${PROD},id="G1 Old Gen"})`,
   oom24h: `sum(increase(node_vmstat_oom_kill{${PROD}}[24h]))`,
   cpu: `1 - avg by (host) (rate(node_cpu_seconds_total{mode="idle"}[5m]))`,
@@ -170,15 +173,15 @@ async function readTrends(range: RangeKey, now: number): Promise<Trends> {
       line(`max(1 - node_memory_MemAvailable_bytes{host="${h}"} / node_memory_MemTotal_bytes{host="${h}"})`),
       line(`max(1 - node_filesystem_avail_bytes{host="${h}",mountpoint="/"} / node_filesystem_size_bytes{host="${h}",mountpoint="/"})`),
     ]).then(([cpu, mem, disk]) => ({ cpu, mem, disk }));
-  const reqs = (win: string) => `sum(increase(http_server_requests_seconds_count{${PROD}}[${win}])) or vector(0)`;
-  const errs = (win: string) => `sum(increase(http_server_requests_seconds_count{${PROD},status=~"5.."}[${win}])) or vector(0)`;
+  const reqs = (win: string) => `sum(increase(http_server_requests_seconds_count{${APP}}[${win}])) or vector(0)`;
+  const errs = (win: string) => `sum(increase(http_server_requests_seconds_count{${APP},status=~"5.."}[${win}])) or vector(0)`;
   const [hosts, heap, requests, errors, latencyAvg, latencyMax, dbActive, rooms, people] = await Promise.all([
     Promise.all(HOSTS.map(hostSeries)).then((list) => Object.fromEntries(HOSTS.map((h, i) => [h, list[i]])) as Record<HostKey, HostTrends>),
     line(Q.heap),
     buckets(reqs, now, r.bucket, r.buckets),
     buckets(errs, now, r.bucket, r.buckets),
-    line(`1000 * sum(rate(http_server_requests_seconds_sum{${PROD}}[${w}])) / sum(rate(http_server_requests_seconds_count{${PROD}}[${w}]))`),
-    line(`1000 * max(max_over_time(http_server_requests_seconds_max{${PROD}}[${w}]))`),
+    line(`1000 * sum(rate(http_server_requests_seconds_sum{${APP}}[${w}])) / sum(rate(http_server_requests_seconds_count{${APP}}[${w}]))`),
+    line(`1000 * max(max_over_time(http_server_requests_seconds_max{${APP}}[${w}]))`),
     line(Q.dbActive),
     line(Q.rooms),
     line(Q.people),
@@ -221,7 +224,7 @@ async function readUsage(now: number): Promise<Usage> {
   const liveCount = Math.round((lastHour - liveFrom) / HOUR) + 1;
   const [requests, people] = await Promise.all([
     // 정시마다 "지난 1시간"을 찍으니 한 칸 당겨 시작하는 때로 읽는다
-    series(`sum(increase(http_server_requests_seconds_count{${PROD}}[1h]))`, liveFrom + HOUR, HOUR, liveCount),
+    series(`sum(increase(http_server_requests_seconds_count{${APP}}[1h]))`, liveFrom + HOUR, HOUR, liveCount),
     series(`sum(avg_over_time(livekit_participant_total[1h]))`, liveFrom + HOUR, HOUR, liveCount),
   ]);
   const merged = (live: Series, pick: "requests" | "people"): Series => ({

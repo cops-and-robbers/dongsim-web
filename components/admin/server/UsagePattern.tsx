@@ -163,7 +163,7 @@ export function UsagePattern({ usage, now }: { usage: Usage; now: number }) {
             setPicked(null);
           }}
           options={[
-            { value: "requests", label: "운영 서버 요청" },
+            { value: "requests", label: "앱 요청" },
             { value: "people", label: "무전 참여자" },
           ]}
         />

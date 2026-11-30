@@ -6,7 +6,7 @@ import { pathLabel, type Breakdown, type BreakdownRow } from "@/lib/admin/server
 import { formatValue } from "./TimeChart";
 
 // 경로별 요청. "무엇이 많이 불리나, 어디가 느리나, 어디서 오류가 나나"를 한 표로. 그라파나에서 쿼리를 짜야 보던 것이다.
-// 경로와 GraphQL 작업(앱과 어드민 요청 대부분이 /graphql 하나로 들어와서 그 안을 나눠 본다)을 탭으로 나누고,
+// 경로와 GraphQL 작업(어드민 요청은 전부 /graphql 하나로 들어와서 그 안을 나눠 본다)을 탭으로 나누고,
 // 정렬은 많은 순, 느린 순, 오류 순 셋만 둔다. 요청 수는 막대로도 그려 숫자를 읽지 않아도 비율이 보인다.
 // 폰에서는 칸이 좁아 한 줄에 이름과 막대, 아래 줄에 숫자를 둔다
 type Tab = "endpoints" | "graphql";
