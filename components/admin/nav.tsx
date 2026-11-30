@@ -22,6 +22,7 @@ import {
   QrCodeIcon,
   CalendarIcon,
   HistoryIcon,
+  ServerIcon,
 } from "@/components/admin/icons";
 
 // 어드민 메뉴 정본. 데스크톱 사이드바(AdminShell)와 폰 하단 탭, 전체 메뉴(MobileNav)가 같은 목록을 쓴다
@@ -49,6 +50,7 @@ export const COMPANY_HREF = "/admin/company";
 export const QR_PRINT_HREF = "/admin/qr-print";
 export const SCHEDULE_HREF = "/admin/schedule";
 export const CHANGES_HREF = "/admin/changes";
+export const SERVER_HREF = "/admin/server";
 
 // 역할별 그룹. 개요(현황) → 데이터(조회) → 처리(쌓이는 일) → 콘텐츠(발행) → 운영(모든 사용자에게 바로 닿는 스위치).
 // 그룹 이름을 메뉴 위에 적어 훑어보게 한다(docs/admin-ui.md "내비게이션").
@@ -63,6 +65,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/users", label: "유저", Icon: UsersIcon, tab: true },
       { href: "/admin/games", label: "게임", Icon: GamesIcon, tab: true },
       { href: "/admin/metrics", label: "지표", Icon: MetricsIcon },
+      // 서버 상태도 조회만 하는 곳이라 지표 옆에 둔다(docs/admin-ui.md "서버")
+      { href: SERVER_HREF, label: "서버", Icon: ServerIcon },
     ],
   },
   {
