@@ -12,6 +12,7 @@ import { migrateBodyImages, migrateImage } from "./images";
 import { resolveYouTubeTitles } from "./youtube-titles";
 import { youTubeId } from "./youtube-id";
 import { outcomeOf, withoutSignatures, type ChangeOutcome } from "./outcome";
+import { CONVERTER_CHANGED_AT } from "./converter-stamp";
 
 /**
  * 동기화는 로그인 세션이 아니라 토큰으로 인증된다.
@@ -248,6 +249,8 @@ export async function syncFromNotion(
                   고친 글이 영영 건너뛰어지지 않도록, 여유보다 오래된 것만 믿는다.
       만료 URL    이미지 이관이 실패했던 글은 본문에 만료될 노션 서명 URL이
                   남아 있다. 수정이 없어도 건너뛰지 않아야 다음 런이 치유한다.
+      변환기      변환기가 바뀐 시각(converter-stamp.ts)보다 먼저 저장된 글은
+                  한 번 다시 변환한다. 노션에서 안 고친 옛 글에도 새 변환이 입혀진다(#367).
   */
   // 판정에 본문 전체는 필요 없다 - 시각 한 줄과, 만료 URL이 남은 행의 id만
   // 가려 받는다. 글이 수백 편으로 늘어도 이 두 쿼리는 몇 KB다.
@@ -267,6 +270,7 @@ export async function syncFromNotion(
     (unhealthyRows ?? []).map((r) => r.notion_page_id as string),
   );
   const SKIP_MARGIN_MS = 2 * 60 * 1000;
+  const converterChangedAt = new Date(CONVERTER_CHANGED_AT).getTime();
 
   for (const page of pages) {
     let slug = "(알 수 없음)";
@@ -277,7 +281,8 @@ export async function syncFromNotion(
           prev?.synced_at &&
           new Date(prev.synced_at as string).getTime() -
             new Date(page.last_edited_time).getTime() >
-            SKIP_MARGIN_MS;
+            SKIP_MARGIN_MS &&
+          new Date(prev.synced_at as string).getTime() >= converterChangedAt;
         const healthy = prev && !unhealthy.has(page.id);
         if (settled && healthy) {
           const light = toPost(page, "");
@@ -342,7 +347,15 @@ export async function syncFromNotion(
         if (outcome === "published") result.published.push(entry);
         if (outcome === "updated") result.updated.push(entry);
       }
-      else result.skipped.push({ slug: post.slug, reason: "바뀐 것이 없음" });
+      else {
+        // 다시 받았는데 같았던 글도 저장 시각을 올려 둔다. 안 올리면 노션에서 고쳤다가
+        // 되돌린 글이나 변환기가 바꾼 게 없는 글을 매번 다시 받는다(#367)
+        await supabase
+          .from("posts")
+          .update({ synced_at: new Date().toISOString() })
+          .eq("notion_page_id", page.id);
+        result.skipped.push({ slug: post.slug, reason: "바뀐 것이 없음" });
+      }
     } catch (e) {
       result.failed.push({ slug, error: e instanceof Error ? e.message : String(e) });
     }
