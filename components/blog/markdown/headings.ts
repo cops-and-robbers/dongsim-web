@@ -5,6 +5,8 @@
  * 자바스크립트가 늦게 와도 목차가 보이고 검색엔진에도 잡히기 때문이다.
  */
 
+import { HEADING_BREAK } from "../../../lib/blog/heading-break.ts";
+
 /** 코드 블록 안의 `## ` 을 제목으로 잘못 읽지 않도록 펜스 구간을 먼저 지운다 */
 export function stripFences(md: string): string {
   return md.replace(/^```[\s\S]*?^```/gm, "");
@@ -55,7 +57,10 @@ export type Heading = { id: string; text: string };
 export function extractHeadings(md: string): Heading[] {
   const seen = new Map<string, number>();
   const out: Heading[] = [];
-  for (const m of stripFences(md).matchAll(/^##\s+(.+?)\s*#*\s*$/gm)) {
+  // 제목 안 줄바꿈 자리표(#365)는 정규식의 `.` 과 `$` 가 줄 끝으로 읽어 제목이
+  // 첫 줄에서 잘린다 - 본문 id 처럼 띄어쓰기로 바꿔 읽는다
+  const flat = stripFences(md).replaceAll(HEADING_BREAK, " ");
+  for (const m of flat.matchAll(/^##\s+(.+?)\s*#*\s*$/gm)) {
     const text = plainText(m[1]);
     if (text) out.push({ id: slugify(text, seen), text });
   }

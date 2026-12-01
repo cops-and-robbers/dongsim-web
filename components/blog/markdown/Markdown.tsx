@@ -12,7 +12,7 @@ import rehypeHighlight from "rehype-highlight";
 import { remarkCallout } from "./remark-callout";
 import { remarkToggle } from "./remark-toggle";
 import { remarkHighlight } from "./remark-highlight";
-import { remarkParagraphs, separateBlocks } from "./remark-paragraphs";
+import { remarkHeadingBreaks, remarkParagraphs, separateBlocks } from "./remark-paragraphs";
 import { CodeBlock } from "./CodeBlock";
 /*
   파서는 YouTube.tsx 가 아니라 순수 함수 파일에서 직접 가져온다.
@@ -25,10 +25,12 @@ import { isYouTubeShorts, youTubeId } from "@/lib/blog/sync/youtube-id";
 import { plainText, slugify, stripFences } from "./headings";
 
 /** hast 노드에서 사람이 읽는 글자만 모은다 - 앵커 id 와 복사 버튼에 넘길 원문 */
-type HastNode = { type?: string; value?: string; children?: HastNode[] };
+type HastNode = { type?: string; tagName?: string; value?: string; children?: HastNode[] };
 function textOf(node?: HastNode): string {
   if (!node) return "";
   if (node.type === "text") return node.value ?? "";
+  // 제목 안 줄바꿈(#365)은 띄어쓰기로 읽는다 - 목차가 원문에서 만든 id 와 맞아야 한다
+  if (node.tagName === "br") return " ";
   return (node.children ?? []).map(textOf).join("");
 }
 
@@ -70,12 +72,18 @@ export function Markdown({ children }: { children: string }) {
     usedDepths.map((d, i) => [d, Math.min(i + 2, 6)] as const),
   );
 
+  /*
+    제목은 원래 굵은 글씨라, 노션에서 제목 일부만 굵게 한 곳(<strong>)이 같은
+    굵기로 그려져 구분되지 않았다 (#365, 실물: 콜아웃 "그렇게 나는 <경찰과 도둑>").
+    제목 안 굵은 글씨는 가장 굵게(900) 그려 노션처럼 한 단계 더 굵어 보이게 한다.
+  */
+  const HEADING_STRONG = "[&_strong]:font-black";
   const HEADING_CLASS: Record<number, string> = {
-    2: "mt-12 mb-4 text-2xl font-extrabold tracking-tight text-brand-ink sm:text-3xl dark:text-white",
-    3: "mt-10 mb-3 text-xl font-bold tracking-tight text-brand-ink sm:text-2xl dark:text-white",
-    4: "mt-8 mb-2 text-lg font-bold text-brand-ink sm:text-xl dark:text-white",
-    5: "mt-6 mb-2 text-base font-bold text-brand-ink sm:text-lg dark:text-white",
-    6: "mt-6 mb-2 text-base font-bold text-brand-ink dark:text-white",
+    2: `mt-12 mb-4 text-2xl font-extrabold tracking-tight text-brand-ink sm:text-3xl dark:text-white ${HEADING_STRONG}`,
+    3: `mt-10 mb-3 text-xl font-bold tracking-tight text-brand-ink sm:text-2xl dark:text-white ${HEADING_STRONG}`,
+    4: `mt-8 mb-2 text-lg font-bold text-brand-ink sm:text-xl dark:text-white ${HEADING_STRONG}`,
+    5: `mt-6 mb-2 text-base font-bold text-brand-ink sm:text-lg dark:text-white ${HEADING_STRONG}`,
+    6: `mt-6 mb-2 text-base font-bold text-brand-ink dark:text-white ${HEADING_STRONG}`,
   };
 
   /*
@@ -340,6 +348,8 @@ export function Markdown({ children }: { children: string }) {
         remarkCjkFriendlyGfmStrikethrough,
         // 노션 블록 경계(줄바꿈 한 번)를 문단으로 - 형광펜·콜아웃·토글보다 먼저 (#349)
         remarkParagraphs,
+        // 제목 안 줄바꿈 자리표를 <br> 로 (#365)
+        remarkHeadingBreaks,
         remarkHighlight,
         remarkCallout,
         remarkToggle,

@@ -19,6 +19,8 @@
  * 콜아웃·토글 플러그인보다 먼저 돌아야 토글 제목 줄이 내용과 떨어진다.
  */
 
+import { HEADING_BREAK } from "../../../lib/blog/heading-break.ts";
+
 /* unist 타입은 package.json 에 없어 필요한 모양만 적는다 (remark-highlight 와 같다) */
 type Node = { type: string; value?: string; children?: Node[]; [key: string]: unknown };
 
@@ -58,6 +60,37 @@ function walk(node: Node): void {
 
 export const remarkParagraphs = () => (tree: Node) => {
   walk(tree);
+};
+
+/** 제목 안 글자를 자리표(HEADING_BREAK)에서 나눠 사이에 줄바꿈(break)을 넣는다 */
+function breakHeadingText(node: Node): void {
+  if (!node.children) return;
+  node.children = node.children.flatMap((child) => {
+    if (child.type !== "text" || !child.value?.includes(HEADING_BREAK)) {
+      breakHeadingText(child);
+      return [child];
+    }
+    return child.value.split(HEADING_BREAK).flatMap((part, i) => {
+      const pieces: Node[] = i > 0 ? [{ type: "break" }] : [];
+      if (part) pieces.push({ type: "text", value: part });
+      return pieces;
+    });
+  });
+}
+
+function walkHeadings(node: Node): void {
+  if (node.type === "heading") return breakHeadingText(node);
+  node.children?.forEach(walkHeadings);
+}
+
+/**
+ * 노션 제목 안 줄바꿈을 제목 안에서 그대로 바꾼다 (#365).
+ *
+ * 동기화가 제목 안 `<br>` 을 자리표로 남겨 둔다 (lib/blog/heading-break.ts).
+ * 굵게 안에 든 자리표도 있어 제목 아래를 끝까지 내려가며 나눈다.
+ */
+export const remarkHeadingBreaks = () => (tree: Node) => {
+  walkHeadings(tree);
 };
 
 const LIST_ITEM = /^\s*([-*+]|\d+[.)])\s+/;
