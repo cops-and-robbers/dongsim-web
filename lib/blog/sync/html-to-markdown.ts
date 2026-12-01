@@ -21,6 +21,8 @@
  * 코드 블록과 인라인 코드 안은 건드리지 않는다 — 예제로 적어 둔 HTML이 변형되면 안 된다.
  */
 
+import { HEADING_BREAK } from "../heading-break.ts";
+
 export type MarkdownConversion = {
   markdown: string;
   /** 뜻을 아는 짝이 없어 껍데기만 벗긴 태그 이름들 (중복 제거) */
@@ -397,16 +399,34 @@ export function htmlToMarkdown(md: string): MarkdownConversion {
     })
 
     /*
+      줄바꿈 하나에만 걸린 서식 (#365, 실물: "갔다 온 것 같다.)~~<br>~~차마").
+
+      노션에서 줄바꿈 자리까지 취소선·굵게를 칠하면 `~~<br>~~` 처럼 줄바꿈만
+      감싼 여닫이가 따로 나온다. 줄바꿈으로 바꾸고 나면 여는 기호는 줄 끝에,
+      닫는 기호는 다음 줄 맨 앞에 남아 어느 파서도 짝짓지 못하고 기호가
+      글자로 찍힌다. 줄바꿈에 서식은 보이지 않으니 기호를 걷고 줄바꿈만 남긴다.
+    */
+    .replace(/(\*{1,3}|~~|==)((?:[ \t]*<br\s*\/?>[ \t]*)+)\1/g, "$2")
+
+    /*
       문단 안 줄바꿈 <br>. 마크다운에서 줄바꿈은 "공백 두 개 + 개행"인데,
       무턱대고 바꾸면 두 곳이 깨진다 (실측).
 
         헤딩 줄 - 헤딩은 한 줄이라, 개행이 들어가면 뒷부분이 헤딩 밖으로
-                  떨어져 나간다. 공백으로 잇는다 (화면에서는 자연 줄바꿈).
+                  떨어져 나간다. 자리표로 남긴다 (아래).
         인용 줄 - 새로 생긴 줄에 "> " 가 없으면 그 줄부터 인용(콜아웃) 밖으로
                   샌다. 원래 줄의 인용 접두를 이어 붙인다.
     */
     .replace(/^.*<br\s*\/?>.*$/gim, (line: string) => {
-      if (/^(?:> ?)*\t*#{1,6}\s/.test(line)) return line.replace(/\s*<br\s*\/?>\s*/gi, " ");
+      /*
+        제목 안 줄바꿈 (#365). 마크다운 제목은 한 줄이라 개행을 넣으면 뒷부분이
+        제목 밖으로 떨어진다. 그래서 자리표(HEADING_BREAK)로 남기고, 렌더러가
+        그 자리에 <br> 을 그린다. 토글 제목은 접는 줄 하나라 띄어쓰기로 잇는다.
+      */
+      if (/^(?:> ?)*\t*#{1,6}\s/.test(line)) {
+        const join = /\{toggle="true"\}/i.test(line) ? " " : HEADING_BREAK;
+        return line.replace(/\s*<br\s*\/?>\s*/gi, join);
+      }
       const quote = line.match(/^((?:> ?)*)/)?.[1] ?? "";
       return line.replace(/<br\s*\/?>/gi, `  \n${quote}`);
     })
