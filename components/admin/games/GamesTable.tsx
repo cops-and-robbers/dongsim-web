@@ -252,9 +252,9 @@ function RoomsTable({ rooms, ready }: { rooms: readonly LiveRoom[]; ready: boole
       >
         {sorted.map((r, i) => {
           const href = `/admin/games/${r.id}`;
-          const pol = r.people?.filter((p) => p.team === "POLICE").length ?? 0;
-          const rob = r.people?.filter((p) => p.team === "ROBBER").length ?? 0;
-          const teams = r.people && (r.live || pol + rob > 0) ? `경찰 ${pol} · 도둑 ${rob}` : `${r.participantCount}명`;
+          const pol = r.people.filter((p) => p.team === "POLICE").length;
+          const rob = r.people.filter((p) => p.team === "ROBBER").length;
+          const teams = r.live || pol + rob > 0 ? `경찰 ${pol} · 도둑 ${rob}` : `${r.participantCount}명`;
           return (
             <Tr key={r.id} index={i} href={href}>
               <Td>

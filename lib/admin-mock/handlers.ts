@@ -153,6 +153,13 @@ export const handlers = [
     });
   }),
 
+  api.query("AdminLiveRooms", async ({ variables }) => {
+    await delay(400);
+    return HttpResponse.json({
+      data: { adminGames: queryGames(variables as { page?: number; size?: number; sortDirection?: "ASC" | "DESC" }) },
+    });
+  }),
+
   api.query("AdminGame", async ({ variables }) => {
     await delay(400);
     return HttpResponse.json({

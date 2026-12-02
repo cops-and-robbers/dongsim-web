@@ -573,6 +573,8 @@ export function queryGames(args: {
     isEventGame: g.isEventGame,
     participantCount: participants.filter((p) => p.gameId === g.id).length,
     createdAt: g.createdAt,
+    startedAt: g.startedAt,
+    participants: rosterOf(g.id),
     placeName: g.area?.placeName ?? null,
     countryCode: g.area?.countryCode ?? null,
     roundNumber: g.results.length + (g.status === "IN_PROGRESS" ? 1 : 0),
@@ -591,11 +593,10 @@ export function updateEventGame(id: string, isEventGame: boolean) {
   return getGame(id);
 }
 
-export function getGame(id: string) {
-  const game = games.find((g) => g.id === id);
-  if (!game) return null;
-  const gameParticipants = participants
-    .filter((p) => p.gameId === id)
+/** 방 명단. 게임 상세와 게임 목록(BE #262)이 같은 모양으로 준다 */
+function rosterOf(gameId: string) {
+  return participants
+    .filter((p) => p.gameId === gameId)
     .map((p) => {
       const user = users.find((u) => u.id === p.userId)!;
       return {
@@ -606,6 +607,12 @@ export function getGame(id: string) {
         isHost: p.isHost,
       };
     });
+}
+
+export function getGame(id: string) {
+  const game = games.find((g) => g.id === id);
+  if (!game) return null;
+  const gameParticipants = rosterOf(id);
   return {
     id: game.id,
     inviteCode: game.inviteCode,
