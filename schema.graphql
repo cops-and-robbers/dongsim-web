@@ -696,6 +696,10 @@ type AdminGameSummary {
   """지금 몇 번째 라운드인가. 대기 중이고 한 판도 안 했으면 0"""
   roundNumber: Int!
   createdAt: String!
+  """WAITING 상태면 아직 시작 안 함 → null. BE #262"""
+  startedAt: String
+  """방 명단. 목록 전체를 한 번에 묶어 조회한다(묻지 않으면 조회하지 않는다). BE #262"""
+  participants: [AdminParticipant!]!
   """
   플레이 구역의 동네 이름(예: "서울특별시 강남구 역삼동", 해외는 그 나라 말). 아직 못 찾았거나 주소가 없는 곳이면 null. BE #241.
   처음 보는 곳은 한 번 조회에 5곳까지만 찾아서, 목록을 다시 열면 채워질 수 있다.

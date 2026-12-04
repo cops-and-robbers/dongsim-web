@@ -212,9 +212,9 @@ function RoomsTab({
 
 // 방 줄은 방 코드, 어디서 하는지, 인원, 상태 순서다. 방 코드와 상태 글자만으로 끝난 판과 구분돼서 꾸밈 아이콘은 넣지 않았다
 function RoomRow({ room, href, current }: { room: LiveRoom; href: string; current: boolean }) {
-  const pol = room.people?.filter((p) => p.team === "POLICE").length ?? 0;
-  const rob = room.people?.filter((p) => p.team === "ROBBER").length ?? 0;
-  const teams = room.people && (room.live || pol + rob > 0) ? `경찰 ${pol} · 도둑 ${rob}` : `${room.participantCount}명`;
+  const pol = room.people.filter((p) => p.team === "POLICE").length;
+  const rob = room.people.filter((p) => p.team === "ROBBER").length;
+  const teams = room.live || pol + rob > 0 ? `경찰 ${pol} · 도둑 ${rob}` : `${room.participantCount}명`;
   const people = room.isEventGame ? teams : `${teams} / ${room.maxParticipants}명`;
   // 대기 중인 방은 시작 전인지, 몇 판 하고 쉬는 중인지를 붙인다. 몇 달째 대기 중인 방(앱을 끄고 나가지 않은 방)도 이걸로 가려진다
   const meta = [room.placeName ? shortPlaceName(room.placeName) : null, people, room.live ? null : waitingStage(room.roundNumber)].filter(Boolean).join(" · ");

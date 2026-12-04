@@ -1,6 +1,7 @@
 import { graphql } from "react-relay";
 
 // 대시보드(개요) 집계. PR #141 계약.
+// 백엔드는 물은 칸만 계산한다(BE #263). 처리 대기 수는 메뉴와 같은 값을 usePendingCounts 에서 나눠 쓰니 여기서 묻지 않는다(#369)
 export const AdminDashboardQuery = graphql`
   query AdminDashboard {
     adminDashboard {
@@ -9,8 +10,6 @@ export const AdminDashboardQuery = graphql`
       inProgressGameCount
       totalUserCount
       todayNewUserCount
-      pendingReportCount
-      pendingBugReportCount
       averageGameDurationSeconds
       endReasonDistribution {
         endReason
@@ -20,10 +19,6 @@ export const AdminDashboardQuery = graphql`
         policeWinRate
         robberWinRate
       }
-    }
-    # pendingReportCount 는 게임 채팅 신고만 세서, 메뉴 숫자와 같은 통합 신고 건수를 함께 받는다
-    adminAllReports(page: 0, size: 1, status: PENDING) {
-      totalElements
     }
   }
 `;

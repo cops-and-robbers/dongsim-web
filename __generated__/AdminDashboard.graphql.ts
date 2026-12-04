@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<43f255a4907373fe3f5ff165b3f9c41f>>
+ * @generated SignedSource<<f72ed6eda2ec2d7842497274b2a40c04>>
  * @lightSyntaxTransform
  */
 
@@ -11,9 +11,6 @@ import { ConcreteRequest } from 'relay-runtime';
 export type GameEndReason = "ALL_ARRESTED" | "POLICE_FORFEITED" | "ROBBER_FORFEITED" | "TIME_OVER" | "%future added value";
 export type AdminDashboard$variables = Record<PropertyKey, never>;
 export type AdminDashboard$data = {
-  readonly adminAllReports: {
-    readonly totalElements: number;
-  };
   readonly adminDashboard: {
     readonly averageGameDurationSeconds: number;
     readonly endReasonDistribution: ReadonlyArray<{
@@ -21,8 +18,6 @@ export type AdminDashboard$data = {
       readonly endReason: GameEndReason;
     }>;
     readonly inProgressGameCount: number;
-    readonly pendingBugReportCount: number;
-    readonly pendingReportCount: number;
     readonly todayGameCount: number;
     readonly todayNewUserCount: number;
     readonly totalUserCount: number;
@@ -87,20 +82,6 @@ var v0 = [
         "alias": null,
         "args": null,
         "kind": "ScalarField",
-        "name": "pendingReportCount",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "pendingBugReportCount",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
         "name": "averageGameDurationSeconds",
         "storageKey": null
       },
@@ -156,40 +137,6 @@ var v0 = [
       }
     ],
     "storageKey": null
-  },
-  {
-    "alias": null,
-    "args": [
-      {
-        "kind": "Literal",
-        "name": "page",
-        "value": 0
-      },
-      {
-        "kind": "Literal",
-        "name": "size",
-        "value": 1
-      },
-      {
-        "kind": "Literal",
-        "name": "status",
-        "value": "PENDING"
-      }
-    ],
-    "concreteType": "AdminAllReportPage",
-    "kind": "LinkedField",
-    "name": "adminAllReports",
-    "plural": false,
-    "selections": [
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "totalElements",
-        "storageKey": null
-      }
-    ],
-    "storageKey": "adminAllReports(page:0,size:1,status:\"PENDING\")"
   }
 ];
 return {
@@ -210,16 +157,16 @@ return {
     "selections": (v0/*:: as any*/)
   },
   "params": {
-    "cacheID": "cd779dd21c00421c11e8bde567d45259",
+    "cacheID": "068173ff888b49c10f576b23142c56bf",
     "id": null,
     "metadata": {},
     "name": "AdminDashboard",
     "operationKind": "query",
-    "text": "query AdminDashboard {\n  adminDashboard {\n    todayGameCount\n    weeklyGameCount\n    inProgressGameCount\n    totalUserCount\n    todayNewUserCount\n    pendingReportCount\n    pendingBugReportCount\n    averageGameDurationSeconds\n    endReasonDistribution {\n      endReason\n      count\n    }\n    winRateByTeam {\n      policeWinRate\n      robberWinRate\n    }\n  }\n  adminAllReports(page: 0, size: 1, status: PENDING) {\n    totalElements\n  }\n}\n"
+    "text": "query AdminDashboard {\n  adminDashboard {\n    todayGameCount\n    weeklyGameCount\n    inProgressGameCount\n    totalUserCount\n    todayNewUserCount\n    averageGameDurationSeconds\n    endReasonDistribution {\n      endReason\n      count\n    }\n    winRateByTeam {\n      policeWinRate\n      robberWinRate\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "d9485327fc247c47ce6ab70b65f5de6e";
+(node as any).hash = "8a14de137f9a62949561750e15a9a605";
 
 export default node;
