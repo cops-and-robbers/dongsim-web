@@ -59,6 +59,15 @@ export type GameRow = {
   /** 운영진 참가자 수. 명단이 없는 판은 0 */
   staff: number;
   minutes: number;
+  /** 판 길이(초). 리텐션이 3분 미만 판을 거를 때 쓴다 */
+  seconds: number;
+  /** 앱의 이벤트 게임(행사 모드)인가 */
+  isEvent: boolean;
+  /**
+   * 방장 id(운영진이면 null). visitorIds 처럼 리텐션 계산 안에서만 쓰고 화면으로 내보내지 않는다.
+   * 2026-10-20 전 판은 기록이 없어 null
+   */
+  hostId: string | null;
   /**
    * 운영진이 아닌 참가자 id. 여러 판에 나온 사람을 한 번만 세는 데만 쓴다(행사 성적표의 만난 사람 수).
    * 화면이나 모델로 내보내는 모양(ReportGame, DayGame)에는 옮기지 않는다. 명단이 없는 판은 빈 배열
@@ -85,6 +94,12 @@ type User = { id: string; role: string; createdAt: string };
 type Area = { playgroundCenterLat: number | null; playgroundCenterLng: number | null; playgroundPolygon: { latitude: number; longitude: number }[] | null } | null;
 type History = {
   id: string;
+  /** 방(게임) id. 다시하기로 이어진 판은 같은 방이다 */
+  gameId?: string | null;
+  /** 앱의 이벤트 게임(행사 모드) */
+  isEventGame?: boolean | null;
+  /** 방장. 2026-10-20 배포부터 남는다 */
+  hostUserId?: string | null;
   startedAt: string | null;
   createdAt: string;
   durationSeconds?: number;
@@ -158,7 +173,19 @@ export function tallyServer(
     const kind = kindOf(h, staff);
     const people = headcount(h, staff);
     const visitorIds = idsOf(h).filter((id) => !staff.has(id));
-    games.push({ id: String(h.id), startedAt, center: centerOf(h.area), kind, ...people, minutes: Math.round((h.durationSeconds ?? 0) / 60), visitorIds });
+    const host = h.hostUserId == null ? null : String(h.hostUserId);
+    games.push({
+      id: String(h.id),
+      startedAt,
+      center: centerOf(h.area),
+      kind,
+      ...people,
+      minutes: Math.round((h.durationSeconds ?? 0) / 60),
+      seconds: h.durationSeconds ?? 0,
+      isEvent: !!h.isEventGame,
+      hostId: host && !staff.has(host) ? host : null,
+      visitorIds,
+    });
     if (kind === "staff") {
       staffGames.set(day, (staffGames.get(day) ?? 0) + 1);
       continue;
@@ -210,7 +237,7 @@ async function readAll<T>(read: (page: number) => Promise<{ content: T[]; totalP
 }
 
 const USERS = `query ServerUsers($page: Int!) { adminUsers(page: $page, size: ${PAGE}, sortDirection: DESC) { content { id role createdAt } totalPages } }`;
-const GAMES = `query ServerGames($page: Int!) { adminGameHistories(page: $page, size: ${PAGE}, sortDirection: DESC) { content { id startedAt createdAt durationSeconds totalPoliceCount totalRobberCount area { playgroundCenterLat playgroundCenterLng playgroundPolygon { latitude longitude } } participants { userId } } totalPages } }`;
+const GAMES = `query ServerGames($page: Int!) { adminGameHistories(page: $page, size: ${PAGE}, sortDirection: DESC) { content { id gameId isEventGame hostUserId startedAt createdAt durationSeconds totalPoliceCount totalRobberCount area { playgroundCenterLat playgroundCenterLng playgroundPolygon { latitude longitude } } participants { userId } } totalPages } }`;
 
 /**
  * 계정과 끝난 판을 전부 읽어 날짜별로 센다. 판은 수백 개 규모라 다 읽어도 몇 쪽이다.
