@@ -1489,7 +1489,7 @@ function DaangnFirstGame({ now }: { now: Dashboard["daangnFirstGame"]["current"]
   if (!now.days) {
     return (
       <>
-        <Cell label="광고 유입 첫 판" value="-" lines={["첫 판을 집계하면 보여요"]} />
+        <Cell label="광고 유입 첫 판" value="-" lines={["앱 출처를 모은 지 7일이 지나면 보여요"]} />
         <Cell label="첫 판 1명당 비용" value="-" lines={[]} />
       </>
     );
@@ -1501,7 +1501,11 @@ function DaangnFirstGame({ now }: { now: Dashboard["daangnFirstGame"]["current"]
       <Cell
         label="첫 판 1명당 비용"
         value={now.players > 0 ? `${fmt(Math.round(now.costWon / now.players))}원` : "-"}
-        lines={[`${md(now.days.start)}~${md(now.days.end)} 광고 비용 ${fmt(now.costWon)}원`, ...(now.players > 0 && now.players < MIN_SAMPLE ? ["숫자가 적어 참고만 해요"] : [])]}
+        lines={[
+          `${md(now.days.start)}~${md(now.days.end)} 광고 비용 ${fmt(now.costWon)}원`,
+          "광고를 보고 스토어에서 직접 받은 사람과 iPhone 사용자는 빠져서 1명당 비용이 실제보다 높게 보일 수 있어요",
+          ...(now.players > 0 && now.players < MIN_SAMPLE ? [`첫 판이 ${MIN_SAMPLE}명 미만이라 판단하기엔 일러요`] : []),
+        ]}
       />
     </>
   );
@@ -1572,7 +1576,8 @@ function ChannelTable({ d }: { d: Dashboard }) {
         방문 중 버튼으로 스토어에 간 방문의 비율이에요(한 방문에서 여러 번 눌러도 한 번). 사이트 방문이 {MIN_SAMPLE}회보다 적은 채널은 숫자가 흔들려서 비율을 적지 않았어요.
         <br />
         앱 첫 실행과 첫 판은 Android 사용자만 세요. iPhone 사용자는 어디서 왔는지 알 수 없어 표에서 뺐어요. 첫 판은 앱을 처음 연 지 7일이 지난 사용자 중,
-        처음 연 날부터 7일 안에 게임한 사람을 세요.
+        처음 연 날부터 7일 안에 게임한 사람을 세요. 우리 다운로드 링크를 거쳐 Play 스토어에서 받은 사람만 그 채널로 세요. 인스타나 당근을 보고 스토어에서
+        직접 검색해 받은 사람은 어디서 왔는지 알 수 없어서, 인스타, 당근 같은 채널의 첫 실행과 첫 판은 실제보다 적게 보여요.
       </Note>
     </SectionCard>
   );
