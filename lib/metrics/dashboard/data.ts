@@ -21,6 +21,7 @@ import { splitKey } from "../ga4/run.ts";
 import { funnelData, type FunnelData } from "../funnel.ts";
 import { quickDeletes, sourceGroup, sourceTotals, type AnalyticsDayRow, type SourceGroup } from "./appstoreSources.ts";
 import { iosUsage, playLanguages, type IosUsage, type LanguageRow } from "./storeExtras.ts";
+import { countryCounts, countryShare, SHARE_WEEKS, type CountryShare, type SalesCountryRow } from "./countryShare.ts";
 import { fromInstagram, playWindow, shiftPt, weeklyNumbers, type Week, type WeeklyInput, type WeeklyNumbers } from "../weekly/numbers.ts";
 
 export type DailyPoint = {
@@ -127,6 +128,11 @@ export type Dashboard = {
   channels: { current: ChannelRow[]; previous: ChannelRow[] };
   /** 나라별 최초 설치(이 기간). App Store 최초 다운로드와 Google Play 최초 설치(들어온 날까지) */
   countries: { country: string; appStore: number; play: number }[];
+  /**
+   * 나라별 다운로드 비중. Play 가 늦게 들어오면 두 스토어를 같은 날까지 잘라 비율이 iOS 쪽으로 쏠리지 않게 한다.
+   * weeks 는 그 끝날부터 거꾸로 12주(주별 비중 차트). 근거는 docs/admin-ui.md "나라별 다운로드"
+   */
+  countryShare: CountryShare;
   /**
    * App Store 최초 다운로드를 받은 길(검색, 웹 링크, 다른 앱 링크)과 받고 7일 안에 지운 비율(#160).
    * 삭제는 분석 공유에 동의한 사용자만 센 값이라 비율로만 쓴다(appstoreSources.ts)
@@ -379,7 +385,9 @@ export async function loadDashboard(client: SupabaseClient, range: Week, previou
   const [daangnFirst, daangnLast] = await Promise.all([daangnEdge(true), daangnEdge(false)]);
   // Play 는 PT 날짜를 하루 뒤로 옮겨 쓰고, 기간 첫날 전날의 설치 기기 수도 보므로 이틀 앞부터 읽는다
   const playFrom = addDays(from, -2);
-  const [igDays, igMedia, ga4, sales, admob, fresh, followerRows, eventRows, playRows, playCountryRows, engagementRows, waysRows] = await Promise.all([
+  // 나라별 비중의 주별 차트는 기간 끝에서 12주를 거슬러 본다. Play 가 늦게 들어와 끝을 당기는 몫(최대 1주 남짓)까지 넉넉히 읽는다
+  const shareFrom = [from, addDays(range.end, -7 * SHARE_WEEKS - 14)].sort()[0];
+  const [igDays, igMedia, ga4, sales, admob, fresh, followerRows, eventRows, playRows, playCountryRows, engagementRows, waysRows, salesCountryRows] = await Promise.all([
     selectAll((a, b) => client.from("instagram_account_daily").select("day, views, profile_views, website_clicks").gte("day", ptFrom).lte("day", to).order("day").range(a, b), "인스타 하루 지표 읽기"),
     selectAll((a, b) => client.from("instagram_media").select("id, posted_at, product_type, caption, permalink").gte("posted_at", `${addDays(from, -1)}T00:00:00Z`).lte("posted_at", `${addDays(to, 1)}T23:59:59Z`).order("posted_at").order("id").range(a, b), "게시물 읽기"),
     selectAll(
@@ -444,7 +452,7 @@ export async function loadDashboard(client: SupabaseClient, range: Week, previou
             .eq("report", "installs")
             .eq("dim", "country")
             .eq("metric", "user_installs")
-            .gte("day", addDays(range.start, -1))
+            .gte("day", addDays(shareFrom, -1))
             .lte("day", to)
             .order("day")
             .order("key")
@@ -480,6 +488,22 @@ export async function loadDashboard(client: SupabaseClient, range: Week, previou
           .order("dims_key")
           .range(a, b),
       "App Store 다운로드 경로 읽기",
+    ),
+    // 나라별 비중(지금, 비교 기간, 주별 12주). 최초 다운로드 줄만 읽어 기간이 길어도 가볍다
+    selectAll<SalesCountryRow>(
+      (a, b) =>
+        client
+          .from("appstore_sales_daily")
+          .select("day, product_type, units, country")
+          .in("product_type", ["1", "1F", "1T"])
+          .gte("day", shareFrom)
+          .lte("day", to)
+          .order("day")
+          .order("country")
+          .order("product_type")
+          .order("device")
+          .range(a, b),
+      "App Store 나라별 다운로드 읽기",
     ),
   ]);
 
@@ -640,6 +664,7 @@ export async function loadDashboard(client: SupabaseClient, range: Week, previou
     downloadCampaigns: downloadCampaigns(input.ga4, range),
     channels: { current: channelTable(input.ga4, range), previous: channelTable(input.ga4, previous) },
     countries: countryTable(sales as { day: string; product_type: string; units: number; country: string }[], playCountryRows ?? [], range),
+    countryShare: countryShare(salesCountryRows, playCountryRows ?? [], range, previous, playUntil),
     appStoreWays: {
       current: sourceTotals(waysRows, range),
       previous: sourceTotals(waysRows, previous),
@@ -680,25 +705,8 @@ export function countryTable(
   playRows: PlayRow[],
   r: Week,
 ): Dashboard["countries"] {
-  const by = new Map<string, { appStore: number; play: number }>();
-  const add = (country: string, k: "appStore" | "play", n: number) => {
-    const o = by.get(country) ?? { appStore: 0, play: 0 };
-    o[k] += n;
-    by.set(country, o);
-  };
-  for (const s of rows) {
-    if (s.day < r.start || s.day > r.end || !["1", "1F", "1T"].includes(s.product_type)) continue;
-    add(s.country, "appStore", s.units);
-  }
-  for (const p of playRows) {
-    const day = shiftPt(p.day);
-    if (day < r.start || day > r.end || p.report !== "installs" || p.dim !== "country" || p.metric !== "user_installs") continue;
-    // ZZ 는 Play 가 나라를 모를 때 쓰는 코드다
-    add(p.key === "ZZ" ? "" : p.key, "play", p.value);
-  }
-  return [...by.entries()]
-    .map(([country, v]) => ({ country, ...v }))
-    .sort((a, b) => b.appStore + b.play - (a.appStore + a.play));
+  // 세는 규칙은 나라별 비중과 같다(countryShare.ts)
+  return countryCounts(rows, playRows, r);
 }
 
 /**
