@@ -14,6 +14,7 @@ import { LinksPanel } from "@/components/admin/metrics/LinksPanel";
 import { PostDrawer } from "@/components/admin/metrics/PostDrawer";
 import { FunnelCard } from "@/components/admin/metrics/FunnelCard";
 import { countryName } from "@/components/admin/metrics/countryName";
+import { RetentionSection } from "@/components/admin/metrics/Retention";
 import { CountryShareSection, CountryShareSummary } from "@/components/admin/metrics/CountryShare";
 import { CountryFlag } from "@/components/admin/CountryFlag";
 import { TEST_DEVICE_RULE } from "@/lib/metrics/testDevices";
@@ -82,6 +83,7 @@ const TABS = [
   { value: "search", label: "검색" },
   { value: "store", label: "스토어" },
   { value: "app", label: "앱과 광고" },
+  { value: "retention", label: "리텐션" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
 
@@ -249,8 +251,9 @@ export default function MetricsPage() {
   const cmpWord = cmpMode.kind === "custom" ? "비교 기간" : "이전 기간";
   const reload = () => setAttempt((n) => n + 1);
   // 질문할 때 같이 보내는 화면 상태. "이 기간"을 지금 걸린 기간으로 푼다
-  // 검색 숫자는 아직 지표 챗봇이 모른다(#309 3단계). 검색 탭에서 물으면 가장 가까운 유입 경로를 보며 묻는다
-  const view: View | null = shown ? { tab: tab === "search" ? "traffic" : tab, range: shown.range, previous: compare ? shown.previous : null } : null;
+  // 검색 숫자는 아직 지표 챗봇이 모른다(#309 3단계). 검색 탭에서 물으면 가장 가까운 유입 경로를 보며 묻는다.
+  // 리텐션(#373)도 아직 모른다. 가장 가까운 앱과 광고(게임 수, 활성화율)를 보며 묻는다
+  const view: View | null = shown ? { tab: tab === "search" ? "traffic" : tab === "retention" ? "app" : tab, range: shown.range, previous: compare ? shown.previous : null } : null;
 
   return (
     <ScrollPage>
@@ -1145,6 +1148,12 @@ function MetricsBody({
               </>
             ))}
         </>
+      )}
+
+      {tab === "retention" && (
+        <FadeIn>
+          <RetentionSection block={d.retention} />
+        </FadeIn>
       )}
 
       {tab === "app" && (
