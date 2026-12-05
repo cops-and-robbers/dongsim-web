@@ -4,7 +4,8 @@
  * 하루 합(ga4_daily 의 event)으로는 단계를 비율로 잇지 못한다. 단계마다 횟수, 사람, 날짜 기준이 달라서다.
  * 그래서 같은 사람 묶음을 단계마다 사람 수(totalUsers)로 따로 묻는다(ga4/cohorts.ts fetchFunnel).
  *
- * 저장(ga4_daily, breakdown "funnel"): day 는 처음 연 날, key 는 "단계|플랫폼|나라(countryId)", metric 은 "users".
+ * 저장(ga4_daily, breakdown "funnel"): day 는 처음 연 날, key 는 "단계|플랫폼|나라(countryId)|처음 들어온 출처|매체|캠페인", metric 은 "users".
+ * - 처음 들어온 경로(뒤 세 칸)는 #375 부터 붙인다. 그 전에 받은 줄은 세 칸이라 채널별로는 세지 않는다
  * - 7일이 다 지난 날만 넣는다. 그래서 줄이 있는 날은 숫자가 다 찬 날이다. 아직 늘어나는 날은 섞지 않는다
  * - 나라별로 둔다. 화면은 모든 나라를 먼저 보여 주고, 여러 나라를 골라 합쳐 볼 수 있다.
  *   구글 플레이 자동 테스트 기기는 수집 때 뺀다(testDevices.ts)
@@ -15,6 +16,7 @@
  */
 
 import { addDays } from "./dates.ts";
+import { channelOf, fromDaangnKeywordAd, type Channel } from "./channels.ts";
 
 export type StepKey = "open" | "login" | "room" | "play";
 
@@ -58,10 +60,10 @@ const later = (a: string, b: string) => (a > b ? a : b);
 const earlier = (a: string, b: string) => (a < b ? a : b);
 const span = (from: string, to: string): Range | null => (from <= to ? { start: from, end: to } : null);
 
-/** 저장한 key("단계|플랫폼|나라")를 나눈다 */
-export function splitFunnelKey(key: string): { step: string; platform: string; country: string } {
-  const [step = "", platform = "", country = ""] = key.split("|");
-  return { step, platform, country };
+/** 저장한 key("단계|플랫폼|나라|출처|매체|캠페인")를 나눈다. 경로가 없는 옛 줄은 source 가 null */
+export function splitFunnelKey(key: string): { step: string; platform: string; country: string; source: string | null; medium: string; campaign: string } {
+  const [step = "", platform = "", country = "", source, medium = "", campaign = ""] = key.split("|");
+  return { step, platform, country, source: source ?? null, medium, campaign };
 }
 
 /** 고를 나라: "all" 은 모든 나라(첫 실행, 활성화율과 같은 기준), 아니면 countryId 여럿 */
@@ -85,6 +87,13 @@ export type FunnelData = {
   replayDays: Range | null;
   /** onReplayDays 는 그중 둘째 주까지 지난 날의 몫(다음 주에도 플레이의 분모를 고를 때 쓴다) */
   cells: { step: string; platform: string; country: string; users: number; onReplayDays: number }[];
+  /**
+   * 채널별 첫 실행과 첫 판(#375). 처음 들어온 경로가 붙은 날(sourceDays)만 센다.
+   * 경로는 GA4 가 처음 들어온 출처로 잡은 것이라 Play 리퍼러가 넘어오는 Android 만 갈린다(iOS 는 모두 직접 입력)
+   */
+  channels: { channel: Channel; platform: string; step: StepKey; users: number }[];
+  /** 처음 들어온 경로가 붙은 처음 연 날. 없으면 null */
+  sourceDays: Range | null;
 };
 
 /**
@@ -98,19 +107,32 @@ export function funnelData(rows: Row[], r: Range, lastDay: string | null): Funne
   const replaySet = new Set(inRange.filter((x) => splitFunnelKey(x.key).step === "replay").map((x) => x.day));
   const replaySorted = [...replaySet].sort();
   const cells = new Map<string, FunnelData["cells"][number]>();
+  const channels = new Map<string, FunnelData["channels"][number]>();
+  const sourceDays = new Set<string>();
   for (const x of inRange) {
     const k = splitFunnelKey(x.key);
     if (k.country === MARK) continue;
-    const cur = cells.get(x.key) ?? { ...k, users: 0, onReplayDays: 0 };
+    const id = `${k.step}|${k.platform}|${k.country}`;
+    const cur = cells.get(id) ?? { step: k.step, platform: k.platform, country: k.country, users: 0, onReplayDays: 0 };
     cur.users += x.value;
     if (replaySet.has(x.day)) cur.onReplayDays += x.value;
-    cells.set(x.key, cur);
+    cells.set(id, cur);
+    if (k.source === null || (k.step !== "open" && k.step !== "play")) continue;
+    sourceDays.add(x.day);
+    const channel = channelOf(k.source, k.medium, k.campaign);
+    const cid = `${channel}|${k.platform}|${k.step}`;
+    const c = channels.get(cid) ?? { channel, platform: k.platform, step: k.step, users: 0 };
+    c.users += x.value;
+    channels.set(cid, c);
   }
+  const srcSorted = [...sourceDays].sort();
   return {
     cohorts: ripe ? span(later(r.start, FUNNEL_FROM), earlier(r.end, ripe)) : null,
     waiting: ripe ? span(later(r.start, addDays(ripe, 1)), r.end) : span(r.start, r.end),
     replayDays: replaySorted.length ? { start: replaySorted[0], end: replaySorted[replaySorted.length - 1] } : null,
     cells: [...cells.values()],
+    channels: [...channels.values()],
+    sourceDays: srcSorted.length ? { start: srcSorted[0], end: srcSorted[srcSorted.length - 1] } : null,
   };
 }
 
@@ -155,4 +177,45 @@ export function weakestStep(steps: Funnel["steps"], minBase: number): StepKey | 
     if (!worst || rate < worst.rate) worst = { key: steps[i].key, rate };
   }
   return worst?.key ?? null;
+}
+
+/** 채널마다 첫 실행과 첫 판(7일 안 게임 플레이). 플랫폼을 고르면 그 플랫폼만 */
+export function funnelByChannel(data: FunnelData, platform: FunnelPlatform): Map<Channel, { open: number; play: number }> {
+  const out = new Map<Channel, { open: number; play: number }>();
+  for (const x of data.channels) {
+    if (platform !== "all" && x.platform !== platform) continue;
+    const cur = out.get(x.channel) ?? { open: 0, play: 0 };
+    if (x.step === "open") cur.open += x.users;
+    if (x.step === "play") cur.play += x.users;
+    out.set(x.channel, cur);
+  }
+  return out;
+}
+
+export type AdFirstGame = {
+  /** 센 날: 처음 들어온 경로가 붙은 첫날부터 7일이 다 지난 마지막 날까지. 그런 날이 없으면 null */
+  days: Range | null;
+  costWon: number;
+  /** 당근 키워드 광고 링크로 들어와 앱을 열고 7일 안에 게임한 사람 */
+  players: number;
+};
+
+/**
+ * 당근 키워드 광고로 첫 판 한 명 데려오는 데 든 돈(#375). 광고비와 사람을 같은 날(처음 연 날 기준)로 맞춘다.
+ * 앱의 처음 들어온 경로는 Play 리퍼러로만 넘어와 Android 만 센다. 광고를 보고 iPhone 으로 온 사람은 빠져서 실제보다 비싸게 나온다
+ */
+export function daangnFirstGame(rows: Row[], ads: { day: string; costWon: number }[], r: Range, lastDay: string | null): AdFirstGame {
+  const ripe = lastDay ? addDays(lastDay, -(FUNNEL_WINDOW - 1)) : null;
+  const tagged = rows.filter((x) => x.property === "app" && x.breakdown === "funnel" && x.day >= r.start && x.day <= r.end && splitFunnelKey(x.key).source !== null);
+  const first = tagged.reduce<string | null>((a, x) => (a === null || x.day < a ? x.day : a), null);
+  const days = first && ripe ? span(first, earlier(r.end, ripe)) : null;
+  if (!days) return { days: null, costWon: 0, players: 0 };
+  const inDays = (d: string) => d >= days.start && d <= days.end;
+  const players = tagged
+    .filter((x) => inDays(x.day))
+    .map((x) => ({ k: splitFunnelKey(x.key), v: x.value }))
+    .filter(({ k }) => k.step === "play" && k.country !== MARK && fromDaangnKeywordAd(k.source ?? "", k.medium))
+    .reduce((a, x) => a + x.v, 0);
+  const costWon = ads.filter((a) => inDays(a.day)).reduce((a, x) => a + x.costWon, 0);
+  return { days, costWon, players };
 }
