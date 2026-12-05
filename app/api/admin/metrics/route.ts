@@ -4,7 +4,8 @@ import { loadDashboard } from "@/lib/metrics/dashboard/data";
 import { compareError, compareRange, parseCompare } from "@/lib/metrics/dashboard/calendar";
 import { gamesBlock } from "@/lib/metrics/dashboard/games";
 import { loadServerDaily } from "@/lib/metrics/gameServer";
-import { loadStaffAccounts } from "@/lib/metrics/staff";
+import { loadAllEventGameIds, loadStaffAccounts } from "@/lib/metrics/staff";
+import { retentionBlock, type RetentionBlock, type SavedCell } from "@/lib/metrics/retention";
 import { addDays, todayIn, ymdRange } from "@/lib/metrics/dates";
 import { db } from "@/lib/metrics/db";
 
@@ -61,14 +62,46 @@ export async function GET(req: Request): Promise<NextResponse> {
     // 운영진만 한 판과 운영진 사람을 뺀다(gameServer.ts)
     const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
     const client = db();
-    const [data, games] = await Promise.all([
+    const [data, server] = await Promise.all([
       loadDashboard(client, range, previous),
-      apiBase
-        ? loadStaffAccounts(client).then(async (staff) => gamesBlock(await loadServerDaily(apiBase, token, staff.map((s) => s.userId)), range, previous))
-        : Promise.resolve(null),
+      apiBase ? loadServer(client, apiBase, token, range, previous, yesterday) : Promise.resolve(null),
     ]);
-    return NextResponse.json({ ...data, games }, { headers: { "Cache-Control": "no-store" } });
+    const games = server?.games ?? null;
+    const retention = server?.retention ?? null;
+    return NextResponse.json({ ...data, games, retention }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
+}
+
+/**
+ * 게임 기록을 한 번 읽어 판 수와 리텐션을 같이 만든다. 리텐션 때문에 백엔드 요청이 늘지 않는다.
+ * 리텐션의 다 지난 코호트 칸은 저장 표에 처음 센 값을 넣고 계속 그 값을 쓴다(0031, retention.ts)
+ */
+async function loadServer(
+  client: ReturnType<typeof db>,
+  apiBase: string,
+  token: string,
+  range: { start: string; end: string },
+  previous: { start: string; end: string },
+  asOf: string,
+): Promise<{ games: ReturnType<typeof gamesBlock>; retention: RetentionBlock }> {
+  const [staff, picked, saved] = await Promise.all([loadStaffAccounts(client), loadAllEventGameIds(client), loadSavedCells(client)]);
+  const server = await loadServerDaily(apiBase, token, staff.map((s) => s.userId));
+  const games = gamesBlock(server, range, previous);
+  const error = server.error ? `게임 기록을 못 읽었어요 (${server.error})` : null;
+  const { block, toSave } = retentionBlock(server.games, range, previous, asOf, picked, saved, error);
+  // 기록을 못 읽었으면 빈 숫자를 저장하면 안 된다
+  if (!server.error && toSave.length) {
+    const { error: saveError } = await client.from("metrics_retention_cohorts").upsert(toSave, { onConflict: "variant,cohort_week,window_days", ignoreDuplicates: true });
+    if (saveError) console.error("리텐션 코호트 저장 실패", saveError.message);
+  }
+  return { games, retention: block };
+}
+
+/** 저장해 둔 코호트 칸. 표가 없으면(0031 전) null */
+async function loadSavedCells(client: ReturnType<typeof db>): Promise<SavedCell[] | null> {
+  const { data, error } = await client.from("metrics_retention_cohorts").select("variant, cohort_week, window_days, size, num, den");
+  if (error || !data) return null;
+  return data as SavedCell[];
 }

@@ -10,6 +10,7 @@
  * 숫자를 합치는 규칙은 주간 리포트와 같다(weekly/numbers.ts) - 더해도 되는 숫자만 더한다.
  */
 
+import type { RetentionBlock } from "../retention.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { selectAll } from "../db.ts";
 import type { MetricsEvent } from "../events.ts";
@@ -169,6 +170,8 @@ export type Dashboard = {
   /** 차트에 겹쳐 그릴 일정(행사, 홍보, 출시, 테스트, 기타). 0004 마이그레이션 전이면 null */
   events: MetricsEvent[] | null;
   games: GamesBlock | null;
+  /** 게임 기록으로 센 리텐션. 라우트가 게임 기록과 같이 붙인다(retention.ts) */
+  retention: RetentionBlock | null;
   /** 신규 사용자 퍼널(funnel.ts). 화면이 플랫폼과 나라를 골라 pickFunnel 로 본다 */
   funnel: { current: FunnelData; previous: FunnelData };
   /** 마지막으로 숫자가 들어온 날(한국 날짜, 인스타는 shiftPt 로 옮긴 값). 화면에 "언제 기준인지" 적는다 */
@@ -688,6 +691,7 @@ export async function loadDashboard(client: SupabaseClient, range: Week, previou
     followers: followerSummary(followerRows, range),
     events: eventRows,
     games: null,
+    retention: null,
     funnel: { current: funnelData(input.ga4, range, fApp), previous: funnelData(input.ga4, previous, fApp) },
     freshness: { instagram: kst(fIg), ga4web: fWeb, ga4app: fApp, appstore: fAs, admob: fAd, play: kst(playLast), playStore: kst(storeLast), appstorePage: asaLast, daangn: daangnLast },
     since: { instagram: kst(sIg), ga4web: sWeb, ga4app: sApp, appstore: sAs, admob: sAd, play: kst(playFirst), playStore: kst(storeFirst), appstorePage: asaFirst, daangn: daangnFirst },

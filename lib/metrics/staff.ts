@@ -48,3 +48,10 @@ export async function saveEventGames(client: SupabaseClient, eventId: number, ga
   const ins = await client.from("metrics_event_games").insert(gameIds.map((game_id) => ({ event_id: eventId, game_id })));
   if (ins.error) throw new Error(ins.error.message);
 }
+
+/** 모든 행사에 고른 게임(게임 기록 id). 리텐션이 "행사로 처음 온 사람"을 가를 때 쓴다. 표가 없으면 빈 집합 */
+export async function loadAllEventGameIds(client: SupabaseClient): Promise<Set<string>> {
+  const { data, error } = await client.from("metrics_event_games").select("game_id").limit(5000);
+  if (error || !data) return new Set();
+  return new Set((data as { game_id: string }[]).map((r) => String(r.game_id)));
+}
