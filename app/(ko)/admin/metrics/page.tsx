@@ -14,6 +14,8 @@ import { LinksPanel } from "@/components/admin/metrics/LinksPanel";
 import { PostDrawer } from "@/components/admin/metrics/PostDrawer";
 import { FunnelCard } from "@/components/admin/metrics/FunnelCard";
 import { countryName } from "@/components/admin/metrics/countryName";
+import { CountryShareSection, CountryShareSummary } from "@/components/admin/metrics/CountryShare";
+import { CountryFlag } from "@/components/admin/CountryFlag";
 import { TEST_DEVICE_RULE } from "@/lib/metrics/testDevices";
 import { getAccessToken } from "@/lib/admin/auth/tokens";
 import { reissue } from "@/lib/admin/auth/session";
@@ -37,7 +39,7 @@ import type { Ratio, WeeklyNumbers } from "@/lib/metrics/weekly/numbers";
  * 지표 (#145). 매일 아침 모으는 인스타, 사이트, 스토어, 앱, 광고 숫자를 본다.
  *
  * 탭 다섯으로 나눈다. 매일 여는 사람은 요약만 보고, 맡은 일이 있는 사람은 그 탭으로 간다.
- * - 요약: 앱 첫 실행 큰 숫자, 모든 경로를 합친 흐름, 핵심 비율, 인스타그램에서 온 것, 이 기간 일정(넣고 고치기는 어드민 "일정", #302)
+ * - 요약: 앱 첫 실행 큰 숫자, 모든 경로를 합친 흐름, 나라별 다운로드, 핵심 비율, 인스타그램에서 온 것, 이 기간 일정(넣고 고치기는 어드민 "일정", #302)
  * - 인스타그램: 계정 지표와 비율, 팔로워, 게시물별 숫자(정렬)
  * - 유입 경로: 채널별 방문과 전환율, 소스별 표
  * - 검색(#309): 구글에 색인된 페이지, 단계별 페이지 목록, 검색 실적과 검색어. components/admin/metrics/SearchTab.tsx
@@ -357,6 +359,7 @@ export default function MetricsPage() {
                   const to = addDays(day, 6) > yesterday ? yesterday : addDays(day, 6);
                   setParams({ from: day, to, days: null, cmp: null, tab: null });
                 }}
+                onOpenCountries={() => setParams({ tab: "store", store: null })}
               />
             </div>
           </CompareContext.Provider>
@@ -573,6 +576,7 @@ function MetricsBody({
   onStore,
   yesterday,
   onCompareEvent,
+  onOpenCountries,
 }: {
   d: Dashboard;
   compare: boolean;
@@ -581,6 +585,8 @@ function MetricsBody({
   onStore: (s: Store) => void;
   yesterday: string;
   onCompareEvent: (day: string) => void;
+  /** 요약 탭 나라 카드에서 스토어 탭(전체)으로 */
+  onOpenCountries: () => void;
 }) {
   const cw = useCompare().word;
   const c = d.totals.current;
@@ -719,6 +725,10 @@ function MetricsBody({
                 )}
               </Cells>
             </Group>
+          </FadeIn>
+
+          <FadeIn delay={0.06}>
+            <CountryShareSummary share={d.countryShare} onOpen={onOpenCountries} />
           </FadeIn>
 
           <FadeIn delay={0.08}>
@@ -902,7 +912,7 @@ function MetricsBody({
           {store === "all" && (
             <>
               <Group title="최초 설치" note="두 스토어에서 처음 받은 사람이에요. 다시 설치와 업데이트는 빠져요.">
-                <Cells>
+                <Cells cols={3}>
                   <Step label="스토어 최초 설치" now={storeNew.now} before={storeNew.before} sub={storeSplit} noPrev={noPrev("appstore") || playNoPrev} none={none("appstore")} />
                   <Step label="App Store 최초 다운로드" now={c.installs.appStoreNew} before={p.installs.appStoreNew} noPrev={noPrev("appstore")} none={none("appstore")} />
                   {pl.window ? (
@@ -910,7 +920,6 @@ function MetricsBody({
                   ) : (
                     <Cell label="Google Play 최초 설치" value="-" lines={["3~7일 늦게 들어와 아직 없어요"]} />
                   )}
-                  <CountryCell d={d} />
                 </Cells>
               </Group>
               <FadeIn>
@@ -925,6 +934,9 @@ function MetricsBody({
                     unit="건"
                   />
                 </SectionCard>
+              </FadeIn>
+              <FadeIn>
+                <CountryShareSection share={d.countryShare} />
               </FadeIn>
               <Group
                 title="스토어 화면에서 설치까지"
@@ -1322,7 +1334,10 @@ function CountryCell({ d, source = "all" }: { d: Dashboard; source?: "all" | "pl
             );
             return (
               <li key={x.country} className="flex items-center justify-between gap-3 text-[13px]">
-                <span className="truncate text-sd-fg">{x.country ? countryName(x.country) : "나라 미상"}</span>
+                <span className="flex min-w-0 items-center gap-1.5 text-sd-fg">
+                  {x.country && <CountryFlag code={x.country} size={11} />}
+                  <span className="truncate">{x.country ? countryName(x.country) : "나라 미상"}</span>
+                </span>
                 {source === "play" ? (
                   <span className="shrink-0 tabular-nums text-sd-fg-muted">{share}</span>
                 ) : (
