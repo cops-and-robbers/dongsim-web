@@ -18,6 +18,8 @@ import { RetentionSection } from "@/components/admin/metrics/Retention";
 import { CountryShareSection, CountryShareSummary } from "@/components/admin/metrics/CountryShare";
 import { CountryFlag } from "@/components/admin/CountryFlag";
 import { TEST_DEVICE_RULE } from "@/lib/metrics/testDevices";
+import { CHANNELS } from "@/lib/metrics/channels";
+import { funnelByChannel } from "@/lib/metrics/funnel";
 import { getAccessToken } from "@/lib/admin/auth/tokens";
 import { reissue } from "@/lib/admin/auth/session";
 import type { Dashboard, DailyPoint, PostRow } from "@/lib/metrics/dashboard/data";
@@ -837,7 +839,7 @@ function MetricsBody({
           </FadeIn>
           {d.since.daangn && (
             <Group title="당근 키워드 광고" icon={<CarrotFillIcon className="size-5" />} note="노출, 클릭, 비용은 당근 기준이에요. 방문은 GA4 기준이라 클릭 수와 다를 수 있어요.">
-              <Cells cols={3}>
+              <Cells cols={4}>
                 {won("광고 비용", c.daangnAds.costWon, p.daangnAds.costWon)}
                 <Step label="노출" now={c.daangnAds.impressions} before={p.daangnAds.impressions} noPrev={noPrev("daangn")} none={none("daangn")} />
                 <Step
@@ -865,6 +867,7 @@ function MetricsBody({
                   value={c.daangnAds.visits > 0 ? `${fmt(c.daangnAds.costWon / c.daangnAds.visits)}원` : "-"}
                   lines={none("daangn") ? ["이 기간엔 숫자가 없어요"] : c.daangnAds.visits > 0 && c.daangnAds.visits < MIN_SAMPLE ? ["숫자가 적어 참고만 해요"] : []}
                 />
+                <DaangnFirstGame now={d.daangnFirstGame.current} />
               </Cells>
             </Group>
           )}
@@ -1478,13 +1481,52 @@ function TerritoryTable({ d }: { d: Dashboard }) {
 }
 
 /** 채널별 방문과 전환율. 마케터가 먼저 보는 표라 소스별 표보다 위에 둔다 */
+/**
+ * 당근 광고로 첫 판까지 간 사람과 그 한 명당 비용(#375). 광고비는 사람을 센 날과 같은 날만 더한다.
+ * Android 만 세서 실제보다 비싸게 나온다(funnel.ts daangnFirstGame)
+ */
+function DaangnFirstGame({ now }: { now: Dashboard["daangnFirstGame"]["current"] }) {
+  if (!now.days) {
+    return (
+      <>
+        <Cell label="광고 유입 첫 판" value="-" lines={["첫 판을 집계하면 보여요"]} />
+        <Cell label="첫 판 1명당 비용" value="-" lines={[]} />
+      </>
+    );
+  }
+  const when = `${md(now.days.start)}~${md(now.days.end)}에 앱을 처음 연 Android 사용자`;
+  return (
+    <>
+      <Cell label="광고 유입 첫 판" value={`${fmt(now.players)}명`} lines={[when]} />
+      <Cell
+        label="첫 판 1명당 비용"
+        value={now.players > 0 ? `${fmt(Math.round(now.costWon / now.players))}원` : "-"}
+        lines={[`${md(now.days.start)}~${md(now.days.end)} 광고 비용 ${fmt(now.costWon)}원`, ...(now.players > 0 && now.players < MIN_SAMPLE ? ["숫자가 적어 참고만 해요"] : [])]}
+      />
+    </>
+  );
+}
+
 function ChannelTable({ d }: { d: Dashboard }) {
   const cmp = useCompare();
   const prev = new Map(d.channels.previous.map((r) => [r.channel, r]));
   const total = d.channels.current.reduce((a, r) => a + r.sessions, 0);
+  // 앱 첫 실행과 첫 판(#375). 처음 들어온 경로가 Play 리퍼러로만 넘어와 Android 만 센다
+  const app = funnelByChannel(d.funnel.current, "Android");
+  const days = d.funnel.current.sourceDays && d.funnel.current.cohorts ? d.funnel.current : null;
+  const web = new Map(d.channels.current.map((r) => [r.channel, r]));
+  const rows = CHANNELS.filter((c) => web.has(c) || (app.get(c)?.open ?? 0) > 0).map((channel) => ({
+    channel,
+    web: web.get(channel) ?? { channel, sessions: 0, storeSessions: 0, linkSessions: 0 },
+    app: app.get(channel) ?? { open: 0, play: 0 },
+  }));
   return (
-    <SectionCard title="채널별" flush>
-      {d.channels.current.length === 0 ? (
+    <SectionCard
+      title="채널별"
+      flush
+      right={days?.sourceDays ? <span className="text-[12px] tabular-nums text-sd-fg-subtle">{md(days.sourceDays.start)}~{md(days.sourceDays.end)}에 앱을 처음 연 사람 기준</span> : undefined}
+    >
+      {rows.length === 0 ? (
         <EmptyBlock title="이 기간에 들어온 기록이 없어요" />
       ) : (
         <Table
@@ -1496,23 +1538,30 @@ function ChannelTable({ d }: { d: Dashboard }) {
               <Th className="whitespace-nowrap text-right">다운로드 링크로 이동</Th>
               <Th className="whitespace-nowrap text-right">사이트 버튼으로 이동</Th>
               <Th className="whitespace-nowrap text-right">사이트 전환율</Th>
+              <Th className="whitespace-nowrap border-l border-sd-line text-right">앱 첫 실행</Th>
+              <Th className="whitespace-nowrap text-right">첫 판</Th>
+              <Th className="whitespace-nowrap text-right">첫 판 전환율</Th>
               {cmp.on && <Th className="whitespace-nowrap text-right">{cmp.word} 방문</Th>}
             </>
           }
         >
-          {d.channels.current.map((r, i) => {
+          {rows.map(({ channel, web: r, app: a }, i) => {
             const siteVisits = r.sessions - r.linkSessions;
             const button = Math.max(0, r.storeSessions - r.linkSessions);
             const conv = siteVisits >= MIN_SAMPLE ? pct(button / siteVisits) : null;
+            const playConv = a.open >= MIN_SAMPLE ? pct(a.play / a.open) : null;
             return (
-              <Tr key={r.channel} index={i}>
-                <Td className="whitespace-nowrap font-medium text-sd-fg">{r.channel}</Td>
+              <Tr key={channel} index={i}>
+                <Td className="whitespace-nowrap font-medium text-sd-fg">{channel}</Td>
                 <Td className="text-right tabular-nums">{fmt(r.sessions)}</Td>
                 <Td className="text-right tabular-nums">{total > 0 ? `${Math.round((r.sessions / total) * 100)}%` : "-"}</Td>
                 <Td className="text-right tabular-nums">{fmt(r.linkSessions)}</Td>
                 <Td className="text-right tabular-nums">{fmt(button)}</Td>
-                <Td className="text-right tabular-nums">{conv ?? <span className="text-sd-fg-subtle">숫자 적음</span>}</Td>
-                {cmp.on && <Td className="text-right tabular-nums text-sd-fg-subtle">{fmt(prev.get(r.channel)?.sessions ?? 0)}</Td>}
+                <Td className="text-right tabular-nums">{siteVisits > 0 ? (conv ?? <span className="text-sd-fg-subtle">숫자 적음</span>) : "-"}</Td>
+                <Td className="border-l border-sd-line text-right tabular-nums">{days ? fmt(a.open) : "-"}</Td>
+                <Td className="text-right tabular-nums">{days ? fmt(a.play) : "-"}</Td>
+                <Td className="text-right tabular-nums">{!days || a.open === 0 ? "-" : (playConv ?? <span className="text-sd-fg-subtle">숫자 적음</span>)}</Td>
+                {cmp.on && <Td className="text-right tabular-nums text-sd-fg-subtle">{fmt(prev.get(channel)?.sessions ?? 0)}</Td>}
               </Tr>
             );
           })}
@@ -1521,6 +1570,9 @@ function ChannelTable({ d }: { d: Dashboard }) {
       <Note className="px-5 py-3">
         다운로드 링크로 이동은 QR 이나 링크트리 다운로드 링크로 들어와 바로 스토어로 간 방문이에요. 사이트 전환율은 그 방문을 빼고, 사이트에 들어온
         방문 중 버튼으로 스토어에 간 방문의 비율이에요(한 방문에서 여러 번 눌러도 한 번). 사이트 방문이 {MIN_SAMPLE}회보다 적은 채널은 숫자가 흔들려서 비율을 적지 않았어요.
+        <br />
+        앱 첫 실행과 첫 판은 Android 사용자만 세요. iPhone 사용자는 어디서 왔는지 알 수 없어 표에서 뺐어요. 첫 판은 앱을 처음 연 지 7일이 지난 사용자 중,
+        처음 연 날부터 7일 안에 게임한 사람을 세요.
       </Note>
     </SectionCard>
   );
