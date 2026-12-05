@@ -10,6 +10,7 @@ import {
   GAP_BUCKETS,
   HOST_SINCE,
   HOST_WINDOW,
+  ROSTER_SINCE,
   type Cohort,
   type CurvePoint,
   type Ratio,
@@ -18,9 +19,10 @@ import {
 } from "@/lib/metrics/retention";
 
 /**
- * 리텐션 탭 (#373). 규칙과 이유는 docs/admin-ui.md "리텐션".
- * - 주인공은 재플레이 곡선(첫 판 후 N일 안에 다시 뛴 비율). 분석 도구의 리텐션 곡선과 같은 읽는 법
- * - 코호트 표는 한 가지 색의 진하기(순차 팔레트), 값은 칸 안 글자로도. 집계 전 칸은 빗금, 30명 미만은 흐리게
+ * 리텐션 탭 (#373, #376). 규칙과 이유는 docs/admin-ui.md "리텐션".
+ * - 모든 숫자는 고른 기간을 따른다. 비교 기간이 참가자 기록(8.17) 전이면 비교를 숨긴다
+ * - 주인공은 재플레이 곡선(첫 판 뒤 N일 안에 다시 뛴 비율). 분석 도구의 리텐션 곡선과 같은 읽는 법
+ * - 코호트 표는 한 가지 색의 진하기(순차 팔레트), 값은 칸 안 글자로도. 아직 볼 수 없는 칸은 빗금, 30명 미만은 흐리게
  * - 설명 문단 대신 정의는 툴팁에. 사람 id 는 받지 않는다
  */
 
@@ -53,7 +55,7 @@ function InfoTip({ children }: { children: ReactNode }) {
         <circle cx="8" cy="8" r="6.3" />
         <path d="M8 7.2v3.6M8 5.1v.1" strokeLinecap="round" />
       </svg>
-      <span className="sr-only">기준 보기</span>
+      <span className="sr-only">어떻게 세는지 보기</span>
     </Tooltip>
   );
 }
@@ -100,7 +102,7 @@ function SampleFoot({ r, empty }: { r: Ratio; empty: string }) {
   if (r.den === 0) return <>{empty}</>;
   return (
     <>
-      {r.den}명 중 {r.num}명{r.den < MIN_SAMPLE && <span className="text-sd-fg-muted"> · 숫자가 적어 참고만 해요</span>}
+      {r.den}명 중 {r.num}명{r.den < MIN_SAMPLE && <span className="text-sd-fg-muted">, 아직 {MIN_SAMPLE}명이 안 돼요</span>}
     </>
   );
 }
@@ -108,9 +110,9 @@ function SampleFoot({ r, empty }: { r: Ratio; empty: string }) {
 function WeeklySpark({ weeks }: { weeks: RetentionView["weeklyPlayers"] }) {
   const peak = Math.max(...weeks.map((w) => w.players), 1);
   return (
-    <span className="flex h-6 w-full max-w-[132px] items-end gap-[2px]" role="list" aria-label="최근 12주 주간 플레이어">
+    <span className="flex h-6 w-full max-w-[132px] items-end gap-[2px]" role="list" aria-label="7일마다 뛴 사람 수">
       {weeks.map((w, i) => (
-        <Tooltip key={w.start} className="flex h-full flex-1 flex-col justify-end" content={`${md(w.start)}~${md(w.end)} · ${w.players}명`}>
+        <Tooltip key={w.start} className="flex h-full flex-1 flex-col justify-end" content={`${md(w.start)}~${md(w.end)} ${w.players}명`}>
           <span role="listitem" className={`w-full rounded-t-[2px] bg-chart-1 ${i === weeks.length - 1 ? "" : "opacity-30"}`} style={{ height: `${(w.players / peak) * 100}%`, minHeight: w.players ? 2 : 0 }} />
         </Tooltip>
       ))}
@@ -135,8 +137,8 @@ function Legend({ lines }: { lines: Line[] }) {
             </svg>
             <span className="text-sd-fg">{l.label}</span>
             <span className="tabular-nums text-sd-fg-subtle">
-              {n}명{n > 0 && n < MIN_SAMPLE ? ", 참고만" : ""}
-              {last > 0 && last < CURVE_DAYS ? ` · 첫 판 후 ${last}일까지` : ""}
+              첫 판 {n}명
+              {last > 0 && last < CURVE_DAYS ? ` (선은 ${last}일까지)` : ""}
             </span>
           </span>
         );
@@ -215,7 +217,7 @@ function CurveChart({ lines }: { lines: Line[] }) {
               className="h-full flex-1"
               content={
                 <span className="flex min-w-[170px] flex-col gap-1 tabular-nums">
-                  <span className="font-semibold">첫 판 후 {d}일 안</span>
+                  <span className="font-semibold">첫 판 뒤 {d}일 안</span>
                   {lines.map((l) => {
                     const p = l.points[d - 1];
                     return (
@@ -224,7 +226,7 @@ function CurveChart({ lines }: { lines: Line[] }) {
                           <span className="h-2 w-2 rounded-full" style={{ background: l.color }} />
                           {l.label}
                         </span>
-                        <span>{p && p.den > 0 ? `${pct(p)} (${p.num}/${p.den})` : "집계 전"}</span>
+                        <span>{p && p.den > 0 ? `${pct(p)} (${p.den}명 중 ${p.num}명)` : `${d}일이 안 지났어요`}</span>
                       </span>
                     );
                   })}
@@ -262,8 +264,8 @@ function CohortCell({ c, n, top }: { c: Cohort; n: 7 | 14 | 30; top: number }) {
   if (!r || v === null) {
     return (
       <td className="p-[3px]">
-        <Tooltip className="block h-8 w-full rounded-[6px] bg-[repeating-linear-gradient(135deg,var(--sd-line)_0_1px,transparent_1px_5px)]" content={`${md(plus(c.week, 6 + n))} 이후에 볼 수 있어요`}>
-          <span className="sr-only">집계 전</span>
+        <Tooltip className="block h-8 w-full rounded-[6px] bg-[repeating-linear-gradient(135deg,var(--sd-line)_0_1px,transparent_1px_5px)]" content={`${md(plus(c.week, 6 + n))}부터 볼 수 있어요`}>
+          <span className="sr-only">아직 볼 수 없어요</span>
         </Tooltip>
       </td>
     );
@@ -278,13 +280,12 @@ function CohortCell({ c, n, top }: { c: Cohort; n: 7 | 14 | 30; top: number }) {
         content={
           <span className="flex flex-col gap-0.5 tabular-nums">
             <span className="font-semibold">
-              {md(c.week)}~{md(plus(c.week, 6))} · 첫 판 {c.size}명
+              {md(c.week)}~{md(plus(c.week, 6))}에 {c.size}명이 첫 판을 뛰었어요
             </span>
             <span>
               {r.den}명 중 {r.num}명이 {n}일 안에 다시 뛰었어요
             </span>
-            {partial && <span className="text-sd-fg-subtle">나머지 {c.size - r.den}명은 아직 {n}일이 지나지 않았어요</span>}
-            {thin && <span className="text-sd-fg-subtle">숫자가 적어 참고만 해요</span>}
+            {partial && <span className="text-sd-fg-subtle">{c.size - r.den}명은 첫 판을 뛴 지 아직 {n}일이 안 됐어요</span>}
           </span>
         }
       >
@@ -315,7 +316,7 @@ function CohortTable({ view }: { view: RetentionView }) {
         <thead>
           <tr className="text-[11.5px] text-sd-fg-subtle">
             <th className="pb-2 pl-1 text-left font-medium">첫 판을 뛴 주</th>
-            <th className="w-[130px] pb-2 pr-3 text-left font-medium">첫 판 인원</th>
+            <th className="w-[130px] pb-2 pr-3 text-left font-medium">첫 판을 뛴 사람</th>
             {[7, 14, 30].map((n) => (
               <th key={n} className="w-[20%] pb-2 text-center font-medium">
                 {n}일 안
@@ -343,7 +344,7 @@ function CohortTable({ view }: { view: RetentionView }) {
             </tr>
           ))}
           <tr>
-            <td className="border-t border-sd-line pl-1 pt-2.5 text-[12.5px] font-semibold text-sd-fg">가중 평균</td>
+            <td className="border-t border-sd-line pl-1 pt-2.5 text-[12.5px] font-semibold text-sd-fg">전체</td>
             <td className="border-t border-sd-line pt-2.5 text-[12.5px] tabular-nums text-sd-fg-muted">
               <span className="inline-block w-7 text-right">{view.cohorts.reduce((a, c) => a + c.size, 0)}</span>
             </td>
@@ -357,12 +358,12 @@ function CohortTable({ view }: { view: RetentionView }) {
       </table>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[11.5px] text-sd-fg-subtle">
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>* 기간이 다 지난 사람만 집계</span>
+          <span>* 첫 판 뒤 아직 그 일수가 안 지난 사람은 빼고 셌어요</span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3 w-4 rounded-[3px] bg-[repeating-linear-gradient(135deg,var(--sd-line)_0_1px,transparent_1px_4px)]" />
-            집계 전
+            아직 볼 수 없어요
           </span>
-          <span>흐린 칸 {MIN_SAMPLE}명 미만</span>
+          <span>흐린 칸은 {MIN_SAMPLE}명 미만으로 낸 비율이에요</span>
         </span>
         <span className="inline-flex items-center gap-2 tabular-nums">
           0%
@@ -405,13 +406,15 @@ function Bars({ items, label, strong }: { items: { key: string; label: string; v
 
 /* ---------- 탭 ---------- */
 
+const gapLabel = ([a, b]: readonly [number, number]) => (a === b ? `${a}일` : `${a}~${b}일`);
+
 export function RetentionSection({ block }: { block: RetentionBlock | null }) {
   const cmp = useCompare();
   const [events, setEvents] = useState<"base" | "events">("base");
-  const [split, setSplit] = useState<"period" | "touch">("period");
-  if (!block || block.error) return <p className="text-[13px] text-sd-fg-subtle">{block?.error ?? "게임 기록을 불러올 수 없어요"}</p>;
+  if (!block || block.error) return <p className="text-[13px] text-sd-fg-subtle">{block?.error ?? "게임 기록을 불러오지 못했어요"}</p>;
 
   const view = events === "base" ? block.base : block.withEvents;
+  const compare = cmp.on && block.compareOk;
   const lastWeek = view.weeklyPlayers.at(-1)!;
   const weekBefore = view.weeklyPlayers.at(-2)!;
   const returned = view.gaps.reduce((a, b) => a + b, 0);
@@ -419,120 +422,110 @@ export function RetentionSection({ block }: { block: RetentionBlock | null }) {
   const games = view.weekdays.reduce((a, b) => a + b, 0);
   const weekend = view.weekdays[4] + view.weekdays[5] + view.weekdays[6];
   const playersDelta = lastWeek.players - weekBefore.players;
+  const hostEmpty = lastWeek.end < HOST_SINCE ? `방장 기록은 ${md(HOST_SINCE)}부터 있어요` : null;
 
-  const lines: Line[] =
-    split === "period"
-      ? [
-          { key: "now", label: "이 기간 첫 판", points: view.curve.current, color: "var(--chart-1)" },
-          ...(cmp.on ? [{ key: "prev", label: `${cmp.word} 첫 판`, points: view.curve.previous, color: "var(--chart-prev)", dashed: true }] : []),
-        ]
-      : [
-          { key: "app", label: "그 외 첫 판", points: block.firstTouch.appCurve, color: "var(--chart-1)" },
-          { key: "event", label: "행사로 첫 판", points: block.firstTouch.eventCurve, color: "var(--chart-2)" },
-        ];
+  const lines: Line[] = [
+    { key: "now", label: "이 기간", points: view.curve.current, color: "var(--chart-1)" },
+    ...(compare ? [{ key: "prev", label: cmp.word, points: view.curve.previous, color: "var(--chart-prev)", dashed: true }] : []),
+  ];
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 text-[12.5px] text-sd-fg-subtle">
-          3분 미만인 판과 운영진끼리 뛴 판 제외
-          <InfoTip>앱을 다시 열었는지가 아니라 첫 판을 뛴 뒤 다른 날 다시 뛰었는지 봐요. 같은 날 다시하기는 세지 않고, 기간이 다 지난 사람만 집계해요. {md(block.asOf)}까지의 기록이에요.</InfoTip>
+          {md(block.asOf)}까지 기록
+          <InfoTip>첫 판 다음 날부터 다시 뛴 사람을 세요. 3분 미만인 판과 운영진끼리 뛴 판은 빼요.</InfoTip>
         </span>
-        <SegmentedControl
-          options={[
-            { label: "이벤트 게임 제외", value: "base" },
-            { label: "이벤트 게임 포함", value: "events" },
-          ]}
-          value={events}
-          onChange={setEvents}
-        />
+        <span className="inline-flex items-center gap-1.5">
+          <SegmentedControl
+            options={[
+              { label: "행사 판 제외", value: "base" },
+              { label: "행사 판 포함", value: "events" },
+            ]}
+            value={events}
+            onChange={setEvents}
+          />
+          <InfoTip>행사 판은 이벤트 게임과 행사 화면에서 고른 판이에요.</InfoTip>
+        </span>
       </div>
 
       <div className={`${SURFACE} grid grid-cols-1 divide-y divide-sd-line sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0`}>
         <Kpi
-          label="7일 재플레이율"
-          help="이 기간에 첫 판을 한 사람 중 7일 안에 다른 날 다시 뛴 비율이에요. 첫 판 후 7일이 지난 사람만 집계해요."
+          label="7일 안에 다시 뛴 비율"
+          help="이 기간에 첫 판을 뛴 사람 중 7일 안에 다른 날 또 뛴 비율이에요. 첫 판을 뛴 지 7일이 지난 사람만 세요."
           value={pct(view.replay7.current)}
-          chip={cmp.on ? <PointDelta now={view.replay7.current} before={view.replay7.previous} /> : null}
+          chip={compare ? <PointDelta now={view.replay7.current} before={view.replay7.previous} /> : null}
           foot={
-            <>
-              <SampleFoot r={view.replay7.current} empty="첫 판 후 7일이 지난 사람이 없어요" />
-              {cmp.on && view.replay7.previous.den > 0 && ` · ${cmp.word} ${pct(view.replay7.previous)}`}
-            </>
+            <span className="flex flex-col">
+              <span>
+                <SampleFoot r={view.replay7.current} empty="첫 판을 뛴 지 7일이 지난 사람이 아직 없어요" />
+              </span>
+              {compare && view.replay7.previous.den > 0 && (
+                <span>
+                  {cmp.word} {pct(view.replay7.previous)}
+                </span>
+              )}
+            </span>
           }
         />
         <Kpi
           label="주간 플레이어"
-          help="최근 7일 동안 한 판 이상 뛴 사람 수예요. 한 사람은 한 번만 세요."
+          help={`${md(lastWeek.start)}~${md(lastWeek.end)}에 한 판 이상 뛴 사람 수예요.`}
           value={String(lastWeek.players)}
           unit="명"
           chip={<Chip>{playersDelta === 0 ? "±0" : `${playersDelta > 0 ? "+" : "−"}${Math.abs(playersDelta)}`}</Chip>}
           foot={
             <span className="flex items-end justify-between gap-3">
-              <span>직전 7일 {weekBefore.players}명</span>
+              <span>그 전 7일 {weekBefore.players}명</span>
               <WeeklySpark weeks={view.weeklyPlayers} />
             </span>
           }
         />
         <Kpi
-          label="방장 리텐션"
-          help={`처음 방을 연 방장 중 ${HOST_WINDOW}일 안에 다른 날 다시 방을 연 비율이에요. ${md(HOST_SINCE)}이후 처음 방을 열고 그날부터 ${HOST_WINDOW}일이 지난 방장만 집계해요.`}
+          label="다시 방을 연 비율"
+          help={`이 기간에 처음 방을 연 사람 중 ${HOST_WINDOW}일 안에 다른 날 또 방을 연 비율이에요. 처음 방을 연 지 ${HOST_WINDOW}일이 지난 사람만 세요.`}
           value={pct(view.hostRetention)}
-          foot={<SampleFoot r={view.hostRetention} empty={`처음 방을 연 뒤 ${HOST_WINDOW}일이 지난 방장이 없어요`} />}
+          foot={<SampleFoot r={view.hostRetention} empty={hostEmpty ?? `처음 방을 연 지 ${HOST_WINDOW}일이 지난 사람이 아직 없어요`} />}
         />
         <Kpi
-          label="방장 전환율"
-          help={`첫 판에 참가자로 들어온 사람 중 ${HOST_WINDOW}일 안에 직접 방을 연 비율이에요.`}
+          label="방을 연 참가자 비율"
+          help={`이 기간에 방장이 아닌 참가자로 첫 판을 뛴 사람 중 ${HOST_WINDOW}일 안에 직접 방을 연 비율이에요. 첫 판을 뛴 지 ${HOST_WINDOW}일이 지난 사람만 세요.`}
           value={pct(view.hostConversion)}
-          foot={<SampleFoot r={view.hostConversion} empty={`첫 판 후 ${HOST_WINDOW}일이 지난 참가자가 없어요`} />}
+          foot={<SampleFoot r={view.hostConversion} empty={hostEmpty ?? `참가자로 첫 판을 뛴 지 ${HOST_WINDOW}일이 지난 사람이 아직 없어요`} />}
         />
       </div>
 
-      <SectionCard
-        title="재플레이 곡선"
-        right={
-          <SegmentedControl
-            options={[
-              { label: "기간 비교", value: "period" },
-              { label: "행사 · 그 외", value: "touch" },
-            ]}
-            value={split}
-            onChange={setSplit}
-          />
-        }
-      >
+      <SectionCard title="첫 판 뒤 다시 뛴 비율">
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Legend lines={lines} />
-            <span className="text-[11.5px] text-sd-fg-subtle">첫 판 후 N일 안에 다른 날 다시 뛴 비율</span>
-          </div>
+          <Legend lines={lines} />
           <CurveChart lines={lines} />
-          {split === "touch" && <p className="text-[11.5px] text-sd-fg-subtle">8.17 이후 첫 판이 이벤트 게임이거나 행사 화면에서 고른 게임이면 ‘행사로 첫 판’에 넣어요.</p>}
+          {cmp.on && !block.compareOk && <p className="text-[11.5px] text-sd-fg-subtle">{md(ROSTER_SINCE)} 전 기록이 없어 {cmp.word}과 비교할 수 없어요.</p>}
         </div>
       </SectionCard>
 
-      <SectionCard title="주간 코호트" right={<span className="text-[12px] tabular-nums text-sd-fg-subtle">최근 12주 · {md(block.asOf)} 기준</span>}>
+      <SectionCard title="첫 판을 뛴 주별로 보기">
         <CohortTable view={view} />
-        {block.unsaved && <p className="mt-2 text-[11.5px] text-sd-fg-subtle">탈퇴한 사람은 집계에서 빠져 이전 주의 재플레이율도 바뀔 수 있어요.</p>}
       </SectionCard>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <SectionCard title="다시 뛰기까지 걸린 일수" right={<span className="text-[12px] tabular-nums text-sd-fg-subtle">30일 안에 다시 뛴 {returned}명</span>}>
+        <SectionCard title="다시 뛰기까지 걸린 날" right={<span className="text-[12px] tabular-nums text-sd-fg-subtle">30일 안에 다시 뛴 {returned}명</span>}>
           <Bars
             label="첫 판부터 다시 뛰기까지 걸린 날"
             strong={(i) => returned > 0 && i === peakGap}
-            items={GAP_BUCKETS.map(([a, b], i) => ({
-              key: `${a}`,
-              label: a === b ? `${a}일` : `${a}~${b}일`,
+            items={GAP_BUCKETS.map((b, i) => ({
+              key: `${b[0]}`,
+              label: gapLabel(b),
               value: view.gaps[i],
-              tip: `첫 판 뒤 ${a === b ? `${a}일` : `${a}~${b}일`} 만에 다시 뛴 사람 ${view.gaps[i]}명`,
+              tip: `${gapLabel(b)} 만에 ${view.gaps[i]}명이 다시 뛰었어요`,
             }))}
           />
-          <p className="mt-3 text-[11.5px] text-sd-fg-subtle">다시 뛴 사람이 가장 많은 구간에 맞춰 알림을 보내거나 게시물을 올려 보세요.</p>
+          <p className="mt-3 text-[11.5px] text-sd-fg-subtle">
+            {returned > 0 ? `${gapLabel(GAP_BUCKETS[peakGap])} 만에 다시 뛴 사람이 가장 많아요.` : "이 기간에 첫 판을 뛴 사람 중 30일 안에 다시 뛴 사람이 아직 없어요."}
+          </p>
         </SectionCard>
-        <SectionCard title="요일별 판 수" right={<span className="text-[12px] tabular-nums text-sd-fg-subtle">이 기간 {games}판</span>}>
+        <SectionCard title="요일별 판 수" right={<span className="text-[12px] tabular-nums text-sd-fg-subtle">{games}판</span>}>
           <Bars label="요일별 판 수" strong={(i) => WEEKEND.has(i)} items={WEEKDAYS.map((d, i) => ({ key: d, label: d, value: view.weekdays[i], tip: `${d}요일 ${view.weekdays[i]}판` }))} />
-          <p className="mt-3 text-[11.5px] text-sd-fg-subtle">{games > 0 ? `전체 판의 ${Math.round((weekend / games) * 100)}%가 금~일요일에 열렸어요.` : "이 기간엔 판이 없어요."}</p>
+          <p className="mt-3 text-[11.5px] text-sd-fg-subtle">{games > 0 ? `판의 ${Math.round((weekend / games) * 100)}%를 금요일부터 일요일 사이에 뛰었어요.` : "이 기간엔 판이 없어요."}</p>
         </SectionCard>
       </div>
     </div>
