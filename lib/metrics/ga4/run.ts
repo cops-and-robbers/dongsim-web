@@ -53,10 +53,11 @@ export const QUERIES: Record<Property, Ga4Query[]> = {
     // 같은 이벤트를 출처와 페이지로. /download 는 QR, 링크트리 다운로드 링크가 가리키는 페이지라
     // 열리자마자 스토어로 넘기며 이 이벤트를 남긴다(2026-10-06 4주 99회 중 79회). 그런 방문은 들어오는 순간
     // "전환"이 되므로, 사이트 전환율은 /download 방문을 분자와 분모에서 모두 빼고 낸다. 출처가 있어야
-    // 우리 팀 방문을 빼고 채널별, 인스타별로도 같은 계산을 한다
+    // 우리 팀 방문을 빼고 채널별, 인스타별로도 같은 계산을 한다. 캠페인은 영어 인스타를 가르려고 맨 뒤에 붙였다(#375).
+    // 그 전에 받은 줄은 세 칸이라 영어 인스타를 못 가르고 인스타그램으로 센다
     {
       breakdown: "download_page",
-      dimensions: ["sessionSource", "sessionMedium", "pagePath"],
+      dimensions: ["sessionSource", "sessionMedium", "pagePath", "sessionCampaignName"],
       metrics: ["eventCount", "sessions"],
       eventName: "app_download_click",
     },
