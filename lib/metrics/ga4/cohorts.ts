@@ -97,14 +97,18 @@ export async function fetchRetention(token: string, propertyId: string, from: st
   return out;
 }
 
-/** 처음 들어온 날 c 의 사람들이 [start, end] 에 events 중 하나를 남긴 사람 수(플랫폼, 나라별) */
+/**
+ * 처음 들어온 날 c 의 사람들이 [start, end] 에 events 중 하나를 남긴 사람 수(플랫폼, 나라, 처음 들어온 경로별).
+ * 처음 들어온 경로(firstUserSource, Medium, CampaignName)는 채널별 첫 실행과 첫 판을 보려고 붙였다(#375).
+ * 질문 수는 그대로고 줄만 늘어난다
+ */
 async function usersOf(token: string, propertyId: string, c: string, events: readonly string[], start: string, end: string) {
   const res = await report(
     token,
     propertyId,
     {
       dateRanges: [{ startDate: start, endDate: end }],
-      dimensions: [{ name: "platform" }, { name: "countryId" }],
+      dimensions: [{ name: "platform" }, { name: "countryId" }, { name: "firstUserSource" }, { name: "firstUserMedium" }, { name: "firstUserCampaignName" }],
       metrics: [{ name: "totalUsers" }],
       dimensionFilter: {
         andGroup: {
@@ -119,7 +123,10 @@ async function usersOf(token: string, propertyId: string, c: string, events: rea
     },
     "퍼널",
   );
-  return (res.rows ?? []).map((r) => ({ platform: r.dimensionValues[0].value, country: r.dimensionValues[1].value, users: Number(r.metricValues[0]?.value ?? 0) }));
+  return (res.rows ?? []).map((r) => {
+    const [platform, country, source, medium, campaign] = r.dimensionValues.map((d) => d.value);
+    return { platform, country, source, medium, campaign, users: Number(r.metricValues[0]?.value ?? 0) };
+  });
 }
 
 /** 7일 창이 닫힌 날 c 하나의 퍼널 줄. 둘째 주까지 지났으면 다음 주에도 플레이한 사람과 표시 줄을 같이 */
@@ -135,7 +142,7 @@ export async function funnelDay(token: string, propertyId: string, c: string, ye
   const rows: Ga4Row[] = [];
   asks.forEach((a, i) => {
     for (const x of answers[i]) {
-      if (x.users > 0) rows.push({ property: "app", day: c, breakdown: "funnel", key: `${a.step}|${x.platform}|${x.country}`, metric: "users", value: x.users });
+      if (x.users > 0) rows.push({ property: "app", day: c, breakdown: "funnel", key: [a.step, x.platform, x.country, x.source, x.medium, x.campaign].join("|"), metric: "users", value: x.users });
     }
   });
   if (replayRipe) rows.push({ property: "app", day: c, breakdown: "funnel", key: `replay|${MARK}|${MARK}`, metric: "users", value: 0 });

@@ -19,7 +19,7 @@ import type { Source } from "./sources.ts";
 import { CHANNELS, channelOf, isInternal, type Channel } from "../channels.ts";
 import { addDays, ymdRange } from "../dates.ts";
 import { splitKey } from "../ga4/run.ts";
-import { funnelData, type FunnelData } from "../funnel.ts";
+import { daangnFirstGame, funnelData, type AdFirstGame, type FunnelData } from "../funnel.ts";
 import { quickDeletes, sourceGroup, sourceTotals, type AnalyticsDayRow, type SourceGroup } from "./appstoreSources.ts";
 import { iosUsage, playLanguages, type IosUsage, type LanguageRow } from "./storeExtras.ts";
 import { countryCounts, countryShare, SHARE_WEEKS, type CountryShare, type SalesCountryRow } from "./countryShare.ts";
@@ -174,6 +174,8 @@ export type Dashboard = {
   retention: RetentionBlock | null;
   /** 신규 사용자 퍼널(funnel.ts). 화면이 플랫폼과 나라를 골라 pickFunnel 로 본다 */
   funnel: { current: FunnelData; previous: FunnelData };
+  /** 당근 키워드 광고로 첫 판 한 명 데려오는 데 든 돈(funnel.ts daangnFirstGame, #375) */
+  daangnFirstGame: { current: AdFirstGame; previous: AdFirstGame };
   /** 마지막으로 숫자가 들어온 날(한국 날짜, 인스타는 shiftPt 로 옮긴 값). 화면에 "언제 기준인지" 적는다 */
   freshness: Record<Source, string | null>;
   /**
@@ -345,13 +347,15 @@ export function channelTable(rows: WeeklyInput["ga4"], r: Week): ChannelRow[] {
   const by = new Map<Channel, ChannelRow>(CHANNELS.map((c) => [c, { channel: c, sessions: 0, storeSessions: 0, linkSessions: 0 }]));
   for (const g of rows) {
     if (g.property !== "web" || g.day < r.start || g.day > r.end) continue;
-    const [source = "", medium = ""] = splitKey(g.key);
+    const [source = "", medium = "", third = "", fourth] = splitKey(g.key);
     if (isInternal(source)) continue;
-    const row = by.get(channelOf(source, medium));
+    // 캠페인 칸: session_campaign, download_source 는 셋째, download_page 는 넷째(출처|매체|페이지|캠페인)
+    const campaign = g.breakdown === "download_page" ? fourth : third;
+    const row = by.get(channelOf(source, medium, campaign));
     if (!row) continue;
     if (g.breakdown === "session_campaign" && g.metric === "sessions") row.sessions += g.value;
     if (g.breakdown === "download_source" && g.metric === "sessions") row.storeSessions += g.value;
-    // download_page 의 key 는 출처|매체|페이지. /download 에서 넘어간 방문(들어오자마자 넘어간 방문)
+    // /download 에서 넘어간 방문(들어오자마자 넘어간 방문)
     if (g.breakdown === "download_page" && g.metric === "sessions" && splitKey(g.key)[2] === "/download") row.linkSessions += g.value;
   }
   return [...by.values()].filter((c) => c.sessions > 0 || c.storeSessions > 0);
@@ -693,6 +697,10 @@ export async function loadDashboard(client: SupabaseClient, range: Week, previou
     games: null,
     retention: null,
     funnel: { current: funnelData(input.ga4, range, fApp), previous: funnelData(input.ga4, previous, fApp) },
+    daangnFirstGame: {
+      current: daangnFirstGame(input.ga4, input.daangnAds ?? [], range, fApp),
+      previous: daangnFirstGame(input.ga4, input.daangnAds ?? [], previous, fApp),
+    },
     freshness: { instagram: kst(fIg), ga4web: fWeb, ga4app: fApp, appstore: fAs, admob: fAd, play: kst(playLast), playStore: kst(storeLast), appstorePage: asaLast, daangn: daangnLast },
     since: { instagram: kst(sIg), ga4web: sWeb, ga4app: sApp, appstore: sAs, admob: sAd, play: kst(playFirst), playStore: kst(storeFirst), appstorePage: asaFirst, daangn: daangnFirst },
   };

@@ -64,9 +64,9 @@ GitHub Actions
 | web | `session_campaign` | `출처\|매체\|캠페인\|버튼` | 링크트리, 행사 QR 의 UTM |
 | web | `event` | 이벤트 이름 | `app_download_click` 등 |
 | web | `download_source` | `출처\|매체\|캠페인` | `app_download_click` 만. `eventCount` 는 스토어로 넘긴 횟수, `sessions` 는 그 기록이 있는 방문 수(전환율 분자, 한 방문 여러 번 눌러도 한 번) |
-| web | `download_page` | 페이지 경로 | `app_download_click` 을 페이지별로. `/download` 는 QR, 링크트리 다운로드 링크가 가리키는 자동 이동 페이지라 사이트 버튼과 가른다 |
+| web | `download_page` | `출처\|매체\|페이지 경로\|캠페인` | `app_download_click` 을 페이지별로. `/download` 는 QR, 링크트리 다운로드 링크가 가리키는 자동 이동 페이지라 사이트 버튼과 가른다. 캠페인은 영어 인스타를 가르려고 #375 부터 붙였고, 그 전 줄은 세 칸이다 |
 | app | `retention` | 며칠 뒤(0, 1, 7) | 처음 들어온 날(day)이 같은 사람 중 n 일 뒤 다시 온 사람(`cohortActiveUsers`). 0 은 그날 처음 온 사람 수. 테스트 기기는 뺀다(#157). 익은 칸만, 0 도 저장(`ga4/cohorts.ts`) |
-| app | `funnel` | `단계\|플랫폼\|나라` | 신규 사용자 퍼널(#157). 처음 들어온 날(day)부터 7일 안에 단계(open, login, room, play)까지 간 사람(`users`). replay 는 8~14일째에 다시 게임한 사람. 7일 창이 닫힌 날만, 나라는 countryId(`funnel.ts`) |
+| app | `funnel` | `단계\|플랫폼\|나라\|처음 들어온 출처\|매체\|캠페인` | 신규 사용자 퍼널(#157). 처음 들어온 날(day)부터 7일 안에 단계(open, login, room, play)까지 간 사람(`users`). replay 는 8~14일째에 다시 게임한 사람. 7일 창이 닫힌 날만, 나라는 countryId(`funnel.ts`). 처음 들어온 경로(firstUserSource, Medium, CampaignName)는 채널별 첫 실행과 첫 판을 보려고 #375 부터 붙였다. 질문 수는 그대로고 줄만 늘고, 그 전 줄은 세 칸이라 채널별로는 세지 않는다 |
 | app | `activation` | (빈 값) | 예전 활성화(game_start 만, 모든 나라). #157 부터 수집하지 않고 퍼널로 바꿨다. 남은 줄은 읽지 않는다 |
 | app | `first_open_country` | `플랫폼\|나라` | 앱 첫 실행 횟수를 나라(countryId)별로, 테스트 기기는 뺀다(#157). 화면과 주간 리포트의 첫 실행은 이 줄로 센다 |
 | app | `first_open_test` | 플랫폼 | 테스트 기기로 보여 뺀 첫 실행 횟수. 화면과 리포트가 "n회는 뺐어요"로 밝힌다 |
@@ -255,7 +255,7 @@ Supabase 가 서버 사이 시계 차이로 "JWT issued at future" 를 내며 �
 
 | 무엇 | 어디서 | 메모 |
 | --- | --- | --- |
-| 채널별 방문, 스토어로 간 방문 | `ga4_daily` session_campaign, download_source | `channels.ts channelOf` 로 인스타그램, 당근, 검색, 직접 입력과 QR, AI 서비스, 다른 SNS, 다른 사이트로 묶는다. 당근은 우리가 붙인 `utm_source=daangn`(키워드 광고, 비즈프로필 링크)과 당근 웹, 앱 안 화면 주소(#207) |
+| 채널별 방문, 스토어로 간 방문 | `ga4_daily` session_campaign, download_source | `channels.ts channelOf` 로 인스타그램, 영어 인스타그램(캠페인이 `en-` 으로 시작), 틱톡, 유튜브, 스레드, 당근, 검색, Play 스토어 검색(앱 첫 실행의 google-play), 직접 입력과 QR, AI 서비스, 다른 SNS, 다른 사이트로 묶는다(#375). 당근은 우리가 붙인 `utm_source=daangn`(키워드 광고, 비즈프로필 링크)과 당근 웹, 앱 안 화면 주소(#207) |
 | App Store 나라별 최초 다운로드 | `appstore_sales_daily` country | 나라별 비중(`dashboard/countryShare.ts`)은 주별 차트 때문에 기간 끝 기준 14주 앞부터 읽어요. Play 나라별 설치(`play_daily` installs country)도 같은 날부터 |
 | 인스타 팔로워 수 | `instagram_followers` (0004) | 하루 증감 지표는 팔로워 100명 미만이면 인스타가 안 줘서, 수집 때마다 지금 수를 찍고 차이로 증감을 센다 |
 | 일정(행사, 홍보, 출시, 테스트, 기타) | `metrics_events` (0004, 성격과 행사 시간은 0007), 행사 게임 `metrics_event_games` (0008) | 어드민 화면에서 넣고 고치고 지운다(`/api/admin/metrics/events`). 모든 차트에 성격별 색 마름모로 겹친다. 성격마다 하는 일은 `docs/metrics-events.md` |
