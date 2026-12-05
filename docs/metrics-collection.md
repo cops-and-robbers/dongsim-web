@@ -262,6 +262,7 @@ Supabase 가 서버 사이 시계 차이로 "JWT issued at future" 를 내며 �
 | 운영진 계정 | `metrics_staff_accounts` (0007) + 백엔드 `ADMIN` 권한 | 어드민 유저 상세에서 켜고 끈다(`/api/admin/metrics/staff`). 운영진끼리만 한 판과 운영진 사람을 지표에서 뺀다 |
 | 앱 출시 일정 | App Store Connect 버전 목록, Play Reporting API 프로덕션 트랙 | 매일 지금 배포 중인 버전을 보고 일정에 없으면 "iOS x.y.z 출시", "Android x.y.z 출시"로 처음 본 날의 전날에 넣는다(`appstore/releases.ts`, `play/releases.ts`). 예전엔 판매 리포트의 Version 칸으로 처음 내려받아진 날을 썼는데, 콘솔의 "배포 준비됨" 날짜와 30개 중 6개가 하루 어긋나고 4월 앞쪽은 못 잡아서 바꿨다(2026-10-08). 2026-10-08 전 출시는 두 콘솔의 출시 기록을 옮겨 넣었다 |
 | 실제 판 수, 판당 인원 | 백엔드 `adminGameHistories` | 화면을 여는 어드민의 토큰으로 최신순 100개씩 읽다가 이전 기간 첫날보다 앞서면 멈춘다(최대 4,000판) |
+| 리텐션(#373) | 같은 `adminGameHistories`(방장 `hostUserId`, `isEventGame`, 판 길이 포함), 다 지난 코호트 칸은 `metrics_retention_cohorts` (0031) | 판 수와 같은 기록으로 계산해 요청이 늘지 않는다. 다 지난 칸은 화면을 연 날 한 번 저장하고 그 뒤로는 저장값을 쓴다(탈퇴로 지난 숫자가 바뀌지 않게). 0031 전에는 매번 다시 센다 |
 
 0004 마이그레이션(`supabase/migrations/0004_followers_and_events.sql`)을 실행하기 전에는 팔로워와 일정 칸만 비어 있고 나머지는 그대로 보인다.
 
