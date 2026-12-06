@@ -176,6 +176,7 @@ export const handlers = [
             page?: number;
             size?: number;
             endReason?: GameEndReason;
+            gameMode?: "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE";
             sortDirection?: "ASC" | "DESC";
           }
         ),
@@ -206,9 +207,25 @@ export const handlers = [
     });
   }),
 
+  // 개요 "게임 모드" 카드(#379)
+  api.query("AdminModeShare", async ({ variables }) => {
+    await delay(500);
+    const page = queryGameHistories({ page: 0, size: (variables as { size?: number }).size ?? 100, sortDirection: "DESC" });
+    return HttpResponse.json({
+      data: { adminGameHistories: { content: page.content.map((h) => ({ id: h.id, gameMode: h.gameMode, winnerTeam: h.winnerTeam, isEventGame: h.isEventGame })) } },
+    });
+  }),
+
+  // 유저 상세 "지금 방"의 모드(#379)
+  api.query("AdminRoomMode", async ({ variables }) => {
+    await delay(300);
+    const game = getGame((variables as { id: string }).id);
+    return HttpResponse.json({ data: { adminGame: game && { id: game.id, gameMode: game.gameMode } } });
+  }),
+
   api.query("AdminGameHistoriesPlaceNames", async ({ variables }) => {
     await delay(600);
-    const page = queryGameHistories(variables as { page?: number; size?: number; endReason?: GameEndReason; sortDirection?: "ASC" | "DESC" });
+    const page = queryGameHistories(variables as Parameters<typeof queryGameHistories>[0]);
     return HttpResponse.json({
       data: {
         adminGameHistories: {

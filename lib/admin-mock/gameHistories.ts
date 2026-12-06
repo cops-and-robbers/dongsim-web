@@ -21,6 +21,8 @@ export interface MockHistoryParticipant {
   arrestedCount: number;
   // 이 라운드에서 쓴 무전 시간(초, BE #239). 무전은 경찰만 써서 도둑은 0
   radioSeconds: number;
+  // 좀비 판에서 감염된 시각(BE v4.6.0). 감염되면 팀이 POLICE 로 바뀌고 상태는 ALIVE 그대로다
+  infectedAt: string | null;
 }
 
 export interface MockGameHistory {
@@ -46,6 +48,7 @@ export interface MockGameHistory {
   shrinkFinalRadiusInMeters: number | null;
   isEventGame: boolean | null;
   hostUserId: string | null;
+  gameMode: "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE";
 }
 
 // 종료 스냅샷의 구역. 실제 데이터가 세 갈래로 섞여 있어 그대로 재현한다.
@@ -179,6 +182,7 @@ function buildParticipants(
       arrestedCount: 0,
       // 판마다 한 명쯤은 무전을 안 쓰고, 나머지는 몇 분씩 쓴다
       radioSeconds: (seq + i) % 4 === 0 ? 0 : 40 + ((seq * 37 + i * 211) % 900),
+      infectedAt: null,
     });
   }
   for (let i = 0; i < robberCount; i += 1) {
@@ -195,6 +199,7 @@ function buildParticipants(
       arrestCount: 0,
       arrestedCount: (jailed ? 1 : 0) + (i === 0 && arrestedCount > 0 ? extraArrests : 0),
       radioSeconds: 0,
+      infectedAt: null,
     });
   }
   return out;
@@ -255,8 +260,28 @@ const histories: MockGameHistory[] = Array.from({ length: HISTORY_COUNT }, (_, i
     isEventGame: i % 10 === 9 ? null : i % 7 === 1,
     // 방장은 첫 경찰. 경찰이 없으면(경찰 기권) 첫 도둑
     hostUserId: i % 10 === 9 ? null : String(policeCount > 0 ? 100 + seq * 10 : 200 + seq * 10),
+    gameMode: i % 6 === 2 ? "ZOMBIE" : i % 6 === 4 ? "TAG" : "COPS_AND_ROBBERS",
   };
 });
+
+// 술래잡기, 좀비 판을 서버가 남기는 모양으로 바꾼다(#379). 이벤트 게임은 경찰과 도둑만 켤 수 있다.
+// 좀비는 잡힌 생존자가 감옥에 가지 않고 감염돼 좀비 팀(POLICE)으로 옮긴다. 끝날 때 인원은 옮긴 뒤로 세고, 수감 인원은 늘 0이다
+for (const h of histories) {
+  if (h.gameMode === "COPS_AND_ROBBERS") continue;
+  if (h.isEventGame) h.isEventGame = false;
+  if (h.gameMode !== "ZOMBIE") continue;
+  let k = 0;
+  for (const p of h.participants) {
+    if (p.team !== "ROBBER" || p.status !== "JAILED") continue;
+    k += 1;
+    p.team = "POLICE";
+    p.status = "ALIVE";
+    p.infectedAt = new Date(Date.parse(h.createdAt) + k * 97_000).toISOString();
+  }
+  h.totalPoliceCount += k;
+  h.totalRobberCount -= k;
+  h.arrestedRobberCount = 0;
+}
 
 /**
  * 유저 상세의 끝난 게임(BE #227). 목 유저 번호로 화면의 경우를 골라 볼 수 있다.
@@ -274,12 +299,13 @@ export function queryUserGameHistories(userId: string, limit: number) {
       team,
       winnerTeam: h.winnerTeam,
       endReason: h.endReason,
+      gameMode: h.gameMode,
       durationSeconds: h.durationSeconds,
       arrestCount: team === "POLICE" ? i % 4 : 0,
       arrestedCount: team === "ROBBER" ? i % 3 : 0,
       isMvp: i % 4 === 0,
       isHost: i % 6 === 1,
-      isEventGame: i % 7 === 1,
+      isEventGame: h.gameMode === "COPS_AND_ROBBERS" && i % 7 === 1,
       // 세 번째 줄부터 다섯 판에 한 번은 중도 퇴장이다
       leftAt: i % 5 === 2 ? h.createdAt : null,
     };
@@ -297,13 +323,12 @@ export function queryGameHistories(args: {
   page?: number;
   size?: number;
   endReason?: GameEndReason;
+  gameMode?: MockGameHistory["gameMode"];
   sortDirection?: "ASC" | "DESC";
 }) {
   const page = args.page ?? 0;
   const size = args.size ?? 20;
-  const items = args.endReason
-    ? histories.filter((h) => h.endReason === args.endReason)
-    : [...histories];
+  const items = histories.filter((h) => (!args.endReason || h.endReason === args.endReason) && (!args.gameMode || h.gameMode === args.gameMode));
   items.sort((a, b) =>
     args.sortDirection === "ASC"
       ? a.createdAt.localeCompare(b.createdAt)

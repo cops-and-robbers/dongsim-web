@@ -82,6 +82,8 @@ export interface MockGame {
   policeWaitMinutes: number;
   maxParticipants: number;
   isEventGame: boolean;
+  // 게임 모드(BE v4.6.0, #379). 다섯 방에 하나는 좀비, 하나는 술래잡기
+  gameMode: "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE";
   createdAt: string;
   startedAt: string | null;
   area: MockArea | null;
@@ -340,14 +342,15 @@ for (let i = 0; i < N_GAMES; i++) {
   while (chosen.size < count) chosen.add(range(0, N_USERS - 1));
   const memberIds = [...chosen].map((u) => String(u + 1));
 
+  const gameMode = i % 5 === 2 ? "ZOMBIE" : i % 5 === 4 ? "TAG" : "COPS_AND_ROBBERS";
   const teamAssigned = status !== "WAITING";
   let policeCount = 0;
   let robberCount = 0;
   memberIds.forEach((userId, idx) => {
     let team: Team | null = null;
     if (teamAssigned) {
-      // 대략 1:2 (경찰:도둑)
-      team = idx % 3 === 0 ? "POLICE" : "ROBBER";
+      // 대략 1:2 (경찰:도둑). 좀비는 처음 좀비가 적어 1:4
+      team = idx % (gameMode === "ZOMBIE" ? 5 : 3) === 0 ? "POLICE" : "ROBBER";
       if (team === "POLICE") policeCount++;
       else robberCount++;
     }
@@ -363,7 +366,8 @@ for (let i = 0; i < N_GAMES; i++) {
       gameId: id,
       userId,
       team,
-      status: pStatus,
+      // 좀비는 감옥이 없다. 잡히면 좀비 쪽으로 옮기고 계속 뛴다
+      status: gameMode === "ZOMBIE" && pStatus === "JAILED" ? "ALIVE" : pStatus,
       isHost: idx === 0,
       createdAt,
     });
@@ -435,7 +439,9 @@ for (let i = 0; i < N_GAMES; i++) {
     locationRevealIntervalMinutes: pick([1, 2, 3, 5]),
     policeWaitMinutes: pick([0, 1, 2, 3]),
     maxParticipants,
-    isEventGame: chance(0.15),
+    // 이벤트 게임은 경찰과 도둑만(BE GameMode.supportsEventGame)
+    isEventGame: chance(0.15) && gameMode === "COPS_AND_ROBBERS",
+    gameMode,
     createdAt,
     startedAt: started ? createdAt : null,
     area,
@@ -571,6 +577,7 @@ export function queryGames(args: {
     locationRevealIntervalMinutes: g.locationRevealIntervalMinutes,
     maxParticipants: g.maxParticipants,
     isEventGame: g.isEventGame,
+    gameMode: g.gameMode,
     participantCount: participants.filter((p) => p.gameId === g.id).length,
     createdAt: g.createdAt,
     startedAt: g.startedAt,
@@ -587,6 +594,7 @@ export function queryGames(args: {
 export function updateEventGame(id: string, isEventGame: boolean) {
   const game = games.find((g) => g.id === id);
   if (!game) throw new Error("GAME_NOT_FOUND");
+  if (isEventGame && game.gameMode !== "COPS_AND_ROBBERS") throw new Error("EVENT_GAME_NOT_SUPPORTED_IN_MODE");
   if (isEventGame && game.status !== "WAITING" && game.status !== "IN_PROGRESS") throw new Error("GAME_NOT_ACTIVE");
   if (!isEventGame && game.status !== "WAITING") throw new Error("GAME_NOT_WAITING");
   game.isEventGame = isEventGame;
@@ -622,6 +630,7 @@ export function getGame(id: string) {
     policeWaitMinutes: game.policeWaitMinutes,
     maxParticipants: game.maxParticipants,
     isEventGame: game.isEventGame,
+    gameMode: game.gameMode,
     createdAt: game.createdAt,
     startedAt: game.startedAt,
     participants: gameParticipants,
