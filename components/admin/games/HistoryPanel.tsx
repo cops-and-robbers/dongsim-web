@@ -13,7 +13,9 @@ import { AdminGameHistoryMvpQuery } from "@/lib/admin/gql/AdminGameHistoryMvp";
 import { useRecordRecent } from "@/components/admin/RecentViewed";
 import { AreaCard } from "@/components/admin/games/AreaCard";
 import { DetailHead, ExpandIcon, IconButton, Panel, Stats, Tag } from "@/components/admin/split/SplitParts";
-import { END_REASON_LABEL, TEAM_LABEL, gameEndedAt, labelOf } from "@/lib/admin/format";
+import { gameEndedAt } from "@/lib/admin/format";
+import { catchSummary, catchWords, endReasonLabel, startSide, teamName, teamsText } from "@/lib/admin/gameMode";
+import { ModeTag } from "@/components/admin/games/ModeTag";
 import { attachMvp, attachRadio, formatRadio, radioSummary } from "@/lib/admin/gameExtras";
 import { dayName, durationText, kstClock, kstTimeOfDay } from "@/lib/admin/people";
 import { useOptionalQuery } from "@/lib/admin/useOptionalQuery";
@@ -24,13 +26,16 @@ type Row = History["participants"][number] & { radioSeconds: number | null; isMv
 /**
  * 끝난 판 상세 (#315, 시안 "경도 어드민 유저와 게임").
  * 누가 이겼는지와 끝난 이유를 글자와 팀 색으로만 보여 준다(캐릭터 그림은 정보를 더하지 않아 뺐다).
- * 위치, 결과 숫자 세 개, 팀별 기록, 경기 흐름 순서
+ * 위치, 결과 숫자 세 개, 팀별 기록, 경기 흐름 순서.
+ * 팀 이름과 잡기 말은 모드를 따른다(#379, lib/admin/gameMode.ts). 좀비 판은 감염되면 팀이 바뀌어서 처음 편으로 나눈다
  */
 export function HistoryPanel({ id, page = false, userHref }: { id: string; page?: boolean; userHref: (userId: string) => string }) {
   const data = useLazyLoadQuery<AdminGameHistory>(AdminGameHistoryQuery, { id });
   const h = data.adminGameHistory;
+  const mode = h.gameMode;
+  const zombie = mode === "ZOMBIE";
   const endedAt = gameEndedAt(h);
-  useRecordRecent("history", id, { title: `${labelOf(TEAM_LABEL, h.winnerTeam)} 승`, detail: `지난 게임 · ${dayName(endedAt)} ${kstClock(endedAt)}` });
+  useRecordRecent("history", id, { title: `${teamName(mode, h.winnerTeam)} 승`, detail: `지난 게임 · ${dayName(endedAt)} ${kstClock(endedAt)}` });
 
   // 무전 시간(BE #239)과 동네 이름(BE #241)은 운영에 아직 없을 수 있어 따로 읽는다. 없으면 그 칸만 빠진다
   const radio = useOptionalQuery<AdminGameHistoryRadio>(AdminGameHistoryRadioQuery, { id }, "radioSeconds");
@@ -46,16 +51,18 @@ export function HistoryPanel({ id, page = false, userHref }: { id: string; page?
   const host = h.hostUserId ? h.participants.find((p) => p.userId === h.hostUserId)?.nickname : null;
   const cop = h.winnerTeam === "POLICE";
   // 인원은 명단(중도 퇴장자 포함) 기준. BE 집계는 종료 시점 잔존 인원만이라 퇴장자가 있으면 명단과 어긋나 보인다.
-  // 몰수패처럼 명단이 비어 있는 옛 기록만 BE 집계로 돌아간다
-  const count = (team: "POLICE" | "ROBBER") => rows.filter((p) => p.team === team).length || (team === "POLICE" ? h.totalPoliceCount : h.totalRobberCount);
+  // 몰수패처럼 명단이 비어 있는 옛 기록만 BE 집계로 돌아간다. 좀비 판은 처음 편으로 센다(감염되면 팀이 바뀐다)
+  const count = (team: "POLICE" | "ROBBER") => rows.filter((p) => startSide(p) === team).length || (team === "POLICE" ? h.totalPoliceCount : h.totalRobberCount);
+  const caught = catchSummary(h);
 
   return (
     <>
       <DetailHead
         title={
           <>
-            <span className={cop ? "text-sd-info" : "text-sd-positive"}>{labelOf(TEAM_LABEL, h.winnerTeam)} 승</span>
-            <span className="text-[17px] font-semibold tracking-normal text-sd-fg-subtle">{labelOf(END_REASON_LABEL, h.endReason)}</span>
+            <span className={cop ? "text-sd-info" : "text-sd-positive"}>{teamName(mode, h.winnerTeam)} 승</span>
+            <span className="text-[17px] font-semibold tracking-normal text-sd-fg-subtle">{endReasonLabel(mode, h.endReason)}</span>
+            <ModeTag mode={mode} always />
             {h.isEventGame && <Tag>이벤트</Tag>}
           </>
         }
@@ -71,13 +78,17 @@ export function HistoryPanel({ id, page = false, userHref }: { id: string; page?
         emptyText="좌표를 남기지 않던 때의 기록이라 위치가 없어요."
       />
 
-      {/* 결과를 숫자 세 개로 줄였다. 체포는 잡힌 도둑 수와 전체 도둑 수 */}
+      {/* 결과를 숫자 세 개로 줄였다. 잡힌 수는 잡힌(좀비는 감염된) 사람 수와 쫓기던 사람 수 */}
       <Panel>
         <Stats
           items={[
-            { label: "체포", value: h.arrestedRobberCount, unit: `/ ${h.totalRobberCount}명` },
+            { label: caught.label, value: caught.value, unit: caught.total == null ? "명" : `/ ${caught.total}명` },
             { label: "진행 시간", value: durationText(h.durationSeconds, true) },
-            { label: "인원", value: count("POLICE") + count("ROBBER"), unit: `명 (경찰 ${count("POLICE")} · 도둑 ${count("ROBBER")})` },
+            {
+              label: zombie ? "처음 인원" : "인원",
+              value: count("POLICE") + count("ROBBER"),
+              unit: `명 (${teamsText(mode, count("POLICE"), count("ROBBER"))})`,
+            },
           ]}
         />
       </Panel>
@@ -89,11 +100,11 @@ export function HistoryPanel({ id, page = false, userHref }: { id: string; page?
           </p>
         ) : (
           <>
-            <TeamRecord team="POLICE" rows={rows} showRadio={showRadio} userHref={userHref} />
-            <TeamRecord team="ROBBER" rows={rows} showRadio={false} userHref={userHref} />
+            <TeamRecord team="POLICE" mode={mode} rows={rows} showRadio={showRadio} userHref={userHref} />
+            <TeamRecord team="ROBBER" mode={mode} rows={rows} showRadio={showRadio} userHref={userHref} />
             {showRadio && (
               <p className="mt-3 text-[12.5px] text-sd-fg-subtle">
-                {radioSummary(rows).used > 0 ? `경찰 무전 합계 ${formatRadio(radioSummary(rows).totalSeconds)}. ` : ""}무전은 2분마다 세서 실제보다 한 번 접속에 최대 2분 적게 나와요.
+                {radioSummary(rows).used > 0 ? `${teamName(mode, "POLICE")} 무전 합계 ${formatRadio(radioSummary(rows).totalSeconds)}. ` : ""}무전은 2분마다 세서 실제보다 한 번 접속에 최대 2분 적게 나와요.
               </p>
             )}
           </>
@@ -112,26 +123,49 @@ function Count({ value }: { value: number }) {
   return <span className={`text-right text-[14px] tabular-nums ${value ? "font-bold text-sd-fg" : "text-sd-fg-subtle"}`}>{value}</span>;
 }
 
-function TeamRecord({ team, rows, showRadio, userHref }: { team: "POLICE" | "ROBBER"; rows: readonly Row[]; showRadio: boolean; userHref: (id: string) => string }) {
+/**
+ * 팀 하나의 기록. 경찰과 도둑, 술래잡기는 끝난 뒤의 팀으로 나눈다(팀이 바뀌지 않는다).
+ * 좀비는 처음 편으로 나눈다. 처음엔 생존자였다가 감염된 사람은 생존자 묶음에 "몇 시에 감염"을 달고, 감염된 뒤 감염시킨 수도 센다.
+ * 그래야 "누가 처음 좀비였고, 누가 언제 감염됐고, 누가 끝까지 살았나"가 한 번에 읽힌다
+ */
+function TeamRecord({ team, mode, rows, showRadio, userHref }: { team: "POLICE" | "ROBBER"; mode: string; rows: readonly Row[]; showRadio: boolean; userHref: (id: string) => string }) {
   const cop = team === "POLICE";
-  const members = rows.filter((p) => p.team === team);
+  const zombie = mode === "ZOMBIE";
+  const words = catchWords(mode);
+  const members = rows.filter((p) => startSide(p) === team);
   if (members.length === 0) return null;
-  const val = (p: Row) => (cop ? p.arrestCount : p.arrestedCount);
-  // 경찰은 잘한 순서(많이 잡을수록), 도둑도 잘한 순서(덜 잡힐수록)
-  const sorted = [...members].sort((a, b) => (cop ? val(b) - val(a) : val(a) - val(b)));
-  const radio = cop && showRadio;
-  // 무전 칸이 있으면 도둑에도 빈 칸을 두어 경찰 "체포"와 도둑 "잡힘" 숫자가 같은 세로줄에 선다
-  const cols = showRadio ? "grid-cols-[minmax(0,1fr)_48px_64px]" : "grid-cols-[minmax(0,1fr)_48px]";
+  // 좀비 판은 두 묶음 모두 감염시킨 수를 센다(감염된 생존자도 좀비가 돼 감염시킨다). 다른 모드는 쫓는 팀은 잡은 수, 쫓기는 팀은 잡힌 수
+  const val = (p: Row) => (cop || zombie ? p.arrestCount : p.arrestedCount);
+  const infectedAt = (p: Row) => (p.infectedAt ? Date.parse(p.infectedAt) : null);
+  // 쫓는 팀은 잘한 순서(많이 잡을수록), 쫓기는 팀도 잘한 순서(덜 잡힐수록).
+  // 좀비 판 생존자는 끝까지 산 사람 먼저, 그다음 늦게 감염된 사람 먼저(오래 버틴 순서)
+  const sorted = [...members].sort((a, b) => {
+    if (zombie && !cop) {
+      const ia = infectedAt(a) ?? Infinity;
+      const ib = infectedAt(b) ?? Infinity;
+      if (ia !== ib) return ib - ia;
+      return val(b) - val(a);
+    }
+    return cop || zombie ? val(b) - val(a) : val(a) - val(b);
+  });
+  // 무전은 쫓는 팀만 쓴다. 좀비 판은 감염된 생존자도 좀비가 돼 쓸 수 있어 두 묶음에 칸을 둔다
+  const radioCol = showRadio && (cop || zombie);
+  // 무전 칸이 있으면 쫓기는 팀에도 빈 칸을 두어 숫자가 같은 세로줄에 선다
+  const cols = showRadio ? "grid-cols-[minmax(0,1fr)_56px_64px]" : "grid-cols-[minmax(0,1fr)_56px]";
+  const survived = zombie && !cop ? members.filter((p) => !p.infectedAt && p.leftAt == null).length : null;
+  const title = zombie ? (cop ? "처음 좀비" : "처음 생존자") : teamName(mode, team);
   return (
     <div className="[&+&]:mt-4 [&+&]:pt-3.5 [&+&]:shadow-[inset_0_1px_0_var(--sd-hairline)]">
       {/* 팀 이름과 칸 이름. 무엇을 세는지 칸 위에 적어 둔다 */}
       <div className={`-mx-2.5 mb-0.5 grid items-baseline gap-3 px-2.5 ${cols}`}>
         <span className="text-[13.5px] font-bold">
-          <span className={cop ? "text-sd-info" : "text-sd-positive"}>{TEAM_LABEL[team]}</span>
-          <small className="ml-2 text-[12.5px] font-medium tabular-nums text-sd-fg-subtle">{members.length}명</small>
+          <span className={cop ? "text-sd-info" : "text-sd-positive"}>{title}</span>
+          <small className="ml-2 text-[12.5px] font-medium tabular-nums text-sd-fg-subtle">
+            {members.length}명{survived != null ? ` 중 ${survived}명 생존` : ""}
+          </small>
         </span>
-        <span className="text-right text-[11.5px] font-semibold text-sd-fg-subtle">{cop ? "체포" : "잡힘"}</span>
-        {showRadio && <span className="text-right text-[11.5px] font-semibold text-sd-fg-subtle">{radio ? "무전" : ""}</span>}
+        <span className="text-right text-[11.5px] font-semibold text-sd-fg-subtle">{cop || zombie ? words.did : words.got}</span>
+        {showRadio && <span className="text-right text-[11.5px] font-semibold text-sd-fg-subtle">{radioCol ? "무전" : ""}</span>}
       </div>
       {sorted.map((p, i) => {
         const v = val(p);
@@ -141,16 +175,20 @@ function TeamRecord({ team, rows, showRadio, userHref }: { team: "POLICE" | "ROB
               <span className={`truncate ${p.userId ? "text-sd-fg" : "text-sd-fg-muted"}`}>{p.nickname}</span>
               {p.isMvp && <Tag tone="warn">MVP</Tag>}
               {p.userId == null && <Tag>탈퇴</Tag>}
+              {p.infectedAt && <Tag tone="crit">{kstClock(p.infectedAt)} 감염</Tag>}
               {p.leftAt != null && <Tag tone="warn">중도 퇴장</Tag>}
             </b>
             <Count value={v} />
-            {showRadio && !cop && <span aria-hidden />}
-            {radio && (
-              // 무전 0초는 "안 씀"(실제 결과), 값을 못 받았으면 "-"(모름)
-              <span className={`text-right text-[13px] tabular-nums ${p.radioSeconds ? "text-sd-fg" : "text-sd-fg-subtle"}`}>
-                {p.radioSeconds == null ? "-" : formatRadio(p.radioSeconds)}
-              </span>
-            )}
+            {showRadio && !radioCol && <span aria-hidden />}
+            {radioCol &&
+              // 무전 0초는 "안 씀"(실제 결과), 값을 못 받았으면 "-"(모름). 좀비 판에서 끝까지 산 생존자는 쓸 수 없어 비운다
+              (zombie && p.team === "ROBBER" ? (
+                <span aria-hidden />
+              ) : (
+                <span className={`text-right text-[13px] tabular-nums ${p.radioSeconds ? "text-sd-fg" : "text-sd-fg-subtle"}`}>
+                  {p.radioSeconds == null ? "-" : formatRadio(p.radioSeconds)}
+                </span>
+              ))}
           </>
         );
         const cls = `-mx-2.5 grid items-center gap-3 rounded-[10px] px-2.5 py-[7px] text-[14px] ${cols}`;
@@ -170,24 +208,34 @@ function TeamRecord({ team, rows, showRadio, userHref }: { team: "POLICE" | "ROB
   );
 }
 
-// 서버에는 시작, 끝, 중간에 나간 시각만 있다. 그래서 나간 사람을 시간 막대 위에 찍는다. 체포 시각은 기록되지 않는다
+// 서버에는 시작, 끝, 중간에 나간 시각, 좀비 판의 감염 시각이 있다. 그래서 그 순간들을 시간 막대 위에 찍는다.
+// 체포 시각은 기록되지 않는다(경찰과 도둑, 술래잡기). 감염은 빨강, 나감은 주황으로 나누고 아래 글에도 같은 순서로 적는다(색만으로 뜻을 전하지 않는다)
 function FlowCard({ h, rows }: { h: History; rows: readonly Row[] }) {
+  const mode = h.gameMode;
   const end = Date.parse(gameEndedAt(h));
   const start = h.startedAt ? Date.parse(h.startedAt) : end - h.durationSeconds * 1000;
   const span = Math.max(1, end - start);
-  const lefts = rows.filter((p) => p.leftAt != null).map((p) => ({ p, at: Date.parse(p.leftAt as string) }));
+  const marks = [
+    ...rows.filter((p) => p.infectedAt != null).map((p) => ({ p, at: Date.parse(p.infectedAt as string), kind: "infect" as const })),
+    ...rows.filter((p) => p.leftAt != null).map((p) => ({ p, at: Date.parse(p.leftAt as string), kind: "left" as const })),
+  ].sort((a, b) => a.at - b.at);
+  const infected = marks.filter((m) => m.kind === "infect").length;
   const sub = [h.roundNumber != null ? `${h.roundNumber}라운드` : null, h.locationRevealIntervalMinutes != null ? `위치 공개 ${h.locationRevealIntervalMinutes}분마다` : null].filter(Boolean).join(" · ");
+  const say = (m: (typeof marks)[number]) =>
+    m.kind === "infect"
+      ? `${m.p.nickname} ${kstClock(m.p.infectedAt as string)}에 감염`
+      : `${m.p.nickname}(${teamName(mode, startSide(m.p))}) ${kstClock(m.p.leftAt as string)}에 나감`;
   return (
     <Panel title="경기 흐름" right={sub || undefined}>
       <div className="relative mt-1 h-2 rounded-full bg-sd-gray-200">
         <span className={`absolute inset-y-0 left-0 right-0 rounded-full ${h.winnerTeam === "POLICE" ? "bg-sd-info/30" : "bg-sd-positive/30"}`} />
-        {lefts.map(({ p, at }, i) => {
-          const x = Math.min(100, Math.max(0, ((at - start) / span) * 100));
+        {marks.map((m, i) => {
+          const x = Math.min(100, Math.max(0, ((m.at - start) / span) * 100));
           return (
             <span
               key={i}
-              title={`${p.nickname} ${kstClock(p.leftAt as string)}에 나감`}
-              className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-sd-surface bg-sd-warning"
+              title={say(m)}
+              className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-sd-surface ${m.kind === "infect" ? "bg-sd-critical" : "bg-sd-warning"}`}
               style={{ left: `${x}%` }}
             />
           );
@@ -197,13 +245,22 @@ function FlowCard({ h, rows }: { h: History; rows: readonly Row[] }) {
         <span>{h.startedAt ? `${kstClock(h.startedAt)} 시작` : "시작"}</span>
         <span>{kstClock(gameEndedAt(h))} 끝</span>
       </div>
+      {infected > 0 && (
+        <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-sd-fg-subtle">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-sd-critical" aria-hidden />
+            감염 {infected}명
+          </span>
+          {marks.length > infected && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-sd-warning" aria-hidden />
+              나감 {marks.length - infected}명
+            </span>
+          )}
+        </p>
+      )}
       <p className="mt-3 text-[13px] leading-relaxed text-sd-fg-muted">
-        {lefts.length === 0
-          ? "중간에 나간 사람이 없어요."
-          : lefts
-              .sort((a, b) => a.at - b.at)
-              .map(({ p }) => `${p.nickname}(${TEAM_LABEL[p.team] ?? p.team}) ${kstClock(p.leftAt as string)}에 나감`)
-              .join(", ")}
+        {marks.length === 0 ? (mode === "ZOMBIE" ? "감염되거나 중간에 나간 사람이 없어요." : "중간에 나간 사람이 없어요.") : marks.map(say).join(", ")}
       </p>
     </Panel>
   );
