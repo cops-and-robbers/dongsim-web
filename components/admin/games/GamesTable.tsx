@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from "react-relay";
-import type { AdminGameHistories, GameEndReason } from "@/__generated__/AdminGameHistories.graphql";
+import type { AdminGameHistories, GameEndReason, GameMode } from "@/__generated__/AdminGameHistories.graphql";
 import type { AdminGameHistoriesPlaceNames } from "@/__generated__/AdminGameHistoriesPlaceNames.graphql";
 import { AdminGameHistoriesQuery } from "@/lib/admin/gql/AdminGameHistories";
 import { AdminGameHistoriesPlaceNamesQuery } from "@/lib/admin/gql/AdminGameHistoriesPlaceNames";
@@ -13,9 +13,11 @@ import { Button } from "@/components/admin/Button";
 import { RecentMenu } from "@/components/admin/RecentViewed";
 import { ListViewSwitch } from "@/components/admin/ListViewSwitch";
 import QueryBoundary from "@/components/admin/QueryBoundary";
-import { GAME_FILTERS } from "@/components/admin/games/GameList";
+import { GAME_FILTERS, MODE_FILTERS, endFilterLabel } from "@/components/admin/games/GameList";
+import { ModeTag } from "@/components/admin/games/ModeTag";
 import { Chip, LiveDot, Segmented, Tag } from "@/components/admin/split/SplitParts";
-import { END_REASON_LABEL, TEAM_LABEL, gameEndedAt, labelOf } from "@/lib/admin/format";
+import { gameEndedAt } from "@/lib/admin/format";
+import { assignsTeamsAtStart, catchSummary, endReasonLabel, teamName, teamsText } from "@/lib/admin/gameMode";
 import { shortPlaceName, waitingStage } from "@/lib/admin/gameExtras";
 import { ago, dayName, durationText, kstClock } from "@/lib/admin/people";
 import { useClampPage, useListParams, useListScroll } from "@/lib/admin/useListParams";
@@ -23,10 +25,11 @@ import type { LiveRoom } from "@/lib/admin/useLiveRooms";
 
 const PAGE_SIZE = 20;
 
-// 두 칸 보기와 같은 주소 이름(tab, f)을 써서 보기를 바꿔도 탭과 거르기가 그대로 남는다
+// 두 칸 보기와 같은 주소 이름(tab, f, m)을 써서 보기를 바꿔도 탭과 거르기가 그대로 남는다
 const PARAMS = {
   tab: ["done", "rooms"],
-  f: GAME_FILTERS.map((x) => x.value),
+  f: GAME_FILTERS,
+  m: MODE_FILTERS.map((x) => x.value),
 } as const;
 
 /**
@@ -36,6 +39,7 @@ const PARAMS = {
 export function GamesTable({ rooms, roomsReady, refreshKey }: { rooms: readonly LiveRoom[]; roomsReady: boolean; refreshKey: number }) {
   const { current, shown, dim, set } = useListParams(PARAMS);
   const playing = rooms.filter((r) => r.live);
+  const mode = current.m as GameMode | "";
 
   return (
     <ListPage>
@@ -77,11 +81,18 @@ export function GamesTable({ rooms, roomsReady, refreshKey }: { rooms: readonly 
               ]}
             />
           </div>
+          <div role="group" aria-label="모드로 거르기" className="flex flex-wrap gap-1.5">
+            {MODE_FILTERS.map((m) => (
+              <Chip key={m.value || "all"} group="game-mode-table" on={current.m === m.value} onClick={() => set({ m: m.value })}>
+                {m.label}
+              </Chip>
+            ))}
+          </div>
           {current.tab === "done" && (
-            <div className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="끝난 이유로 거르기" className="flex flex-wrap gap-1.5 border-l border-sd-hairline pl-3">
               {GAME_FILTERS.map((f) => (
-                <Chip key={f.value || "all"} group="end-reason-table" on={current.f === f.value} onClick={() => set({ f: f.value })}>
-                  {f.label}
+                <Chip key={f || "all"} group="end-reason-table" on={current.f === f} onClick={() => set({ f })}>
+                  {endFilterLabel(f, mode)}
                 </Chip>
               ))}
             </div>
@@ -90,16 +101,17 @@ export function GamesTable({ rooms, roomsReady, refreshKey }: { rooms: readonly 
 
         <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {shown.tab === "rooms" ? (
-            <RoomsTable rooms={rooms} ready={roomsReady} />
+            <RoomsTable rooms={shown.m ? rooms.filter((r) => r.gameMode === shown.m) : rooms} filtered={!!shown.m && rooms.length > 0} ready={roomsReady} />
           ) : (
             <QueryBoundary pending={<TableSkeleton />}>
               <HistoriesTable
                 endReason={(shown.f || null) as GameEndReason | null}
+                gameMode={(shown.m || null) as GameMode | null}
                 page={shown.page}
                 refreshKey={refreshKey}
                 dim={dim}
                 onPage={(page) => set({ page })}
-                onReset={() => set({ f: "", page: 0 })}
+                onReset={() => set({ f: "", m: "", page: 0 })}
               />
             </QueryBoundary>
           )}
@@ -111,6 +123,7 @@ export function GamesTable({ rooms, roomsReady, refreshKey }: { rooms: readonly 
 
 function HistoriesTable({
   endReason,
+  gameMode,
   page,
   refreshKey,
   dim,
@@ -118,17 +131,18 @@ function HistoriesTable({
   onReset,
 }: {
   endReason: GameEndReason | null;
+  gameMode: GameMode | null;
   page: number;
   refreshKey: number;
   dim: boolean;
   onPage: (p: number) => void;
   onReset: () => void;
 }) {
-  const variables = { page, size: PAGE_SIZE, endReason: endReason ?? undefined, sortDirection: "DESC" as const };
+  const variables = { page, size: PAGE_SIZE, endReason: endReason ?? undefined, gameMode: gameMode ?? undefined, sortDirection: "DESC" as const };
   // 판이 끝날 때마다 기록이 는다. 방 상태와 같은 차례(30초)로 뒤에서 새로 받는다
   const data = useLazyLoadQuery<AdminGameHistories>(AdminGameHistoriesQuery, variables, { fetchKey: refreshKey, fetchPolicy: "store-and-network" });
   const pageData = data.adminGameHistories;
-  const places = usePlaceNames(page, endReason, refreshKey);
+  const places = usePlaceNames(page, endReason, gameMode, refreshKey);
   const scrollRef = useListScroll();
   const over = useClampPage(pageData, onPage);
   if (over) return null;
@@ -137,10 +151,10 @@ function HistoriesTable({
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center">
         <EmptyBlock
-          title={endReason ? "조건에 맞는 판이 없어요" : "아직 끝난 게임이 없어요"}
-          description={endReason ? "끝난 이유를 바꿔 보세요." : "게임이 끝나면 여기에 쌓여요."}
+          title={endReason || gameMode ? "조건에 맞는 판이 없어요" : "아직 끝난 게임이 없어요"}
+          description={endReason || gameMode ? "다른 모드나 끝난 이유를 골라 보세요." : "게임이 끝나면 여기에 쌓여요."}
           action={
-            endReason ? (
+            endReason || gameMode ? (
               <Button variant="neutral" size="sm" onClick={onReset}>
                 거르기 지우기
               </Button>
@@ -160,7 +174,8 @@ function HistoriesTable({
               <Th>결과</Th>
               <Th>동네</Th>
               <Th>인원</Th>
-              <Th className="text-right">체포</Th>
+              <Th>모드</Th>
+              <Th className="text-right">잡힌 수</Th>
               <Th className="text-right">진행 시간</Th>
               <Th>방장</Th>
               <Th className="text-right">끝난 시각</Th>
@@ -170,6 +185,7 @@ function HistoriesTable({
           {pageData.content.map((h, i) => {
             const href = `/admin/games/history/${h.id}`;
             const cop = h.winnerTeam === "POLICE";
+            const caught = catchSummary(h);
             const host = h.hostUserId ? h.participants.find((p) => p.userId === h.hostUserId)?.nickname : null;
             const place = places.get(h.id);
             const ended = gameEndedAt(h);
@@ -178,9 +194,9 @@ function HistoriesTable({
                 <Td>
                   <span className="flex items-center gap-1.5 whitespace-nowrap">
                     <Link href={href} className={`font-bold ${cop ? "text-sd-info" : "text-sd-positive"} ${LAST_ROW_TITLE}`}>
-                      {labelOf(TEAM_LABEL, h.winnerTeam)} 승
+                      {teamName(h.gameMode, h.winnerTeam)} 승
                     </Link>
-                    <span className="text-sd-fg-subtle">· {labelOf(END_REASON_LABEL, h.endReason)}</span>
+                    <span className="text-sd-fg-subtle">· {endReasonLabel(h.gameMode, h.endReason)}</span>
                     {h.isEventGame && <Tag>이벤트</Tag>}
                   </span>
                 </Td>
@@ -188,10 +204,13 @@ function HistoriesTable({
                   {place ? shortPlaceName(place) : <span className="text-sd-disabled">-</span>}
                 </Td>
                 <Td className="whitespace-nowrap tabular-nums text-sd-fg-subtle">
-                  경찰 {h.totalPoliceCount} · 도둑 {h.totalRobberCount}
+                  {teamsText(h.gameMode, h.totalPoliceCount, h.totalRobberCount)}
                 </Td>
-                <Td className="text-right tabular-nums text-sd-fg-muted">
-                  {h.arrestedRobberCount}/{h.totalRobberCount}
+                <Td className="whitespace-nowrap text-sd-fg-muted">
+                  <ModeTag mode={h.gameMode} always />
+                </Td>
+                <Td className="whitespace-nowrap text-right tabular-nums text-sd-fg-muted" title={caught.label}>
+                  {caught.total == null ? `${caught.label} ${caught.value}명` : `${caught.label} ${caught.value}/${caught.total}`}
                 </Td>
                 <Td className="whitespace-nowrap text-right tabular-nums text-sd-fg-muted">{durationText(h.durationSeconds)}</Td>
                 <Td className="max-w-[160px] truncate text-sd-fg-muted">{host ?? <span className="text-sd-disabled">-</span>}</Td>
@@ -209,30 +228,33 @@ function HistoriesTable({
 }
 
 // 동네 이름은 운영에 아직 없을 수 있어(BE #241) 같은 조건으로 따로 묻는다. 없으면 칸만 비운다
-function usePlaceNames(page: number, endReason: GameEndReason | null, refreshKey: number): ReadonlyMap<string, string | null> {
+function usePlaceNames(page: number, endReason: GameEndReason | null, gameMode: GameMode | null, refreshKey: number): ReadonlyMap<string, string | null> {
   const environment = useRelayEnvironment();
   const [names, setNames] = useState<ReadonlyMap<string, string | null>>(new Map());
   useEffect(() => {
     let alive = true;
-    fetchQuery<AdminGameHistoriesPlaceNames>(environment, AdminGameHistoriesPlaceNamesQuery, { page, size: PAGE_SIZE, endReason: endReason ?? undefined, sortDirection: "DESC" }, { fetchPolicy: "network-only" })
+    fetchQuery<AdminGameHistoriesPlaceNames>(environment, AdminGameHistoriesPlaceNamesQuery, { page, size: PAGE_SIZE, endReason: endReason ?? undefined, gameMode: gameMode ?? undefined, sortDirection: "DESC" }, { fetchPolicy: "network-only" })
       .toPromise()
       .then((d) => alive && setNames(new Map((d?.adminGameHistories.content ?? []).map((h) => [h.id, h.area?.placeName ?? null]))))
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [environment, page, endReason, refreshKey]);
+  }, [environment, page, endReason, gameMode, refreshKey]);
   return names;
 }
 
 // 지금 방. 게임 중이 위, 대기 중이 아래(두 칸 보기와 같은 순서). 방은 한 번에 많아야 수십 개라 쪽을 나누지 않는다
-function RoomsTable({ rooms, ready }: { rooms: readonly LiveRoom[]; ready: boolean }) {
+function RoomsTable({ rooms, filtered, ready }: { rooms: readonly LiveRoom[]; filtered: boolean; ready: boolean }) {
   const scrollRef = useListScroll();
   if (!ready) return <TableSkeleton />;
   if (rooms.length === 0)
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center">
-        <EmptyBlock title="지금 열린 방이 없어요" description="방이 열리면 여기에 보여요. 30초마다 새로 받아요." />
+        <EmptyBlock
+          title={filtered ? "이 모드로 열린 방이 없어요" : "지금 열린 방이 없어요"}
+          description={filtered ? "다른 모드를 골라 보세요. 30초마다 새로 받아요." : "방이 열리면 여기에 보여요. 30초마다 새로 받아요."}
+        />
       </div>
     );
   const sorted = [...rooms.filter((r) => r.live), ...rooms.filter((r) => !r.live)];
@@ -244,6 +266,7 @@ function RoomsTable({ rooms, ready }: { rooms: readonly LiveRoom[]; ready: boole
           <>
             <Th>방</Th>
             <Th>상태</Th>
+            <Th>모드</Th>
             <Th>동네</Th>
             <Th>인원</Th>
             <Th className="text-right">시작, 만듦</Th>
@@ -254,7 +277,8 @@ function RoomsTable({ rooms, ready }: { rooms: readonly LiveRoom[]; ready: boole
           const href = `/admin/games/${r.id}`;
           const pol = r.people.filter((p) => p.team === "POLICE").length;
           const rob = r.people.filter((p) => p.team === "ROBBER").length;
-          const teams = r.live || pol + rob > 0 ? `경찰 ${pol} · 도둑 ${rob}` : `${r.participantCount}명`;
+          // 좀비는 시작할 때 서버가 좀비를 뽑아서 대기실에서는 팀별로 세지 않는다
+          const teams = r.live || (pol + rob > 0 && !assignsTeamsAtStart(r.gameMode)) ? teamsText(r.gameMode, pol, rob) : `${r.participantCount}명`;
           return (
             <Tr key={r.id} index={i} href={href}>
               <Td>
@@ -271,6 +295,9 @@ function RoomsTable({ rooms, ready }: { rooms: readonly LiveRoom[]; ready: boole
                   {r.live ? "게임 중" : "대기 중"}
                   {!r.live && <span className="font-medium">· {waitingStage(r.roundNumber)}</span>}
                 </span>
+              </Td>
+              <Td className="whitespace-nowrap">
+                <ModeTag mode={r.gameMode} always />
               </Td>
               <Td className="max-w-[220px] truncate text-sd-fg-muted" title={r.placeName ?? undefined}>
                 {r.placeName ? shortPlaceName(r.placeName) : <span className="text-sd-disabled">-</span>}
