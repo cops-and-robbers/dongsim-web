@@ -16,7 +16,8 @@ import { ListViewSwitch } from "@/components/admin/ListViewSwitch";
 import QueryBoundary from "@/components/admin/QueryBoundary";
 import { DeviceIcon } from "@/components/admin/icons";
 import { LiveDot, PersonAvatar, Tag } from "@/components/admin/split/SplitParts";
-import { DEVICE_LABEL, TEAM_LABEL, formatDate, labelOf } from "@/lib/admin/format";
+import { DEVICE_LABEL, formatDate, labelOf } from "@/lib/admin/format";
+import { assignsTeamsAtStart, teamName } from "@/lib/admin/gameMode";
 import { useClampPage, useListParams, useListScroll } from "@/lib/admin/useListParams";
 import type { LiveRoom, LiveRoomPerson } from "@/lib/admin/useLiveRooms";
 
@@ -207,7 +208,9 @@ function UsersResults({
                     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-semibold ${here.room.live ? "text-sd-positive" : "text-sd-fg-subtle"}`}>
                       <LiveDot live={here.room.live} />
                       {here.room.inviteCode} {here.room.live ? "게임 중" : "대기 중"}
-                      {here.person.team && <span className="font-medium text-sd-fg-subtle">· {labelOf(TEAM_LABEL, here.person.team)}</span>}
+                      {here.person.team && !(!here.room.live && assignsTeamsAtStart(here.room.gameMode)) && (
+                        <span className="font-medium text-sd-fg-subtle">· {teamName(here.room.gameMode, here.person.team)}</span>
+                      )}
                     </span>
                   ) : (
                     <span className="text-sd-disabled">-</span>
