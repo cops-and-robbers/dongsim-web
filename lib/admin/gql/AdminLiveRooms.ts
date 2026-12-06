@@ -18,6 +18,7 @@ export const AdminLiveRoomsQuery = graphql`
         inviteCode
         status
         maxParticipants
+        gameMode
         isEventGame
         participantCount
         roundNumber

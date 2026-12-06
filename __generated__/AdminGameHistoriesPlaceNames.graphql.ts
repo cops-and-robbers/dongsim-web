@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<fd473216d930dc5e8799c046c05853b6>>
+ * @generated SignedSource<<886d712e4039cf6a448e1ce73fe5c4b9>>
  * @lightSyntaxTransform
  */
 
@@ -9,9 +9,11 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type GameEndReason = "ALL_ARRESTED" | "POLICE_FORFEITED" | "ROBBER_FORFEITED" | "TIME_OVER" | "%future added value";
+export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
 export type SortDirection = "ASC" | "DESC" | "%future added value";
 export type AdminGameHistoriesPlaceNames$variables = {
   endReason?: GameEndReason | null | undefined;
+  gameMode?: GameMode | null | undefined;
   page?: number | null | undefined;
   size?: number | null | undefined;
   sortDirection?: SortDirection | null | undefined;
@@ -41,19 +43,24 @@ var v0 = {
 v1 = {
   "defaultValue": null,
   "kind": "LocalArgument",
-  "name": "page"
+  "name": "gameMode"
 },
 v2 = {
   "defaultValue": null,
   "kind": "LocalArgument",
-  "name": "size"
+  "name": "page"
 },
 v3 = {
   "defaultValue": null,
   "kind": "LocalArgument",
+  "name": "size"
+},
+v4 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
   "name": "sortDirection"
 },
-v4 = [
+v5 = [
   {
     "alias": null,
     "args": [
@@ -61,6 +68,11 @@ v4 = [
         "kind": "Variable",
         "name": "endReason",
         "variableName": "endReason"
+      },
+      {
+        "kind": "Variable",
+        "name": "gameMode",
+        "variableName": "gameMode"
       },
       {
         "kind": "Variable",
@@ -136,38 +148,40 @@ return {
       (v0/*:: as any*/),
       (v1/*:: as any*/),
       (v2/*:: as any*/),
-      (v3/*:: as any*/)
+      (v3/*:: as any*/),
+      (v4/*:: as any*/)
     ],
     "kind": "Fragment",
     "metadata": null,
     "name": "AdminGameHistoriesPlaceNames",
-    "selections": (v4/*:: as any*/),
+    "selections": (v5/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
   "kind": "Request",
   "operation": {
     "argumentDefinitions": [
-      (v1/*:: as any*/),
       (v2/*:: as any*/),
+      (v3/*:: as any*/),
       (v0/*:: as any*/),
-      (v3/*:: as any*/)
+      (v1/*:: as any*/),
+      (v4/*:: as any*/)
     ],
     "kind": "Operation",
     "name": "AdminGameHistoriesPlaceNames",
-    "selections": (v4/*:: as any*/)
+    "selections": (v5/*:: as any*/)
   },
   "params": {
-    "cacheID": "14639ca8573009803f701f383987edc1",
+    "cacheID": "11f32c8fc71d96df212e57359fbf5a01",
     "id": null,
     "metadata": {},
     "name": "AdminGameHistoriesPlaceNames",
     "operationKind": "query",
-    "text": "query AdminGameHistoriesPlaceNames(\n  $page: Int\n  $size: Int\n  $endReason: GameEndReason\n  $sortDirection: SortDirection\n) {\n  adminGameHistories(page: $page, size: $size, endReason: $endReason, sortDirection: $sortDirection) {\n    content {\n      id\n      area {\n        placeName\n        countryCode\n      }\n    }\n  }\n}\n"
+    "text": "query AdminGameHistoriesPlaceNames(\n  $page: Int\n  $size: Int\n  $endReason: GameEndReason\n  $gameMode: GameMode\n  $sortDirection: SortDirection\n) {\n  adminGameHistories(page: $page, size: $size, endReason: $endReason, gameMode: $gameMode, sortDirection: $sortDirection) {\n    content {\n      id\n      area {\n        placeName\n        countryCode\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "9ea02f25fff1a8df7110986c07dfd790";
+(node as any).hash = "7d522c7ad704065ce7fbe86ce38d42dc";
 
 export default node;
