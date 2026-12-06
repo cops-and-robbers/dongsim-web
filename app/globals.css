@@ -305,6 +305,14 @@ html.theme-switching *::after {
 .admin-shell ::-webkit-scrollbar-thumb:hover {
   background: var(--sd-fg-subtle);
 }
+/* 가로로 미는 칩 줄은 스크롤바를 숨긴다. 잘린 칩이 더 있다는 걸 말해 주고, 굵은 막대가 칩 아래 붙으면 지저분하다.
+   위 .admin-shell * 규칙이 유틸리티 층보다 앞서서 no-scrollbar 이 먹지 않아 같은 층에 둔다 */
+.admin-shell .no-scrollbar {
+  scrollbar-width: none;
+}
+.admin-shell .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 
 .scroll-animate {
   opacity: 0;
