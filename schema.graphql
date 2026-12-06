@@ -43,6 +43,7 @@ type Query {
     page: Int = 0
     size: Int = 20
     status: GameStatus
+    gameMode: GameMode
     sortDirection: SortDirection = DESC
   ): AdminGamePage!
 
@@ -58,6 +59,7 @@ type Query {
     page: Int = 0
     size: Int = 20
     endReason: GameEndReason
+    gameMode: GameMode
     sortDirection: SortDirection = DESC
   ): AdminGameHistoryPage!
 
@@ -499,6 +501,16 @@ enum GameStatus {
   CANCELED
 }
 
+"""
+게임 모드(BE v4.6.0). 앱 이름은 경찰과 도둑, 술래잡기, 좀비다.
+팀은 모드와 상관없이 쫓는 팀이 POLICE, 쫓기는 팀이 ROBBER 로 온다(BE 안에서는 CHASER, RUNNER).
+"""
+enum GameMode {
+  COPS_AND_ROBBERS
+  TAG
+  ZOMBIE
+}
+
 enum GameEndReason {
   ALL_ARRESTED
   TIME_OVER
@@ -586,6 +598,7 @@ type UserGameHistory {
   """백엔드가 뽑은 팀별 MVP. 2026-10-20 v3.10.0 전 기록은 false"""
   isMvp: Boolean!
   isHost: Boolean!
+  gameMode: GameMode!
   isEventGame: Boolean!
   """판이 끝나기 전에 나갔으면 그 시각"""
   leftAt: String
@@ -629,6 +642,8 @@ type AdminGameHistory {
   locationRevealIntervalMinutes: Int
   """구역 축소 최종 반경. 축소를 안 썼으면 null (BE #226)"""
   shrinkFinalRadiusInMeters: Int
+  """게임 모드. 모드가 생기기 전 기록은 COPS_AND_ROBBERS"""
+  gameMode: GameMode!
   """이벤트 게임이었나. 컬럼이 생기기 전 기록은 null (BE #214)"""
   isEventGame: Boolean
   """방장 회원 번호. 탈퇴했거나 컬럼 전 기록은 null (BE #214)"""
@@ -681,6 +696,11 @@ type AdminGameHistoryParticipant {
   이벤트 게임과 MVP 저장 전(V261017_1000 이전) 판은 모두 false. BE #243 배포 전에는 없다.
   """
   isMvp: Boolean!
+  """
+  좀비 모드에서 감염된 시각. 감염되면 팀이 POLICE 로 바뀌어서, 끝난 뒤 팀만으로는 처음 편을 알 수 없다.
+  처음부터 생존자(ROBBER)였던 사람은 team 이 ROBBER 이거나 이 값이 있다. 다른 모드는 늘 null. BE v4.6.0
+  """
+  infectedAt: String
 }
 
 type AdminGameSummary {
@@ -690,6 +710,7 @@ type AdminGameSummary {
   roundDurationMinutes: Int!
   locationRevealIntervalMinutes: Int!
   maxParticipants: Int!
+  gameMode: GameMode!
   isEventGame: Boolean!
   """participants COUNT 계산값"""
   participantCount: Int!
@@ -717,6 +738,8 @@ type AdminGame {
   locationRevealIntervalMinutes: Int!
   policeWaitMinutes: Int!
   maxParticipants: Int!
+  """게임 모드. 술래잡기와 좀비는 이벤트 게임을 켤 수 없다(EVENT_GAME_NOT_SUPPORTED_IN_MODE)"""
+  gameMode: GameMode!
   isEventGame: Boolean!
   createdAt: String!
   """WAITING 상태면 아직 시작 안 함 → null"""

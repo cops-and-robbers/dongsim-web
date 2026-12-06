@@ -11,7 +11,8 @@ import { AreaCard } from "@/components/admin/games/AreaCard";
 import { FieldOpsCard } from "@/components/admin/games/FieldOpsCard";
 import { DetailHead, DetailState, ExpandIcon, IconButton, KV, LiveDot, Panel, Stats, Tag } from "@/components/admin/split/SplitParts";
 import { isActive } from "@/lib/admin/eventGame";
-import { TEAM_LABEL, labelOf } from "@/lib/admin/format";
+import { assignsTeamsAtStart, caughtLabel, modeLabel, teamName } from "@/lib/admin/gameMode";
+import { ModeTag } from "@/components/admin/games/ModeTag";
 import { kstTimeOfDay } from "@/lib/admin/people";
 import { useLiveRefresh } from "@/lib/admin/useLiveRefresh";
 import { useOptionalQuery } from "@/lib/admin/useOptionalQuery";
@@ -22,7 +23,8 @@ type Person = Game["participants"][number];
 /**
  * 지금 열린 방 상세 (#315, 시안 "경도 어드민 유저와 게임").
  * 방에서 가장 궁금한 건 지금 몇 명이 어떤 상태인지다. 행사 부스에서는 이 숫자를 보며 운영진 도둑을 더 넣을지 정한다.
- * 그다음 부스에서 하는 일(현장 운영), 명단, 라운드 흐름, 바꿀 수 없는 설정 순서
+ * 그다음 부스에서 하는 일(현장 운영), 명단, 라운드 흐름, 바꿀 수 없는 설정 순서.
+ * 팀 이름과 숫자는 모드를 따른다(#379). 좀비는 시작할 때 서버가 좀비를 뽑아 대기 중에는 팀을 나누지 않는다
  */
 export function RoomPanel({ id, page = false, userHref }: { id: string; page?: boolean; userHref: (userId: string) => string }) {
   // 방 상태는 앱에서 바뀐다. 보여 주면서 뒤에서 새로 받는다(lib/admin/useLiveRefresh.ts)
@@ -50,10 +52,16 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
     );
 
   const playing = game.status === "IN_PROGRESS";
+  const mode = game.gameMode;
+  const chaser = teamName(mode, "POLICE");
+  const runner = teamName(mode, "ROBBER");
+  const caught = caughtLabel(mode);
+  // 좀비 대기실은 팀이 정해지지 않았다. 팀 값이 와도 시작 때 다시 뽑으니 한 묶음으로 본다
+  const oneGroup = !playing && assignsTeamsAtStart(mode);
   const host = game.participants.find((p) => p.isHost);
-  const police = game.participants.filter((p) => p.team === "POLICE");
-  const robbers = game.participants.filter((p) => p.team === "ROBBER");
-  const undecided = game.participants.filter((p) => p.team !== "POLICE" && p.team !== "ROBBER");
+  const police = oneGroup ? [] : game.participants.filter((p) => p.team === "POLICE");
+  const robbers = oneGroup ? [] : game.participants.filter((p) => p.team === "ROBBER");
+  const undecided = game.participants.filter((p) => !police.includes(p) && !robbers.includes(p));
   const jailed = robbers.filter((p) => p.status === "JAILED").length;
   const round = game.results.length + (playing ? 1 : 0);
   const sub = [host ? `방장 ${host.nickname}` : null, `${kstTimeOfDay(game.createdAt)}에 만듦`, playing && round > 0 ? `${round}라운드째` : null].filter(Boolean).join(" · ");
@@ -68,6 +76,7 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
               <LiveDot live={playing} />
               {playing ? "게임 중" : "대기 중"}
             </span>
+            <ModeTag mode={mode} always />
             {game.isEventGame && <Tag>이벤트</Tag>}
           </>
         }
@@ -86,16 +95,26 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
         <Stats
           items={
             playing
-              ? [
-                  { label: "경찰", value: police.length, unit: "명", tone: "cop" },
-                  { label: "도둑 생존", value: robbers.length - jailed, unit: "명", tone: "rob" },
-                  { label: "수감", value: jailed, unit: "명", tone: jailed > 0 ? "crit" : undefined },
-                ]
-              : [
-                  { label: "인원", value: game.participants.length, unit: game.isEventGame ? "명" : `/ ${game.maxParticipants}명` },
-                  { label: "경찰", value: police.length, unit: "명", tone: "cop" },
-                  { label: "도둑", value: robbers.length, unit: "명", tone: "rob" },
-                ]
+              ? mode === "ZOMBIE"
+                ? // 좀비는 감염되면 팀을 옮겨서 갇힌 사람이 없다. 지금 좀비와 남은 생존자를 센다
+                  [
+                    { label: chaser, value: police.length, unit: "명", tone: "cop" },
+                    { label: `${runner} 남음`, value: robbers.length, unit: "명", tone: "rob" },
+                    { label: "인원", value: game.participants.length, unit: "명" },
+                  ]
+                : [
+                    { label: chaser, value: police.length, unit: "명", tone: "cop" },
+                    { label: `${runner} 생존`, value: robbers.length - jailed, unit: "명", tone: "rob" },
+                    { label: caught, value: jailed, unit: "명", tone: jailed > 0 ? "crit" : undefined },
+                  ]
+              : oneGroup
+                ? // 팀이 아직 없어서 인원만 센다. 모드는 머리의 꼬리표에 있다
+                  [{ label: "인원", value: game.participants.length, unit: `/ ${game.maxParticipants}명` }]
+                : [
+                    { label: "인원", value: game.participants.length, unit: game.isEventGame ? "명" : `/ ${game.maxParticipants}명` },
+                    { label: chaser, value: police.length, unit: "명", tone: "cop" },
+                    { label: runner, value: robbers.length, unit: "명", tone: "rob" },
+                  ]
           }
         />
       </Panel>
@@ -107,19 +126,22 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
           <p className="text-[13.5px] text-sd-fg-subtle">지금 방에 아무도 없어요.</p>
         ) : (
           <>
-            {police.length > 0 && <Team label={TEAM_LABEL.POLICE} tone="cop" people={police} userHref={userHref} />}
-            {robbers.length > 0 && <Team label={TEAM_LABEL.ROBBER} tone="rob" people={robbers} userHref={userHref} right={playing && jailed > 0 ? `수감 ${jailed}명` : undefined} />}
-            {undecided.length > 0 && <Team label="팀 고르는 중" people={undecided} userHref={userHref} />}
+            {police.length > 0 && <Team label={chaser} tone="cop" people={police} caught={caught} userHref={userHref} />}
+            {robbers.length > 0 && <Team label={runner} tone="rob" people={robbers} caught={caught} userHref={userHref} right={playing && jailed > 0 ? `${caught} ${jailed}명` : undefined} />}
+            {undecided.length > 0 && <Team label={oneGroup ? "참가자" : "팀 고르는 중"} people={undecided} caught={caught} userHref={userHref} />}
           </>
         )}
         {/* 방 상세는 지금 방에 있는 사람만 준다(백엔드가 나가는 순간 참가자 행을 지운다) */}
         <p className="mt-3 text-[12.5px] leading-relaxed text-sd-fg-subtle">
+          {oneGroup ? "게임이 시작되면 좀비가 무작위로 정해져요. " : ""}
+          {playing && mode === "ZOMBIE" ? "감염되면 좀비 팀으로 옮겨요. " : ""}
           나간 사람은 바로 빠져요. 게임 중에 나간 사람은 그 판이 끝나면 끝난 게임 기록에 중도 퇴장으로 남아요.
         </p>
       </Panel>
 
       {(game.results.length > 0 || playing) && (
-        // 한 방에서 여러 판을 이어서 한다. 라운드마다 이긴 팀을 칸으로 보여 줘 흐름이 보인다
+        // 한 방에서 여러 판을 이어서 한다. 라운드마다 이긴 팀을 칸으로 보여 줘 흐름이 보인다.
+        // 라운드 결과에는 모드가 없어 지금 방의 모드로 이름을 붙인다. 대기 중에 방장이 모드를 바꾸면 지난 라운드 이름이 함께 바뀐다
         <Panel title="라운드" sub={`${round}라운드`}>
           <div className="flex flex-wrap gap-1.5">
             {game.results.map((r, i) => {
@@ -127,7 +149,7 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
               return (
                 <span key={r.roundNumber ?? i} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold ${cop ? "bg-sd-info-weak text-sd-info" : "bg-sd-positive-weak text-sd-positive"}`}>
                   <i className="not-italic text-[11.5px] opacity-70 tabular-nums">{r.roundNumber ?? i + 1}</i>
-                  {labelOf(TEAM_LABEL, r.winnerTeam)} 승
+                  {teamName(mode, r.winnerTeam)} 승
                 </span>
               );
             })}
@@ -143,17 +165,18 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
 
       {/* 설정은 바꿀 수 없고 확인만 하는 값이라 아래에 뒀다 */}
       <Panel title="설정">
+        <KV label="모드">{modeLabel(mode)}</KV>
         <KV label="라운드 시간">{game.roundDurationMinutes}분</KV>
         <KV label="위치 공개 주기">{game.locationRevealIntervalMinutes}분</KV>
-        <KV label="경찰 대기 시간">{game.policeWaitMinutes}분</KV>
+        <KV label={`${chaser} 대기 시간`}>{game.policeWaitMinutes}분</KV>
         <KV label="최대 인원">{game.isEventGame ? "제한 없음" : `${game.maxParticipants}명`}</KV>
       </Panel>
     </>
   );
 }
 
-// 팀은 묶음 제목과 색으로 나눈다. 이름 앞 그림은 팀을 말하지 않아 뺐다. 감옥에 있는 도둑은 이름 옆에 빨갛게
-function Team({ label, tone, people, userHref, right }: { label: string; tone?: "cop" | "rob"; people: readonly Person[]; userHref: (id: string) => string; right?: string }) {
+// 팀은 묶음 제목과 색으로 나눈다. 이름 앞 그림은 팀을 말하지 않아 뺐다. 감옥에 있는 도둑(술래잡기는 잡힌 도망자)은 이름 옆에 빨갛게
+function Team({ label, tone, people, caught, userHref, right }: { label: string; tone?: "cop" | "rob"; people: readonly Person[]; caught: string; userHref: (id: string) => string; right?: string }) {
   return (
     <div className="[&+&]:mt-4 [&+&]:pt-3.5 [&+&]:shadow-[inset_0_1px_0_var(--sd-hairline)]">
       <div className="mb-1 flex items-baseline gap-2 text-[13.5px] font-bold">
@@ -166,7 +189,7 @@ function Team({ label, tone, people, userHref, right }: { label: string; tone?: 
           <Link key={p.userId} href={userHref(p.userId)} className="-mx-2 flex min-w-0 items-center gap-1.5 rounded-[9px] px-2 py-1.5 text-[14px] font-medium text-sd-fg hover:bg-sd-pressed">
             <span className="truncate">{p.nickname}</span>
             {p.isHost && <span className="shrink-0 text-[11px] font-bold text-accent">방장</span>}
-            {p.team === "ROBBER" && p.status === "JAILED" && <span className="shrink-0 text-[11px] font-bold text-sd-critical">수감</span>}
+            {p.team === "ROBBER" && p.status === "JAILED" && <span className="shrink-0 text-[11px] font-bold text-sd-critical">{caught}</span>}
           </Link>
         ))}
       </div>

@@ -17,6 +17,7 @@ export const AdminUserGameHistoriesQuery = graphql`
         arrestedCount
         isMvp
         isHost
+        gameMode
         isEventGame
         leftAt
       }

@@ -189,7 +189,7 @@ function Panel({
       >
         <div className="flex flex-col sm:flex-row">
           {/* 자주 쓰는 기간. 폰에서는 가로로 밀어 고른다 */}
-          <ul className="flex gap-1 overflow-x-auto border-b border-sd-hairline p-2 [scrollbar-width:none] sm:w-[140px] sm:shrink-0 sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-r sm:p-2">
+          <ul className="flex gap-1 overflow-x-auto border-b border-sd-hairline p-2 no-scrollbar sm:w-[140px] sm:shrink-0 sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-r sm:p-2">
             {list.map(({ label, range }) => {
               const on = !!range && complete && range.from === draft.from && range.to === draft.to;
               return (

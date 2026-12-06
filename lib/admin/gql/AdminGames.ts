@@ -20,6 +20,7 @@ export const AdminGamesQuery = graphql`
         status
         roundDurationMinutes
         maxParticipants
+        gameMode
         isEventGame
         participantCount
         roundNumber

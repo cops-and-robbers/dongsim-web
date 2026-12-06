@@ -16,9 +16,13 @@ export const isActive = (status: GameStatusLike): boolean => status === "WAITING
  * 이벤트 게임 스위치를 지금 누를 수 있나 (BE AdminGameService.updateEventGame 과 같은 규칙).
  * - 켜기: 대기 중, 진행 중
  * - 끄기: 대기 중만. 진행 중에 끄면 이벤트로 들어온 경찰이 일반 규칙 게임에 남는다
+ * - 모드: 경찰과 도둑만 켤 수 있다(#379)
  * - confirm: 진행 중에 켜면 이 판이 끝날 때까지 되돌릴 수 없어서 한 번 묻는다. 대기 중에는 바로 되돌릴 수 있어 묻지 않는다
  */
-export function eventGameSwitch(status: GameStatusLike, isEventGame: boolean): { enabled: boolean; confirm: boolean } {
+export function eventGameSwitch(status: GameStatusLike, isEventGame: boolean, mode: string = "COPS_AND_ROBBERS"): { enabled: boolean; confirm: boolean } {
+  // 술래잡기, 좀비는 이벤트 게임을 켤 수 없다(BE GameMode.supportsEventGame, EVENT_GAME_NOT_SUPPORTED_IN_MODE, #379).
+  // 이미 켜진 채로 모드가 바뀌는 일은 서버가 막지만, 혹시 켜져 있으면 끄는 것은 막지 않는다
+  if (mode !== "COPS_AND_ROBBERS" && !isEventGame) return { enabled: false, confirm: false };
   if (status === "WAITING") return { enabled: true, confirm: false };
   if (status === "IN_PROGRESS") return isEventGame ? { enabled: false, confirm: false } : { enabled: true, confirm: true };
   return { enabled: false, confirm: false };

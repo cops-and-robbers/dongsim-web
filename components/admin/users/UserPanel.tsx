@@ -7,6 +7,8 @@ import type { AdminUser } from "@/__generated__/AdminUser.graphql";
 import type { AdminUserGameHistories, AdminUserGameHistories$data } from "@/__generated__/AdminUserGameHistories.graphql";
 import type { AdminUserRadio } from "@/__generated__/AdminUserRadio.graphql";
 import type { AdminUserPlayCountries } from "@/__generated__/AdminUserPlayCountries.graphql";
+import type { AdminRoomMode } from "@/__generated__/AdminRoomMode.graphql";
+import { AdminRoomModeQuery } from "@/lib/admin/gql/AdminRoomMode";
 import { AdminUserQuery } from "@/lib/admin/gql/AdminUser";
 import { AdminUserGameHistoriesQuery } from "@/lib/admin/gql/AdminUserGameHistories";
 import { AdminUserRadioQuery } from "@/lib/admin/gql/AdminUserRadio";
@@ -14,7 +16,9 @@ import { AdminUserPlayCountriesQuery } from "@/lib/admin/gql/AdminUserPlayCountr
 import { CountryFlag, CountryTag } from "@/components/admin/CountryFlag";
 import { countryName, summarizeCountries } from "@/lib/admin/country";
 import { useRecordRecent } from "@/components/admin/RecentViewed";
-import { DEVICE_LABEL, END_REASON_LABEL, SOCIAL_LABEL, TEAM_LABEL, labelOf } from "@/lib/admin/format";
+import { DEVICE_LABEL, SOCIAL_LABEL, labelOf } from "@/lib/admin/format";
+import { assignsTeamsAtStart, catchWords, endReasonLabel, teamName } from "@/lib/admin/gameMode";
+import { ModeTag } from "@/components/admin/games/ModeTag";
 import { formatRadio } from "@/lib/admin/gameExtras";
 import { isFieldNotDeployed } from "@/lib/admin/notDeployed";
 import { ago, dayName, durationText, groupInOrder, kstClock, kstDay, kstTimeOfDay, sinceDay } from "@/lib/admin/people";
@@ -43,11 +47,14 @@ export function UserPanel({ id, page = false, gamesHref }: { id: string; page?: 
   const user = data.adminUser;
   useRecordRecent("user", id, user ? { title: user.nickname, detail: `유저 ID ${user.id}` } : null);
   const games = useUserGames(id);
+  const roomMode = useRoomMode(data.adminUser?.participations[0]?.gameId ?? null, live);
 
   if (!user) return <DetailState title="유저를 찾을 수 없어요" body="탈퇴했거나 잘못된 주소일 수 있어요." art="robber" />;
 
   const room = user.participations[0];
   const view = games.view;
+  // 좀비 대기실은 팀이 아직 없다(시작할 때 서버가 뽑는다). 모드를 모르는 동안에는 팀을 적지 않는다(틀린 이름보다 비어 있는 게 낫다)
+  const roomTeam = room?.team && roomMode && !(room.status === "WAITING" && assignsTeamsAtStart(roomMode)) ? teamName(roomMode, room.team) : null;
   const last = view?.rows[0];
   return (
     <>
@@ -69,9 +76,10 @@ export function UserPanel({ id, page = false, gamesHref }: { id: string; page?: 
           <LiveDot live={room.status !== "WAITING"} />
           <span className="flex-1 text-[14px] text-sd-fg">
             <b className="font-bold">{room.inviteCode}</b> 방에서 {room.status !== "WAITING" ? "게임 중" : "대기 중"}이에요
-            {room.team ? ` · ${labelOf(TEAM_LABEL, room.team)}` : ""}
+            {roomTeam ? ` · ${roomTeam}` : ""}
             {room.isHost ? " · 방장" : ""}
           </span>
+          <ModeTag mode={roomMode} />
           <span className="text-sd-fg-subtle">
             <ChevronIcon />
           </span>
@@ -147,6 +155,24 @@ function PlayCountryRow({ userId }: { userId: string }) {
 }
 
 /* ─── 게임 기록 ─── */
+
+/** 지금 방의 모드. 대기 중에 방장이 바꿀 수 있어 방 정보와 같은 차례로 다시 읽는다. 못 읽으면 null */
+function useRoomMode(gameId: string | null, live: number): string | null {
+  const environment = useRelayEnvironment();
+  const [mode, setMode] = useState<{ gameId: string; mode: string } | null>(null);
+  useEffect(() => {
+    if (!gameId) return;
+    let active = true;
+    fetchQuery<AdminRoomMode>(environment, AdminRoomModeQuery, { id: gameId }, { fetchPolicy: "network-only" })
+      .toPromise()
+      .then((d) => active && d?.adminGame && setMode({ gameId, mode: d.adminGame.gameMode }))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [environment, gameId, live]);
+  return gameId && mode?.gameId === gameId ? mode.mode : null;
+}
 
 function useUserGames(userId: string) {
   const environment = useRelayEnvironment();
@@ -232,25 +258,39 @@ function GamesCard({ games, gamesHref }: { games: ReturnType<typeof useUserGames
   );
 }
 
-// 신고된 판을 찾을 때 시각과 팀이 먼저 필요해서 그 순서다. 기록 칸은 경찰이면 체포, 도둑이면 잡힌 횟수
+// 신고된 판을 찾을 때 시각과 팀이 먼저 필요해서 그 순서다. 기록 칸은 쫓는 팀이면 잡은 횟수, 쫓기는 팀이면 잡힌 횟수.
+// 팀 이름과 잡기 말은 모드를 따른다(#379). 좀비 판의 팀은 끝날 때의 팀이라 감염된 생존자는 좀비로 온다.
+// 잡힌 횟수가 있는 좀비는 처음엔 생존자였다가 감염된 사람이라 "감염" 꼬리표를 단다
 function GameLine({ game, href }: { game: Game; href: string }) {
   const outcome = gameOutcome(game);
+  const mode = game.gameMode;
+  const zombie = mode === "ZOMBIE";
   const cop = game.team === "POLICE";
-  const record = recordCounted(game.endedAt) ? (cop ? `체포 ${game.arrestCount}회` : `잡힘 ${game.arrestedCount}회`) : null;
-  const meta = [record, labelOf(END_REASON_LABEL, game.endReason), game.durationSeconds != null ? durationText(game.durationSeconds) : null].filter(Boolean).join(" · ");
+  const infected = zombie && cop && game.arrestedCount > 0;
+  const words = catchWords(mode);
+  const record = !recordCounted(game.endedAt)
+    ? null
+    : cop
+      ? `${words.did} ${game.arrestCount}회`
+      : zombie
+        ? null // 끝까지 산 생존자는 잡은 수도 잡힌 수도 없다
+        : `${words.got} ${game.arrestedCount}회`;
+  const meta = [record, endReasonLabel(mode, game.endReason), game.durationSeconds != null ? durationText(game.durationSeconds) : null].filter(Boolean).join(" · ");
   // 넓으면 한 줄, 폰처럼 좁으면 설명을 둘째 줄로 내려 잘리지 않게 한다
   return (
     <Link
       href={href}
-      className="-mx-2.5 grid w-[calc(100%+20px)] grid-cols-[44px_34px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 rounded-[10px] px-2.5 py-2 transition-colors hover:bg-sd-pressed sm:grid-cols-[44px_34px_64px_minmax(0,1fr)_auto]"
+      className="-mx-2.5 grid w-[calc(100%+20px)] grid-cols-[44px_44px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 rounded-[10px] px-2.5 py-2 transition-colors hover:bg-sd-pressed sm:grid-cols-[44px_44px_64px_minmax(0,1fr)_auto]"
     >
       <time className="text-[13px] tabular-nums text-sd-fg-subtle">{game.endedAt ? kstClock(game.endedAt) : "-"}</time>
-      <span className={`text-[13px] font-bold ${cop ? "text-sd-info" : "text-sd-positive"}`}>{labelOf(TEAM_LABEL, game.team)}</span>
+      <span className={`whitespace-nowrap text-[13px] font-bold ${cop ? "text-sd-info" : "text-sd-positive"}`}>{teamName(mode, game.team)}</span>
       <span className={"whitespace-nowrap " + (outcome === "win" ? "font-bold text-sd-fg" : outcome === "left" ? "font-semibold text-sd-warning" : "font-medium text-sd-fg-subtle")}>
         {outcome === "win" ? "승리" : outcome === "lose" ? "패배" : outcome === "left" ? "중도 퇴장" : "-"}
       </span>
       <span className="flex justify-end gap-1 sm:col-start-5 sm:row-start-1">
+        {infected && <Tag tone="crit">감염</Tag>}
         {game.isMvp && <Tag tone="warn">MVP</Tag>}
+        <ModeTag mode={mode} />
         {game.isHost && <Tag>방장</Tag>}
         {game.isEventGame && <Tag>이벤트</Tag>}
       </span>

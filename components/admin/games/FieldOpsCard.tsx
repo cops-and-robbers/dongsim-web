@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { QrCodeIcon } from "@/components/admin/icons";
 import { useToast } from "@/components/admin/Toast";
 import { eventGameSwitch } from "@/lib/admin/eventGame";
+import { supportsEventGame } from "@/lib/admin/gameMode";
 import { isFieldNotDeployed } from "@/lib/admin/notDeployed";
 import { JoinHint } from "./JoinHint";
 import { JoinQrDialog } from "./JoinQrDialog";
@@ -26,7 +27,7 @@ import { JoinQrDialog } from "./JoinQrDialog";
 
 const REFRESH_MS = 15_000;
 
-type Game = { id: string; inviteCode: string; status: string; isEventGame: boolean };
+type Game = { id: string; inviteCode: string; status: string; gameMode: string; isEventGame: boolean };
 
 export function FieldOpsCard({ game }: { game: Game }) {
   const environment = useRelayEnvironment();
@@ -50,14 +51,19 @@ export function FieldOpsCard({ game }: { game: Game }) {
     };
   }, [environment, game.id]);
 
-  const rule = eventGameSwitch(game.status, game.isEventGame);
+  const rule = eventGameSwitch(game.status, game.isEventGame, game.gameMode);
 
   const fail = (message: string) => {
     if (isFieldNotDeployed(message, "updateEventGame")) {
       setError("운영 서버에 아직 이 기능이 없어요. 백엔드가 배포되면 다시 눌러 주세요.");
       return;
     }
-    setError("바꾸지 못했어요. 그사이 게임 상태가 바뀌었을 수 있어요. 지금 상태를 다시 불러왔어요.");
+    // 그사이 방장이 술래잡기나 좀비로 바꿨으면 서버가 거절한다(#379). 다시 읽으면 스위치 아래 이유가 바뀐다
+    setError(
+      message.includes("EVENT_GAME_NOT_SUPPORTED_IN_MODE")
+        ? "방장이 모드를 바꿨어요. 경찰과 도둑 모드에서만 이벤트 게임을 켤 수 있어요."
+        : "바꾸지 못했어요. 그사이 게임 상태가 바뀌었을 수 있어요. 지금 상태를 다시 불러왔어요.",
+    );
     fetchQuery(environment, AdminGameQuery, { id: game.id }, { fetchPolicy: "network-only" }).subscribe({});
   };
 
@@ -85,7 +91,7 @@ export function FieldOpsCard({ game }: { game: Game }) {
     apply(next);
   };
 
-  const note = switchNote(game.status, game.isEventGame);
+  const note = switchNote(game.status, game.isEventGame, game.gameMode);
 
   return (
     <section aria-labelledby="field-ops-title" className="rounded-[18px] bg-sd-surface px-[22px] pt-5 pb-2 shadow-[0_1px_2px_rgba(2,32,71,0.04)]">
@@ -155,7 +161,9 @@ export function FieldOpsCard({ game }: { game: Game }) {
 }
 
 /** 스위치 아래 한 줄. 못 누르는 이유와, 누르면 되돌릴 수 없다는 것을 누르기 전에 알린다 */
-function switchNote(status: string, isEventGame: boolean): string | null {
+function switchNote(status: string, isEventGame: boolean, mode: string): string | null {
+  // 백엔드가 거절하는 모드(EVENT_GAME_NOT_SUPPORTED_IN_MODE). 눌러서 실패하기 전에 이유를 먼저 보여 준다
+  if (!supportsEventGame(mode) && !isEventGame) return "경찰과 도둑 모드에서만 이벤트 게임을 켤 수 있어요.";
   if (status === "IN_PROGRESS" && isEventGame) return "진행 중에는 끌 수 없어요. 이 판이 끝나 대기 중이 되면 끌 수 있어요.";
   if (status === "IN_PROGRESS") return "진행 중에 켜면 이 판이 끝날 때까지 끌 수 없어요.";
   return null;

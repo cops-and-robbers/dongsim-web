@@ -11,6 +11,7 @@ export const AdminGameQuery = graphql`
       locationRevealIntervalMinutes
       policeWaitMinutes
       maxParticipants
+      gameMode
       isEventGame
       createdAt
       startedAt

@@ -35,9 +35,14 @@ export const SAMPLE_LIVE: LiveValues = {
     { endReason: "POLICE_FORFEITED", count: 4 },
   ],
   games: [
-    { id: "s1", inviteCode: "ABCD12", status: "IN_PROGRESS", participantCount: 6, maxParticipants: 10 },
-    { id: "s2", inviteCode: "XK29LM", status: "FINISHED", participantCount: 5, maxParticipants: 8 },
-    { id: "s3", inviteCode: "QW81ZZ", status: "FINISHED", participantCount: 8, maxParticipants: 12 },
+    { id: "s1", inviteCode: "ABCD12", status: "IN_PROGRESS", participantCount: 6, maxParticipants: 10, gameMode: "COPS_AND_ROBBERS" },
+    { id: "s2", inviteCode: "XK29LM", status: "FINISHED", participantCount: 5, maxParticipants: 8, gameMode: "ZOMBIE" },
+    { id: "s3", inviteCode: "QW81ZZ", status: "FINISHED", participantCount: 8, maxParticipants: 12, gameMode: "TAG" },
+  ],
+  modes: [
+    { mode: "COPS_AND_ROBBERS", count: 62, rated: 58, chaserWins: 27 },
+    { mode: "TAG", count: 14, rated: 14, chaserWins: 8 },
+    { mode: "ZOMBIE", count: 24, rated: 24, chaserWins: 15 },
   ],
   pending: { reports: 1, bugs: 4, reviews: 2 },
 };

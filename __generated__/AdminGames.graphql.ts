@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<915ddf78cc5e6f09bb4b3e08ade0833f>>
+ * @generated SignedSource<<57330ad43a08f95eb7ab563b8a154b2e>>
  * @lightSyntaxTransform
  */
 
@@ -8,6 +8,7 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
+export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
 export type GameStatus = "CANCELED" | "FINISHED" | "IN_PROGRESS" | "WAITING" | "%future added value";
 export type SortDirection = "ASC" | "DESC" | "%future added value";
 export type AdminGames$variables = {
@@ -20,6 +21,7 @@ export type AdminGames$data = {
   readonly adminGames: {
     readonly content: ReadonlyArray<{
       readonly createdAt: string;
+      readonly gameMode: GameMode;
       readonly id: string;
       readonly inviteCode: string;
       readonly isEventGame: boolean;
@@ -138,6 +140,13 @@ v4 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
+            "name": "gameMode",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
             "name": "isEventGame",
             "storageKey": null
           },
@@ -225,16 +234,16 @@ return {
     "selections": (v4/*:: as any*/)
   },
   "params": {
-    "cacheID": "5a421ef26fee7c56cb5366f5d9177ea5",
+    "cacheID": "9a41dd8c24e09842321a085b234dda1f",
     "id": null,
     "metadata": {},
     "name": "AdminGames",
     "operationKind": "query",
-    "text": "query AdminGames(\n  $page: Int\n  $size: Int\n  $status: GameStatus\n  $sortDirection: SortDirection\n) {\n  adminGames(page: $page, size: $size, status: $status, sortDirection: $sortDirection) {\n    content {\n      id\n      inviteCode\n      status\n      roundDurationMinutes\n      maxParticipants\n      isEventGame\n      participantCount\n      roundNumber\n      createdAt\n    }\n    totalElements\n    totalPages\n    page\n    size\n  }\n}\n"
+    "text": "query AdminGames(\n  $page: Int\n  $size: Int\n  $status: GameStatus\n  $sortDirection: SortDirection\n) {\n  adminGames(page: $page, size: $size, status: $status, sortDirection: $sortDirection) {\n    content {\n      id\n      inviteCode\n      status\n      roundDurationMinutes\n      maxParticipants\n      gameMode\n      isEventGame\n      participantCount\n      roundNumber\n      createdAt\n    }\n    totalElements\n    totalPages\n    page\n    size\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "c3fd2ab5000a1b7f94a09af05d98a981";
+(node as any).hash = "7c466f0eb86c832efe15c5bb3ab115ce";
 
 export default node;

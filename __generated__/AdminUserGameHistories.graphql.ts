@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<8921939ca77965d232a37bc24d14d29c>>
+ * @generated SignedSource<<b699fed0b5da053212a5089c4b63478e>>
  * @lightSyntaxTransform
  */
 
@@ -9,6 +9,7 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type GameEndReason = "ALL_ARRESTED" | "POLICE_FORFEITED" | "ROBBER_FORFEITED" | "TIME_OVER" | "%future added value";
+export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
 export type Team = "POLICE" | "ROBBER" | "%future added value";
 export type AdminUserGameHistories$variables = {
   id: string;
@@ -22,6 +23,7 @@ export type AdminUserGameHistories$data = {
       readonly durationSeconds: number | null | undefined;
       readonly endReason: GameEndReason | null | undefined;
       readonly endedAt: string | null | undefined;
+      readonly gameMode: GameMode;
       readonly gameResultId: string;
       readonly isEventGame: boolean;
       readonly isHost: boolean;
@@ -161,6 +163,13 @@ v1 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
+            "name": "gameMode",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
             "name": "isEventGame",
             "storageKey": null
           },
@@ -196,16 +205,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "d720d1fcbe6eebd2841bd7bf2e6455d3",
+    "cacheID": "7f51b52637be0b70ae954b872e7acbf1",
     "id": null,
     "metadata": {},
     "name": "AdminUserGameHistories",
     "operationKind": "query",
-    "text": "query AdminUserGameHistories(\n  $id: ID!\n  $limit: Int!\n) {\n  adminUser(id: $id) {\n    id\n    gameHistories(limit: $limit) {\n      gameResultId\n      endedAt\n      team\n      winnerTeam\n      endReason\n      durationSeconds\n      arrestCount\n      arrestedCount\n      isMvp\n      isHost\n      isEventGame\n      leftAt\n    }\n  }\n}\n"
+    "text": "query AdminUserGameHistories(\n  $id: ID!\n  $limit: Int!\n) {\n  adminUser(id: $id) {\n    id\n    gameHistories(limit: $limit) {\n      gameResultId\n      endedAt\n      team\n      winnerTeam\n      endReason\n      durationSeconds\n      arrestCount\n      arrestedCount\n      isMvp\n      isHost\n      gameMode\n      isEventGame\n      leftAt\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "d569817bea2ff2cd8e603def9f17faab";
+(node as any).hash = "c1c722666ebf191f1f4fb28818535467";
 
 export default node;

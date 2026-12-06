@@ -22,6 +22,7 @@ export const AdminGameHistoryQuery = graphql`
       endedAt
       locationRevealIntervalMinutes
       shrinkFinalRadiusInMeters
+      gameMode
       isEventGame
       hostUserId
       area {
@@ -49,6 +50,7 @@ export const AdminGameHistoryQuery = graphql`
         leftAt
         arrestCount
         arrestedCount
+        infectedAt
       }
     }
   }

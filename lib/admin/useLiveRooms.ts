@@ -14,6 +14,8 @@ export type LiveRoom = {
   id: string;
   inviteCode: string;
   live: boolean;
+  /** 게임 모드(경찰과 도둑, 술래잡기, 좀비). #379 */
+  gameMode: string;
   isEventGame: boolean;
   maxParticipants: number;
   participantCount: number;
@@ -69,6 +71,7 @@ export function useLiveRooms(refreshKey: number) {
           id: g.id,
           inviteCode: g.inviteCode,
           live: g.status === "IN_PROGRESS",
+          gameMode: g.gameMode,
           isEventGame: g.isEventGame,
           maxParticipants: g.maxParticipants,
           participantCount: g.participants.length,

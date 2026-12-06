@@ -7,12 +7,14 @@ export const AdminGameHistoriesPlaceNamesQuery = graphql`
     $page: Int
     $size: Int
     $endReason: GameEndReason
+    $gameMode: GameMode
     $sortDirection: SortDirection
   ) {
     adminGameHistories(
       page: $page
       size: $size
       endReason: $endReason
+      gameMode: $gameMode
       sortDirection: $sortDirection
     ) {
       content {

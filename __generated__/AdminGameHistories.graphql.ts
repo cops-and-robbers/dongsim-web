@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2a9aa33ac5a4319223415197aaf298a2>>
+ * @generated SignedSource<<384b8fc396d0460dcb28583058432af3>>
  * @lightSyntaxTransform
  */
 
@@ -10,11 +10,13 @@
 import { ConcreteRequest } from 'relay-runtime';
 export type AreaType = "CIRCLE" | "POLYGON" | "%future added value";
 export type GameEndReason = "ALL_ARRESTED" | "POLICE_FORFEITED" | "ROBBER_FORFEITED" | "TIME_OVER" | "%future added value";
+export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
 export type ParticipantStatus = "ALIVE" | "JAILED" | "POLICE_WAITING" | "WAITING" | "%future added value";
 export type SortDirection = "ASC" | "DESC" | "%future added value";
 export type Team = "POLICE" | "ROBBER" | "%future added value";
 export type AdminGameHistories$variables = {
   endReason?: GameEndReason | null | undefined;
+  gameMode?: GameMode | null | undefined;
   page?: number | null | undefined;
   size?: number | null | undefined;
   sortDirection?: SortDirection | null | undefined;
@@ -29,10 +31,12 @@ export type AdminGameHistories$data = {
       readonly endReason: GameEndReason;
       readonly endedAt: string | null | undefined;
       readonly gameId: string;
+      readonly gameMode: GameMode;
       readonly hostUserId: string | null | undefined;
       readonly id: string;
       readonly isEventGame: boolean | null | undefined;
       readonly participants: ReadonlyArray<{
+        readonly infectedAt: string | null | undefined;
         readonly nickname: string;
         readonly status: ParticipantStatus;
         readonly team: Team;
@@ -65,19 +69,24 @@ var v0 = {
 v1 = {
   "defaultValue": null,
   "kind": "LocalArgument",
-  "name": "page"
+  "name": "gameMode"
 },
 v2 = {
   "defaultValue": null,
   "kind": "LocalArgument",
-  "name": "size"
+  "name": "page"
 },
 v3 = {
   "defaultValue": null,
   "kind": "LocalArgument",
+  "name": "size"
+},
+v4 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
   "name": "sortDirection"
 },
-v4 = [
+v5 = [
   {
     "alias": null,
     "args": [
@@ -85,6 +94,11 @@ v4 = [
         "kind": "Variable",
         "name": "endReason",
         "variableName": "endReason"
+      },
+      {
+        "kind": "Variable",
+        "name": "gameMode",
+        "variableName": "gameMode"
       },
       {
         "kind": "Variable",
@@ -217,6 +231,13 @@ v4 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
+            "name": "gameMode",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
             "name": "isEventGame",
             "storageKey": null
           },
@@ -261,6 +282,13 @@ v4 = [
                 "args": null,
                 "kind": "ScalarField",
                 "name": "status",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "infectedAt",
                 "storageKey": null
               }
             ],
@@ -307,38 +335,40 @@ return {
       (v0/*:: as any*/),
       (v1/*:: as any*/),
       (v2/*:: as any*/),
-      (v3/*:: as any*/)
+      (v3/*:: as any*/),
+      (v4/*:: as any*/)
     ],
     "kind": "Fragment",
     "metadata": null,
     "name": "AdminGameHistories",
-    "selections": (v4/*:: as any*/),
+    "selections": (v5/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
   "kind": "Request",
   "operation": {
     "argumentDefinitions": [
-      (v1/*:: as any*/),
       (v2/*:: as any*/),
+      (v3/*:: as any*/),
       (v0/*:: as any*/),
-      (v3/*:: as any*/)
+      (v1/*:: as any*/),
+      (v4/*:: as any*/)
     ],
     "kind": "Operation",
     "name": "AdminGameHistories",
-    "selections": (v4/*:: as any*/)
+    "selections": (v5/*:: as any*/)
   },
   "params": {
-    "cacheID": "ea289c87abb85f5dc75fedec917fe24a",
+    "cacheID": "d307bf668aff26d1cd900b36bb8fd314",
     "id": null,
     "metadata": {},
     "name": "AdminGameHistories",
     "operationKind": "query",
-    "text": "query AdminGameHistories(\n  $page: Int\n  $size: Int\n  $endReason: GameEndReason\n  $sortDirection: SortDirection\n) {\n  adminGameHistories(page: $page, size: $size, endReason: $endReason, sortDirection: $sortDirection) {\n    content {\n      id\n      gameId\n      roundNumber\n      winnerTeam\n      endReason\n      totalPoliceCount\n      totalRobberCount\n      arrestedRobberCount\n      totalArrestCount\n      durationSeconds\n      areaType\n      createdAt\n      startedAt\n      endedAt\n      isEventGame\n      hostUserId\n      participants {\n        userId\n        nickname\n        team\n        status\n      }\n    }\n    totalElements\n    totalPages\n    page\n    size\n  }\n}\n"
+    "text": "query AdminGameHistories(\n  $page: Int\n  $size: Int\n  $endReason: GameEndReason\n  $gameMode: GameMode\n  $sortDirection: SortDirection\n) {\n  adminGameHistories(page: $page, size: $size, endReason: $endReason, gameMode: $gameMode, sortDirection: $sortDirection) {\n    content {\n      id\n      gameId\n      roundNumber\n      winnerTeam\n      endReason\n      totalPoliceCount\n      totalRobberCount\n      arrestedRobberCount\n      totalArrestCount\n      durationSeconds\n      areaType\n      createdAt\n      startedAt\n      endedAt\n      gameMode\n      isEventGame\n      hostUserId\n      participants {\n        userId\n        nickname\n        team\n        status\n        infectedAt\n      }\n    }\n    totalElements\n    totalPages\n    page\n    size\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "d1481d6c47941780d73f352cfbb83808";
+(node as any).hash = "09b34c74831748221cf87cf6159370b8";
 
 export default node;

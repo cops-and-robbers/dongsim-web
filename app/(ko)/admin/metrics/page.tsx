@@ -296,7 +296,7 @@ export default function MetricsPage() {
       <div
         role="tablist"
         aria-label="지표 묶음"
-        className="mb-5 flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--sd-line)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="mb-5 flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--sd-line)] no-scrollbar"
       >
         {TABS.map((t) => {
           const active = t.value === tab;
