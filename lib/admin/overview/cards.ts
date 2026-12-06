@@ -3,7 +3,7 @@
  * 역할은 카드 키만 들고 있고(admin_roles.cards), 카드가 무엇을 어디서 읽는지는 여기가 정본이다.
  */
 
-export type CardKey = "newu" | "ig" | "views" | "ad" | "site" | "fun" | "ret" | "d7" | "post" | "week" | "win" | "dur" | "end" | "games" | "crash" | "anr" | "rel" | "srv" | "bug" | "rep" | "rv" | "chk" | "ev" | "frame" | "draft";
+export type CardKey = "newu" | "ig" | "views" | "ad" | "site" | "fun" | "ret" | "d7" | "post" | "week" | "win" | "dur" | "end" | "games" | "mode" | "crash" | "anr" | "rel" | "srv" | "bug" | "rep" | "rv" | "chk" | "ev" | "frame" | "draft";
 export type CardGroup = "성장" | "게임" | "안정성" | "운영" | "준비";
 /** server 는 개요 요약 API 가 계산하고, live 는 화면이 백엔드에서 바로 읽는다 */
 export type CardSource = "server" | "live";
@@ -38,6 +38,8 @@ export const CARDS: Record<CardKey, CardDef> = {
   dur: { title: "평균 게임 시간", group: "게임", size: 1, source: "live", fresh: "끝난 판 전체", href: "/admin/games" },
   end: { title: "게임 종료 사유", group: "게임", size: 2, source: "live", fresh: "실시간", href: "/admin/games" },
   games: { title: "최근 게임", group: "게임", size: 2, source: "live", fresh: "실시간", href: "/admin/games" },
+  // 백엔드 대시보드는 모드를 나누지 않아 끝난 판 최근 100판으로 센다(#379, docs/admin-ui.md "게임 모드")
+  mode: { title: "게임 모드", group: "게임", size: 2, source: "live", fresh: "최근 100판", href: "/admin/games?tab=history" },
   crash: { title: "Android 비정상 종료율", group: "안정성", size: 1, source: "server", fresh: "최근 28일", href: "/admin/store-check" },
   anr: { title: "응답 없음 비율", group: "안정성", size: 1, source: "server", fresh: "최근 28일", href: "/admin/store-check" },
   rel: { title: "출시 단계", group: "안정성", size: 1, source: "server", fresh: "실시간", href: "/admin/release", todo: true },
@@ -139,7 +141,9 @@ export type LiveValues = {
   /** 끝난 판 한 판의 평균 진행 시간(초). 백엔드 평균이라 소수다 */
   avgGameSeconds: number;
   ends: { endReason: string; count: number }[];
-  games: { id: string; inviteCode: string; status: string; participantCount: number; maxParticipants: number }[];
+  games: { id: string; inviteCode: string; status: string; participantCount: number; maxParticipants: number; gameMode: string }[];
+  /** 모드별 판 수와 쫓는 팀 승(lib/admin/gameMode.ts modeShare). 카드가 없거나 읽는 중이면 null, 못 읽으면 "error" */
+  modes: { mode: string; count: number; rated: number; chaserWins: number }[] | null | "error";
   pending: { reports: number; bugs: number; reviews: number } | null;
 };
 

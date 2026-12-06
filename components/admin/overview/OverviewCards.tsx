@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Count, Due, Frames, Limit, NextEvent, Note, Post, Queue, Ratio, Server, Stage, Trend, Big } from "@/components/admin/overview/CardViz";
 import { CARDS, pack, type CardKey, type CardResult, type LiveValues, type OverviewData } from "@/lib/admin/overview/cards";
-import { END_REASON_LABEL, formatDuration, labelOf } from "@/lib/admin/format";
+import { formatDuration } from "@/lib/admin/format";
+import { endReasonLabel, modeLabel } from "@/lib/admin/gameMode";
+import { ModeTag } from "@/components/admin/games/ModeTag";
 import { fetchOverview } from "@/lib/admin/overviewClient";
 
 // 개요의 내 지표 (docs/admin-ui.md "개요 카드"). 서버 카드는 한 번에 부르고, 실시간 카드는 페이지가 읽은 값을 받는다.
@@ -86,6 +88,8 @@ function ServerViz({ k, r }: { k: CardKey; r: CardResult | undefined }) {
   }
 }
 
+// 백엔드 승률은 모든 모드를 합친 값이라 팀 이름 대신 쫓는 팀, 쫓기는 팀으로 쓴다(경찰·술래·좀비 / 도둑·도망자·생존자).
+// 모드마다 나눈 승률은 "게임 모드" 카드에 있다
 function Win({ police, robber }: { police: number; robber: number }) {
   if (police + robber <= 0) return <Note>집계된 게임 결과가 없어요.</Note>;
   // BE 가 이미 0~100 으로 준다. 다시 곱하지 않는다
@@ -94,11 +98,11 @@ function Win({ police, robber }: { police: number; robber: number }) {
     <>
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-[12px] font-semibold text-sd-info">경찰</p>
+          <p className="text-[12px] font-semibold text-sd-info" title="경찰, 술래, 좀비">쫓는 팀</p>
           <p className="text-[22px] font-bold tabular-nums text-sd-info">{p}%</p>
         </div>
         <div className="text-right">
-          <p className="text-[12px] font-semibold text-sd-positive">도둑</p>
+          <p className="text-[12px] font-semibold text-sd-positive" title="도둑, 도망자, 생존자">쫓기는 팀</p>
           <p className="text-[22px] font-bold tabular-nums text-sd-positive">{Math.round(robber)}%</p>
         </div>
       </div>
@@ -128,7 +132,7 @@ function Ends({ ends }: { ends: LiveValues["ends"] }) {
         {ends.map((e) => (
           <li key={e.endReason} className="flex items-center gap-1">
             <span className="size-2 rounded-full" style={{ background: REASON_COLOR[e.endReason] ?? "var(--sd-fg-subtle)" }} />
-            {labelOf(END_REASON_LABEL, e.endReason)} {Math.round((e.count / total) * 100)}%
+            {endReasonLabel(undefined, e.endReason)} {Math.round((e.count / total) * 100)}%
           </li>
         ))}
       </ul>
@@ -144,12 +148,53 @@ function Games({ games }: { games: LiveValues["games"] }) {
         <li key={g.id} className="flex items-center gap-3 py-1.5 text-[13px]">
           <span className="font-mono font-semibold tracking-wide text-sd-fg">{g.inviteCode}</span>
           <span className={`rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold ${g.status === "IN_PROGRESS" ? "bg-accent-weak text-accent" : "bg-sd-fill text-sd-fg-subtle"}`}>{STATUS_LABEL[g.status] ?? g.status}</span>
+          <ModeTag mode={g.gameMode} />
           <span className="ml-auto tabular-nums text-sd-fg-subtle">
             {g.participantCount}/{g.maxParticipants}명
           </span>
         </li>
       ))}
     </ul>
+  );
+}
+
+// 모드마다 색을 하나씩 고정한다. 판 수가 바뀌어도 자리와 색이 그대로다
+const MODE_COLOR: Record<string, string> = { COPS_AND_ROBBERS: "var(--sd-info)", TAG: "var(--sd-warning)", ZOMBIE: "var(--sd-critical)" };
+
+/**
+ * 모드별 판 수 비율 막대와 모드마다 쫓는 팀이 이긴 비율. 이벤트 게임은 승률에서 뺀다.
+ * 판이 적은 모드의 승률은 흔들려서 10판이 안 되면 승률 대신 판 수만 쓴다
+ */
+function Modes({ modes }: { modes: LiveValues["modes"] }) {
+  if (!modes) return <div aria-busy className="h-full animate-pulse rounded-xl bg-sd-fill" />;
+  if (modes === "error") return <Note>끝난 게임을 불러오지 못했어요.</Note>;
+  const total = modes.reduce((n, m) => n + m.count, 0);
+  if (!total) return <Note>끝난 게임이 없어요.</Note>;
+  return (
+    <>
+      <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={modes.map((m) => `${modeLabel(m.mode)} ${m.count}판`).join(", ")}>
+        {modes.filter((m) => m.count > 0).map((m) => (
+          <div key={m.mode} style={{ width: `${(m.count / total) * 100}%`, background: MODE_COLOR[m.mode] ?? "var(--sd-fg-subtle)" }} />
+        ))}
+      </div>
+      <ul className="mt-3 grid grid-cols-3 gap-2">
+        {modes.map((m) => (
+          <li key={m.mode} className="min-w-0">
+            <p className="flex items-center gap-1 truncate text-[12px] font-semibold text-sd-fg-muted">
+              <span className="size-2 shrink-0 rounded-full" style={{ background: MODE_COLOR[m.mode] ?? "var(--sd-fg-subtle)" }} />
+              {modeLabel(m.mode)}
+            </p>
+            <p className="mt-0.5 text-[20px] font-bold tabular-nums text-sd-fg">
+              {Math.round((m.count / total) * 100)}
+              <span className="ml-0.5 text-[13px]">%</span>
+            </p>
+            <p className="truncate text-[11.5px] tabular-nums text-sd-fg-subtle">
+              {m.count}판{m.rated >= 10 ? ` · 쫓는 팀 승 ${Math.round((m.chaserWins / m.rated) * 100)}%` : ""}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -179,6 +224,8 @@ function LiveViz({ k, live }: { k: CardKey; live: LiveValues }) {
       return <Ends ends={live.ends} />;
     case "games":
       return <Games games={live.games} />;
+    case "mode":
+      return <Modes modes={live.modes} />;
     case "bug":
       return p ? <Queue count={p.bugs} unit="건" /> : <div aria-busy className="h-full animate-pulse rounded-xl bg-sd-fill" />;
     case "rep":

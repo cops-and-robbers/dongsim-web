@@ -29,6 +29,11 @@ import { saveLayout } from "@/lib/admin/teamClient";
 import { splitTasks, TASK_SOURCES, tasksOf } from "@/lib/admin/overview/tasks";
 import { todayIn } from "@/lib/metrics/dates";
 import { formatDate } from "@/lib/admin/format";
+import { modeShare } from "@/lib/admin/gameMode";
+import { ModeTag } from "@/components/admin/games/ModeTag";
+import type { AdminModeShare } from "@/__generated__/AdminModeShare.graphql";
+import { AdminModeShareQuery } from "@/lib/admin/gql/AdminModeShare";
+import { fetchQuery, useRelayEnvironment } from "react-relay";
 
 // 개요 (docs/admin-ui.md "개요 카드"). 모두에게 같은 공통 띠, 맡은 역할의 카드, 최근 게임과 가입 순서다.
 
@@ -72,6 +77,8 @@ function Overview() {
   const mine = team ? team.roles.filter((r) => team.me.roleKeys.includes(r.key)) : [];
   const layout = team ? myCards(team.me, team.roles) : { keys: [] as CardKey[], custom: false };
   const keys = layout.keys.length ? layout.keys : TEAM_CARDS;
+  // "게임 모드" 카드가 있을 때만 끝난 판 100판을 더 읽는다
+  const modes = useModeShare(keys.includes("mode"), live);
   const offer = team ? newRoleOffer(team.me, team.roles) : null;
   // 물어볼 때부터 몇 장이 들어가는지 알려 준다
   const offerFit = offer ? addCards(layout.keys, offer.cards) : null;
@@ -93,7 +100,8 @@ function Overview() {
     win: { police: d.winRateByTeam.policeWinRate, robber: d.winRateByTeam.robberWinRate },
     avgGameSeconds: d.averageGameDurationSeconds,
     ends: [...d.endReasonDistribution],
-    games: games.adminGames.content.map((g) => ({ id: g.id, inviteCode: g.inviteCode, status: g.status, participantCount: g.participantCount, maxParticipants: g.maxParticipants })),
+    games: games.adminGames.content.map((g) => ({ id: g.id, inviteCode: g.inviteCode, status: g.status, participantCount: g.participantCount, maxParticipants: g.maxParticipants, gameMode: g.gameMode })),
+    modes,
     pending: counts,
   };
   // 카드와 지금 할 일이 같은 값을 쓴다. 할 일에 필요한 값은 화면에 카드가 없어도 읽는다
@@ -237,7 +245,12 @@ function Overview() {
                   {games.adminGames.content.map((g, i) => (
                     <Tr key={g.id} index={i} href={`/admin/games/${g.id}`}>
                       <Td><InviteCode code={g.inviteCode} gameId={g.id} /></Td>
-                      <Td><GameStatusBadge status={g.status} /></Td>
+                      <Td>
+                        <span className="inline-flex items-center gap-1.5">
+                          <GameStatusBadge status={g.status} />
+                          <ModeTag mode={g.gameMode} />
+                        </span>
+                      </Td>
                       <Td className="tabular-nums text-sd-fg-subtle">
                         {g.participantCount}
                         <span className="text-sd-disabled">/{g.maxParticipants}</span>
@@ -278,6 +291,24 @@ function Overview() {
   );
 }
 
+
+/** 개요 "게임 모드" 카드 값. want 가 거짓이면 읽지 않는다 */
+function useModeShare(want: boolean, live: number) {
+  const environment = useRelayEnvironment();
+  const [modes, setModes] = useState<LiveValues["modes"]>(null);
+  useEffect(() => {
+    if (!want) return;
+    let active = true;
+    fetchQuery<AdminModeShare>(environment, AdminModeShareQuery, { size: 100 }, { fetchPolicy: "network-only" })
+      .toPromise()
+      .then((d) => active && d && setModes(modeShare(d.adminGameHistories.content)))
+      .catch(() => active && setModes("error"));
+    return () => {
+      active = false;
+    };
+  }, [environment, want, live]);
+  return want ? modes : null;
+}
 
 function BandStat({ label, value, href, live = false }: { label: string; value: ReactNode; href: string; live?: boolean }) {
   return (
