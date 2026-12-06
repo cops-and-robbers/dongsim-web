@@ -11,6 +11,8 @@ module.exports = {
     "**/__generated__/**",
     "**/.next/**",
     "**/public/**",
+    // 저장소 안에 만든 작업 폴더(git worktree). 같은 쿼리 이름이 겹쳐 컴파일이 깨진다
+    "**/.claude/**",
   ],
   eagerEsModules: false,
 };
