@@ -11,7 +11,6 @@ import { useListView } from "@/components/admin/ListViewProvider";
 import { RoomPanel } from "@/components/admin/games/RoomPanel";
 import { DetailState, PanelSkeleton, setSameScreenUrl } from "@/components/admin/split/SplitParts";
 import { SplitView } from "@/components/admin/split/SplitView";
-import { useLiveRefresh } from "@/lib/admin/useLiveRefresh";
 import { useLiveRooms } from "@/lib/admin/useLiveRooms";
 
 // 게임 (#315, docs/admin-ui.md "유저와 게임 두 칸 화면"). 끝난 판과 지금 방을 두 탭으로 보고 오른쪽에서 연다(#323).
@@ -42,9 +41,9 @@ export default function GamesPage() {
     [params, pathname],
   );
 
-  // 방 상태는 앱에서 바뀌어 화면을 보는 동안 30초마다 새로 받는다(lib/admin/useLiveRefresh.ts). 끝난 판 첫 쪽도 같은 차례에 다시 읽어 새 판을 붙인다
-  const live = useLiveRefresh();
-  const rooms = useLiveRooms(live);
+  // 방 상태는 앱에서 바뀌어 화면을 보는 동안 새로 받는다(주기는 lib/admin/useLiveRooms.ts). 끝난 판 첫 쪽은 판이 끝난 것을 알았을 때만 다시 읽어 새 판을 붙인다(#381)
+  const rooms = useLiveRooms();
+  const live = rooms.doneKey;
   const userHref = (userId: string) => `/admin/users?u=${userId}`;
 
   // 표로 보기를 고른 사람은 표로 본다(docs/admin-ui.md "목록 보기 고르기"). 다른 화면의 "이 방 보기"(?room=, ?h=)로

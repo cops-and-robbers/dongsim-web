@@ -10,7 +10,6 @@ import { UserPanel } from "@/components/admin/users/UserPanel";
 import { UsersTable } from "@/components/admin/users/UsersTable";
 import { useListView } from "@/components/admin/ListViewProvider";
 import { fetchStaffIds } from "@/lib/admin/staffClient";
-import { useLiveRefresh } from "@/lib/admin/useLiveRefresh";
 import { roomsByUser, useLiveRooms } from "@/lib/admin/useLiveRooms";
 
 // 유저 (#315, docs/admin-ui.md "유저와 게임 두 칸 화면"). 왼쪽에서 찾고 오른쪽에서 본다.
@@ -38,9 +37,8 @@ export default function UsersPage() {
   // 검색어와 정렬은 서버를 다녀오지 않고 주소만 바꾼다. 글자를 칠 때마다 서버를 다녀오면 늦게 따라왔다(#325)
   const replace = useCallback((patch: Record<string, string | null>) => setSameScreenUrl(hrefWith(patch)), [hrefWith]);
 
-  // 지금 방에 있는 사람은 게임 데이터와 맞춰 보면 서버 추가 없이 알 수 있다. 방 상태는 앱에서 바뀌어 30초마다 다시 읽는다
-  const live = useLiveRefresh();
-  const rooms = useLiveRooms(live);
+  // 지금 방에 있는 사람은 게임 데이터와 맞춰 보면 서버 추가 없이 알 수 있다. 방 상태는 앱에서 바뀌어 보는 동안 다시 읽는다(주기는 lib/admin/useLiveRooms.ts)
+  const rooms = useLiveRooms();
   const inRoom = useMemo(() => roomsByUser(rooms.rooms), [rooms.rooms]);
 
   // 운영진 표시는 한 번만 읽는다. 못 읽으면 표시만 빠진다

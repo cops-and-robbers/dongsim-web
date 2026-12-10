@@ -25,7 +25,7 @@ export function useOptionalQuery<Q extends OperationType>(
   query: GraphQLTaggedNode,
   variables: Q["variables"],
   field: string,
-  refreshKey = 0,
+  refreshKey: number | string = 0,
   options: { retryWhile?: (data: Q["response"]) => boolean } = {},
 ): { data: Q["response"] | null; status: OptionalStatus } {
   const environment = useRelayEnvironment();

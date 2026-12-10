@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useLazyLoadQuery } from "react-relay";
+import { useEffect } from "react";
+import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from "react-relay";
 import type { AdminGame } from "@/__generated__/AdminGame.graphql";
 import type { AdminGamePlaceName } from "@/__generated__/AdminGamePlaceName.graphql";
 import { AdminGameQuery } from "@/lib/admin/gql/AdminGame";
@@ -14,6 +15,7 @@ import { isActive } from "@/lib/admin/eventGame";
 import { assignsTeamsAtStart, caughtLabel, modeLabel, teamName } from "@/lib/admin/gameMode";
 import { ModeTag } from "@/components/admin/games/ModeTag";
 import { kstTimeOfDay } from "@/lib/admin/people";
+import { areaKey, roomInterval } from "@/lib/admin/refreshPlan";
 import { useLiveRefresh } from "@/lib/admin/useLiveRefresh";
 import { useOptionalQuery } from "@/lib/admin/useOptionalQuery";
 
@@ -27,13 +29,21 @@ type Person = Game["participants"][number];
  * 팀 이름과 숫자는 모드를 따른다(#379). 좀비는 시작할 때 서버가 좀비를 뽑아 대기 중에는 팀을 나누지 않는다
  */
 export function RoomPanel({ id, page = false, userHref }: { id: string; page?: boolean; userHref: (userId: string) => string }) {
-  // 방 상태는 앱에서 바뀐다. 보여 주면서 뒤에서 새로 받는다(lib/admin/useLiveRefresh.ts)
-  const live = useLiveRefresh();
-  const data = useLazyLoadQuery<AdminGame>(AdminGameQuery, { id }, { fetchKey: live, fetchPolicy: "store-and-network" });
+  const environment = useRelayEnvironment();
+  const data = useLazyLoadQuery<AdminGame>(AdminGameQuery, { id }, { fetchPolicy: "store-and-network" });
   const game = data.adminGame;
+  // 방 상태는 앱에서 바뀐다. 이 방을 다시 읽는 곳은 여기 하나다(#381). 예전에는 현장 운영 카드가 같은 조회를 15초마다 따로 읽었다.
+  // 대기 중에는 곧 시작해서 15초, 게임 중에는 30초마다 읽고, 게임 중에는 입력이 없어도 멈추지 않는다(lib/admin/refreshPlan.ts).
+  // 받은 값이 스토어를 바꿔 명단, 상태 표시, 이벤트 스위치가 같이 바뀐다. 실패해도 보던 화면은 그대로 둔다
+  const live = useLiveRefresh(roomInterval(game?.status), { always: game?.status === "IN_PROGRESS" });
+  const gone = !game;
+  useEffect(() => {
+    if (live === 0 || gone) return;
+    fetchQuery<AdminGame>(environment, AdminGameQuery, { id }, { fetchPolicy: "network-only" }).toPromise().catch(() => {});
+  }, [environment, id, live, gone]);
   useRecordRecent("game", id, game ? { title: game.inviteCode, detail: `게임 ID ${game.id}` } : null);
-  // 동네 이름(BE #241)은 운영에 아직 없을 수 있어 따로 읽는다. 대기 중인 방은 구역이 바뀔 수 있어 같은 차례로 다시 읽는다
-  const place = useOptionalQuery<AdminGamePlaceName>(AdminGamePlaceNameQuery, { id }, "placeName", live, {
+  // 동네 이름(BE #241)은 운영에 아직 없을 수 있어 따로 읽는다. 대기 중인 방은 구역이 바뀔 수 있는데, 구역이 바뀌었을 때만 다시 묻는다
+  const place = useOptionalQuery<AdminGamePlaceName>(AdminGamePlaceNameQuery, { id }, "placeName", areaKey(game?.area), {
     retryWhile: (d) => d.adminGame?.area != null && d.adminGame.area.placeName == null,
   });
 

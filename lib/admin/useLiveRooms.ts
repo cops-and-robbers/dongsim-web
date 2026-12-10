@@ -7,6 +7,8 @@ import type { AdminLiveRooms } from "@/__generated__/AdminLiveRooms.graphql";
 import { AdminGamesPlaceNamesQuery } from "@/lib/admin/gql/AdminGamesPlaceNames";
 import { AdminLiveRoomsQuery } from "@/lib/admin/gql/AdminLiveRooms";
 import { needsPlace, type PlaceMemo } from "@/lib/admin/liveRoomsPlan";
+import { mayHaveMissed, roomsInterval, roundEnded } from "@/lib/admin/refreshPlan";
+import { useLiveRefresh } from "@/lib/admin/useLiveRefresh";
 
 export type LiveRoomPerson = { userId: string; nickname: string; team: string | null | undefined; status: string; isHost: boolean };
 
@@ -38,14 +40,20 @@ const places = new Map<string, PlaceMemo>();
  * 지금 열린 방 (#315). 게임 목록 맨 위와, 유저 목록의 "지금 게임 중" 표시에 같이 쓴다.
  * 목록 한 번에 명단과 시작 시각까지 온다(BE #262). 예전에는 방마다 상세(AdminGame)를 더 읽었다(#369).
  * 서버가 끝난 판을 다시 대기 중으로 돌리고 빈 방은 지우므로, 남는 상태는 대기 중과 진행 중뿐이다
+ *
+ * 언제 다시 읽을지도 여기서 정한다(#381, lib/admin/refreshPlan.ts). 열린 방이 있으면 30초, 없으면 5분마다 읽고,
+ * 게임 중인 방이 있으면 입력이 없어도 멈추지 않는다(행사에서는 손대지 않고 지켜본다).
+ * doneKey 는 판이 끝난 것을 알았을 때와 오래 쉬다 읽었을 때만 올라간다. 끝난 판 목록은 이 값이 바뀔 때만 다시 읽는다
  */
-export function useLiveRooms(refreshKey: number) {
+export function useLiveRooms() {
   const environment = useRelayEnvironment();
-  const [state, setState] = useState<{ rooms: LiveRoom[]; status: "loading" | "ready" | "error"; syncedAt: number | null }>({
+  const [state, setState] = useState<{ rooms: LiveRoom[]; status: "loading" | "ready" | "error"; syncedAt: number | null; doneKey: number }>({
     rooms: [],
     status: "loading",
     syncedAt: null,
+    doneKey: 0,
   });
+  const refreshKey = useLiveRefresh(roomsInterval(state.status === "ready" ? state.rooms.length : null), { always: state.rooms.some((r) => r.live) });
 
   useEffect(() => {
     let alive = true;
@@ -87,7 +95,16 @@ export function useLiveRooms(refreshKey: number) {
       rooms.sort((a, b) => Number(b.live) - Number(a.live) || b.createdAt.localeCompare(a.createdAt));
       return rooms;
     })().then(
-      (rooms) => alive && setState({ rooms, status: "ready", syncedAt: Date.now() }),
+      (rooms) => {
+        if (!alive) return;
+        const now = Date.now();
+        setState((s) => ({
+          rooms,
+          status: "ready",
+          syncedAt: now,
+          doneKey: s.syncedAt !== null && (roundEnded(s.rooms, rooms) || mayHaveMissed(s.syncedAt, now)) ? s.doneKey + 1 : s.doneKey,
+        }));
+      },
       () => alive && setState((s) => ({ ...s, status: s.syncedAt ? s.status : "error" })),
     );
     return () => {
