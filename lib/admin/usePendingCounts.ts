@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { fetchQuery, useRelayEnvironment } from "react-relay";
 import type { AdminPendingCounts } from "@/__generated__/AdminPendingCounts.graphql";
 import { AdminPendingCountsQuery } from "@/lib/admin/gql/AdminPendingCounts";
+import { userIdle } from "@/lib/admin/activity";
 import { fetchWaitingCount } from "@/lib/admin/reviewsClient";
 
 const CHANGED_EVENT = "admin-pending-changed";
@@ -11,6 +12,7 @@ const CHANGED_EVENT = "admin-pending-changed";
   신고, 버그는 백엔드가 세서 Vercel 비용은 없지만, 어드민 화면마다 메뉴가 떠 있어 운영 백엔드 요청이 쌓인다(#363).
   메뉴 숫자는 1분 늦어도 할 일이 달라지지 않아 보이는 동안 1분, 숨긴 탭은 10분마다 읽는다. 리뷰는 우리 함수가 세고,
   수집이나 처리 때만 바뀌어 드물게 읽는다(#357). 처리한 뒤와 탭으로 돌아올 때는 둘 다 바로 읽는다.
+  탭을 띄워 둔 채 자리를 비우면(5분 동안 입력 없음) 숨긴 탭과 같은 주기로 읽는다(#381). 돌아와 움직이면 다음 차례(30초 안)에 읽는다.
 */
 const TICK_MS = 30_000;
 const EVERY = { backend: { visible: 60_000, hidden: 10 * 60_000 }, reviews: { visible: 2 * 60_000, hidden: 30 * 60_000 } };
@@ -70,7 +72,7 @@ function start(environment: Environment): () => void {
     readReviews();
   };
   // 타이머가 조금 일찍 울려도 한 바퀴를 건너뛰지 않게 1초 여유를 둔다
-  const due = (kind: keyof typeof EVERY) => Date.now() - readAt[kind] >= EVERY[kind][document.visibilityState === "visible" ? "visible" : "hidden"] - 1_000;
+  const due = (kind: keyof typeof EVERY) => Date.now() - readAt[kind] >= EVERY[kind][document.visibilityState === "visible" && !userIdle() ? "visible" : "hidden"] - 1_000;
   const tick = () => {
     if (due("backend")) readBackend();
     if (due("reviews")) readReviews();
