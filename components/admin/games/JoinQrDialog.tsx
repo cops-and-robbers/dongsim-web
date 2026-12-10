@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
+import { holdAwake } from "@/lib/admin/activity";
 import { Button } from "@/components/admin/Button";
 import { Dropdown } from "@/components/admin/Dropdown";
 import { CopyIcon, DownloadIcon, MaximizeIcon, XIcon } from "@/components/admin/icons";
@@ -236,6 +237,8 @@ function QrPresenter({ image, inviteCode, onClose }: { image: string; inviteCode
   useEffect(() => {
     let lock: { release: () => Promise<void> } | null = null;
     let alive = true;
+    // 손대지 않고 띄워 두는 화면이라, 입력이 없어도 방 상태를 계속 읽게 한다(lib/admin/activity.ts)
+    const release = holdAwake();
     const acquire = () => void keepAwake().then((l) => (alive ? (lock = l) : void l?.release()));
     acquire();
     // 탭을 다녀오면 브라우저가 잠금을 풀어서 돌아올 때 다시 건다
@@ -246,6 +249,7 @@ function QrPresenter({ image, inviteCode, onClose }: { image: string; inviteCode
     window.addEventListener("keydown", onKey);
     return () => {
       alive = false;
+      release();
       void lock?.release();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("keydown", onKey);

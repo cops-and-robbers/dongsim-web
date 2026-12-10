@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { fetchQuery, useMutation, useRelayEnvironment } from "react-relay";
 import type { UpdateEventGame } from "@/__generated__/UpdateEventGame.graphql";
 import { UpdateEventGameMutation } from "@/lib/admin/gql/UpdateEventGame";
@@ -21,11 +21,9 @@ import { JoinQrDialog } from "./JoinQrDialog";
  * 2. 방 참가 QR 보기 (/join/<초대코드>, 행사 링크 꼬리표를 붙일 수 있다)
  *
  * 대기 중이거나 진행 중인 방에만 보인다(끝난 라운드의 방은 백엔드가 다시 대기 중으로 돌린다).
- * 앱에서 게임을 시작하면 상태가 바뀌는데 이 화면은 모르니, 열려 있는 동안 15초마다 상태를 다시 읽는다.
+ * 앱에서 게임을 시작하면 상태가 바뀌는데, 방 상세(RoomPanel)가 다시 읽은 값을 그대로 받는다(#381). 여기서 따로 읽지 않는다.
  * 설계와 근거는 docs/admin-ui.md "게임 상세 현장 운영"
  */
-
-const REFRESH_MS = 15_000;
 
 type Game = { id: string; inviteCode: string; status: string; gameMode: string; isEventGame: boolean };
 
@@ -36,20 +34,6 @@ export function FieldOpsCard({ game }: { game: Game }) {
   const [confirming, setConfirming] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // 화면을 보고 있을 때만 상태를 다시 읽는다. 받은 게임 노드가 스토어를 갱신해 상태 표시와 스위치가 같이 바뀐다
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState !== "visible") return;
-      fetchQuery(environment, AdminGameQuery, { id: game.id }, { fetchPolicy: "network-only" }).subscribe({});
-    };
-    const timer = window.setInterval(refresh, REFRESH_MS);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [environment, game.id]);
 
   const rule = eventGameSwitch(game.status, game.isEventGame, game.gameMode);
 

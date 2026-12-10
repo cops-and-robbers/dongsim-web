@@ -11,6 +11,7 @@ import { ActionDialog } from "@/components/admin/release/ActionDialog";
 import { NotesDialog } from "@/components/admin/release/NotesDialog";
 import { ActionLogList, HistoryList, Notes, StoreCard, type ActControl } from "@/components/admin/release/Board";
 import { useToast } from "@/components/admin/Toast";
+import { userIdle } from "@/lib/admin/activity";
 import type { Option } from "@/lib/release/options";
 import { fetchReleaseBoard } from "@/lib/admin/releaseClient";
 import { copula, type ReleaseBoard, type Track } from "@/lib/release/board";
@@ -60,7 +61,8 @@ export default function ReleasePage() {
   useEffect(() => {
     const tick = () => {
       setNow(Date.now());
-      if (document.visibilityState === "visible") load();
+      // 자리를 비운 동안에는 읽지 않는다(#381). 돌아와 움직이면 다음 차례에 읽는다
+      if (document.visibilityState === "visible" && !userIdle()) load();
     };
     const id = window.setInterval(tick, REFRESH_MS);
     const onVisible = () => document.visibilityState === "visible" && load();

@@ -313,6 +313,12 @@ export const handlers = [
     return HttpResponse.json({ data: { adminUser: user && { id: user.id, radioSeconds: user.radioSeconds } } });
   }),
 
+  // 개요가 1분마다 읽는 지금 상태 (#381)
+  api.query("AdminDashboardLive", async () => {
+    await delay(200);
+    return HttpResponse.json({ data: { adminDashboard: { inProgressGameCount: getDashboard().inProgressGameCount } } });
+  }),
+
   api.query("AdminDashboard", async () => {
     await delay(450);
     return HttpResponse.json({

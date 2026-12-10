@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLazyLoadQuery } from "react-relay";
+import { SLOW_MS } from "@/lib/admin/refreshPlan";
 import { useLiveRefresh } from "@/lib/admin/useLiveRefresh";
 import { usePendingCounts } from "@/lib/admin/usePendingCounts";
 import type { AdminDashboard } from "@/__generated__/AdminDashboard.graphql";
 import type { AdminUsers } from "@/__generated__/AdminUsers.graphql";
 import type { AdminGames } from "@/__generated__/AdminGames.graphql";
+import type { AdminDashboardLive } from "@/__generated__/AdminDashboardLive.graphql";
 import { AdminDashboardQuery } from "@/lib/admin/gql/AdminDashboard";
+import { AdminDashboardLiveQuery } from "@/lib/admin/gql/AdminDashboardLive";
 import { AdminUsersQuery } from "@/lib/admin/gql/AdminUsers";
 import { AdminGamesQuery } from "@/lib/admin/gql/AdminGames";
 import { PageHeader, SectionCard, ScrollPage } from "@/components/admin/Parts";
@@ -49,18 +52,40 @@ export default function AdminOverviewPage() {
 }
 
 function Overview() {
-  // 진행중 게임, 처리 대기 수는 지금 상태라 열어 둔 동안 뒤에서 새로 받는다(lib/admin/useLiveRefresh.ts).
-  // 개요가 읽는 adminDashboard 는 칸마다 DB 조회가 하나씩 돌아서(지금 묻는 칸으로 9개, BE #263) 1분마다 읽는다(#363). 진행 중 게임 수가 1분 늦어도 할 일은 같다
+  // 값마다 바뀌는 때가 달라 둘로 나눠 읽는다(#381, docs/admin-ui.md "다시 읽는 때").
+  // 지금 상태(진행 중 게임 수, 최근 방)는 1분마다. 진행 중 게임 수가 1분 늦어도 할 일은 같다(#363)
+  // 판이 끝나거나 가입해야 바뀌는 값(오늘 판 수, 승률, 종료 사유, 사용자 수, 최근 가입, 모드별 판 수)은 5분마다, 그리고 진행 중 게임 수가 줄었을 때(판이 끝남).
+  // adminDashboard 는 칸마다 DB 조회가 하나씩 돌아서(BE #263) 1분마다는 한 칸만 묻는다. 같은 레코드라 받은 값이 화면에 바로 반영된다
+  const environment = useRelayEnvironment();
   const live = useLiveRefresh(60_000);
-  const fresh = { fetchKey: live, fetchPolicy: "store-and-network" } as const;
-  const dashboard = useLazyLoadQuery<AdminDashboard>(AdminDashboardQuery, {}, fresh);
+  const slowTick = useLiveRefresh(SLOW_MS);
+  const [ended, setEnded] = useState(0);
+  const slow = { fetchKey: `${slowTick}-${ended}`, fetchPolicy: "store-and-network" } as const;
+  const dashboard = useLazyLoadQuery<AdminDashboard>(AdminDashboardQuery, {}, slow);
   const d = dashboard.adminDashboard;
+  const playingBefore = useRef<number | null>(null);
+  useEffect(() => {
+    if (live === 0) return;
+    let active = true;
+    fetchQuery<AdminDashboardLive>(environment, AdminDashboardLiveQuery, {}, { fetchPolicy: "network-only" })
+      .toPromise()
+      .then((data) => {
+        if (!active || !data) return;
+        const now = data.adminDashboard.inProgressGameCount;
+        if (playingBefore.current !== null && now < playingBefore.current) setEnded((n) => n + 1);
+        playingBefore.current = now;
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [environment, live]);
   const games = useLazyLoadQuery<AdminGames>(AdminGamesQuery, {
     page: 0, size: 6, sortDirection: "DESC",
-  }, fresh);
+  }, { fetchKey: live, fetchPolicy: "store-and-network" });
   const users = useLazyLoadQuery<AdminUsers>(AdminUsersQuery, {
     page: 0, size: 6, sortDirection: "DESC",
-  }, fresh);
+  }, slow);
   const counts = usePendingCounts();
   const { team, error: teamError, changeMember } = useTeam();
   const toast = useToast();
@@ -78,7 +103,7 @@ function Overview() {
   const layout = team ? myCards(team.me, team.roles) : { keys: [] as CardKey[], custom: false };
   const keys = layout.keys.length ? layout.keys : TEAM_CARDS;
   // "게임 모드" 카드가 있을 때만 끝난 판 100판을 더 읽는다
-  const modes = useModeShare(keys.includes("mode"), live);
+  const modes = useModeShare(keys.includes("mode"), slow.fetchKey);
   const offer = team ? newRoleOffer(team.me, team.roles) : null;
   // 물어볼 때부터 몇 장이 들어가는지 알려 준다
   const offerFit = offer ? addCards(layout.keys, offer.cards) : null;
@@ -293,7 +318,7 @@ function Overview() {
 
 
 /** 개요 "게임 모드" 카드 값. want 가 거짓이면 읽지 않는다 */
-function useModeShare(want: boolean, live: number) {
+function useModeShare(want: boolean, refreshKey: string) {
   const environment = useRelayEnvironment();
   const [modes, setModes] = useState<LiveValues["modes"]>(null);
   useEffect(() => {
@@ -306,7 +331,7 @@ function useModeShare(want: boolean, live: number) {
     return () => {
       active = false;
     };
-  }, [environment, want, live]);
+  }, [environment, want, refreshKey]);
   return want ? modes : null;
 }
 

@@ -23,6 +23,7 @@ import { formatRadio } from "@/lib/admin/gameExtras";
 import { isFieldNotDeployed } from "@/lib/admin/notDeployed";
 import { ago, dayName, durationText, groupInOrder, kstClock, kstDay, kstTimeOfDay, sinceDay } from "@/lib/admin/people";
 import { fetchStaffIds, setStaff } from "@/lib/admin/staffClient";
+import { participationKey, userInterval } from "@/lib/admin/refreshPlan";
 import { useLiveRefresh } from "@/lib/admin/useLiveRefresh";
 import { useOptionalQuery } from "@/lib/admin/useOptionalQuery";
 import { finishedGamesReducer, gameOutcome, initialFinishedGames, limitFor, recordCounted, shownGames } from "@/lib/admin/userGames";
@@ -38,16 +39,19 @@ type Game = NonNullable<AdminUserGameHistories$data["adminUser"]>["gameHistories
 export function UserPanel({ id, page = false, gamesHref }: { id: string; page?: boolean; gamesHref: (gameResultId: string) => string }) {
   const environment = useRelayEnvironment();
   const data = useLazyLoadQuery<AdminUser>(AdminUserQuery, { id }, { fetchPolicy: "store-and-network" });
-  // 지금 들어가 있는 방은 앱에서 바뀌어 30초마다 뒤에서 다시 읽는다. 실패해도 보던 화면은 그대로 둔다
-  const live = useLiveRefresh();
+  // 지금 들어가 있는 방은 앱에서 바뀌어 뒤에서 다시 읽는다. 방에 있으면 30초, 없으면 5분마다(lib/admin/refreshPlan.ts). 실패해도 보던 화면은 그대로 둔다
+  const live = useLiveRefresh(userInterval(!!data.adminUser?.participations[0]));
   useEffect(() => {
     if (live === 0) return;
     fetchQuery<AdminUser>(environment, AdminUserQuery, { id }, { fetchPolicy: "network-only" }).toPromise().catch(() => {});
   }, [environment, id, live]);
   const user = data.adminUser;
   useRecordRecent("user", id, user ? { title: user.nickname, detail: `유저 ID ${user.id}` } : null);
-  const games = useUserGames(id);
-  const roomMode = useRoomMode(data.adminUser?.participations[0]?.gameId ?? null, live);
+  // 게임 기록, 플레이 국가, 무전 시간은 판이 끝날 때만 바뀐다. 열 때 한 번 읽고, 이 사람의 방이나 방 상태가 바뀌었을 때만 다시 읽는다(#381)
+  const roomKey = participationKey(data.adminUser?.participations[0]);
+  const games = useUserGames(id, roomKey);
+  // 모드는 대기 중에만 방장이 바꿀 수 있어, 대기 중일 때만 방 정보와 같은 차례로 다시 읽는다
+  const roomMode = useRoomMode(data.adminUser?.participations[0]?.gameId ?? null, data.adminUser?.participations[0]?.status === "WAITING" ? live : roomKey);
 
   if (!user) return <DetailState title="유저를 찾을 수 없어요" body="탈퇴했거나 잘못된 주소일 수 있어요." art="robber" />;
 
@@ -98,12 +102,12 @@ export function UserPanel({ id, page = false, gamesHref }: { id: string; page?: 
             { label: "마지막 게임", value: last?.endedAt ? ago(last.endedAt) : view ? "아직 안 함" : "…" },
           ]}
         />
-        <PlayCountryRow userId={user.id} />
+        <PlayCountryRow userId={user.id} roomKey={roomKey} />
       </Panel>
 
       <GamesCard games={games} gamesHref={gamesHref} />
 
-      <AccountCard user={user} />
+      <AccountCard user={user} roomKey={roomKey} />
     </>
   );
 }
@@ -111,10 +115,9 @@ export function UserPanel({ id, page = false, gamesHref }: { id: string; page?: 
 /* ─── 주로 플레이하는 국가 ─── */
 
 // 해외 유저 문의가 오면 어느 나라에서 플레이하는 사람인지가 먼저 필요하다(#319). 국가는 플레이 구역에서 나온 값이라 국적이 아니다.
-// 운영에 아직 없으면(BE #241) 이 줄만 빠지고, 판이 끝날 때만 바뀌어 1분마다 다시 읽는다
-function PlayCountryRow({ userId }: { userId: string }) {
-  const live = useLiveRefresh(60_000);
-  const { data, status } = useOptionalQuery<AdminUserPlayCountries>(AdminUserPlayCountriesQuery, { id: userId }, "playCountries", live);
+// 운영에 아직 없으면(BE #241) 이 줄만 빠지고, 판이 끝날 때만 바뀌어 방 상태가 바뀔 때만 다시 읽는다
+function PlayCountryRow({ userId, roomKey }: { userId: string; roomKey: string }) {
+  const { data, status } = useOptionalQuery<AdminUserPlayCountries>(AdminUserPlayCountriesQuery, { id: userId }, "playCountries", roomKey);
   if (status === "not-deployed" || (status === "error" && !data)) return null;
   const list = data?.adminUser?.playCountries;
   const s = list ? summarizeCountries(list) : null;
@@ -156,8 +159,8 @@ function PlayCountryRow({ userId }: { userId: string }) {
 
 /* ─── 게임 기록 ─── */
 
-/** 지금 방의 모드. 대기 중에 방장이 바꿀 수 있어 방 정보와 같은 차례로 다시 읽는다. 못 읽으면 null */
-function useRoomMode(gameId: string | null, live: number): string | null {
+/** 지금 방의 모드. refreshKey 가 바뀌면 다시 읽는다. 못 읽으면 null */
+function useRoomMode(gameId: string | null, refreshKey: number | string): string | null {
   const environment = useRelayEnvironment();
   const [mode, setMode] = useState<{ gameId: string; mode: string } | null>(null);
   useEffect(() => {
@@ -170,16 +173,15 @@ function useRoomMode(gameId: string | null, live: number): string | null {
     return () => {
       active = false;
     };
-  }, [environment, gameId, live]);
+  }, [environment, gameId, refreshKey]);
   return gameId && mode?.gameId === gameId ? mode.mode : null;
 }
 
-function useUserGames(userId: string) {
+function useUserGames(userId: string, roomKey: string) {
   const environment = useRelayEnvironment();
   const [state, dispatch] = useReducer(finishedGamesReducer<Game>, initialFinishedGames);
   const { expanded, attempt, loaded, failure } = state;
-  // 판이 끝날 때만 늘어나서 1분이면 충분하다. 배포 전에도 이 간격으로 물어 릴리즈되면 새로고침 없이 나온다
-  const live = useLiveRefresh(60_000);
+  // 판이 끝날 때만 늘어나서, 이 사람의 방 상태가 바뀌었을 때(roomKey)만 다시 읽는다
   useEffect(() => {
     let active = true;
     fetchQuery<AdminUserGameHistories>(environment, AdminUserGameHistoriesQuery, { id: userId, limit: limitFor(expanded) }, { fetchPolicy: "network-only" })
@@ -189,7 +191,7 @@ function useUserGames(userId: string) {
     return () => {
       active = false;
     };
-  }, [environment, userId, expanded, attempt, live]);
+  }, [environment, userId, expanded, attempt, roomKey]);
   const view = loaded ? shownGames(loaded.games, loaded.expanded) : null;
   return { view, failure, expanded, expand: () => dispatch({ type: "expand" }), retry: () => dispatch({ type: "retry" }) };
 }
@@ -304,9 +306,8 @@ function GameLine({ game, href }: { game: Game; href: string }) {
 type UserData = NonNullable<AdminUser["response"]["adminUser"]>;
 
 // 자주 보지 않는 정보라 아래에 모았다. 약관은 위치 서비스에 동의하지 않으면 게임을 못 해서 그때만 빨갛다
-function AccountCard({ user }: { user: UserData }) {
-  const radioLive = useLiveRefresh(60_000);
-  const radio = useOptionalQuery<AdminUserRadio>(AdminUserRadioQuery, { id: user.id }, "radioSeconds", radioLive);
+function AccountCard({ user, roomKey }: { user: UserData; roomKey: string }) {
+  const radio = useOptionalQuery<AdminUserRadio>(AdminUserRadioQuery, { id: user.id }, "radioSeconds", roomKey);
   const radioSeconds = radio.data?.adminUser?.radioSeconds;
   const year = new Date(Date.parse(user.createdAt) + 9 * 3600_000).getUTCFullYear();
   const [, m, d] = kstDay(user.createdAt).split("-").map(Number);
