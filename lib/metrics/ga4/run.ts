@@ -14,6 +14,7 @@ import { BACKFILL_FROM, GA4_PROPERTIES, REFETCH_DAYS } from "../config.ts";
 import { addDays, compactToYmd, todayIn } from "../dates.ts";
 import { db, replaceRange } from "../db.ts";
 import { fetchFunnel, fetchRetention } from "./cohorts.ts";
+import { dimValue } from "./notSet.ts";
 import { NOT_TEST_DEVICE, TEST_DEVICE } from "../testDevices.ts";
 
 type Property = keyof typeof GA4_PROPERTIES;
@@ -103,7 +104,8 @@ export function toRows(property: Property, q: Ga4Query, res: ReportResponse): Ga
   const out: Ga4Row[] = [];
   for (const r of res.rows ?? []) {
     const [date, ...rest] = r.dimensionValues.map((d) => d.value);
-    const key = rest.join(KEY_SEP);
+    // 값을 모르는 축은 지난 줄과 같은 "(not set)" 으로 맞춘다(notSet.ts)
+    const key = rest.map(dimValue).join(KEY_SEP);
     q.metrics.forEach((metric, i) => {
       const value = Number(r.metricValues[i]?.value ?? 0);
       if (value !== 0) out.push({ property, day: compactToYmd(date), breakdown: q.breakdown, key, metric, value });
