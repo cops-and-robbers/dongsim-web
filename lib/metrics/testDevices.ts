@@ -11,18 +11,24 @@
  * 6/12~10/5 에 두 기준에 걸린 첫 실행 199명 중 방에 들어간 사람은 0명이었다(진짜 사용자를 잃지 않는다).
  * "기기 모델 미상"만으로 빼면 한국의 진짜 사용자 9명이 같이 빠져서 Android 11 을 같이 건다.
  *
+ * "미상"은 빈 값 필터(emptyFilter)로 고른다(#383). GA4 는 모르는 값을 "(not set)" 글자로 주다가 2027년 초부터 빈 문자열로 준다.
+ * 글자와 같은지로 거르면 바뀐 날부터 아무것도 못 잡아 테스트 기기가 오류 없이 다시 섞인다. emptyFilter 는 둘 다 잡는다.
+ *
  * 남은 의심: 미국의 기기 모델 미상(Android 16), Pixel 6 Pro(Android 12) 첫 실행은 로그인이 0명이라 테스트 기기일 수 있지만
  * 위만큼 확실하지 않아 아직 빼지 않는다(9/8~9/21 에 19명). 계속 쌓이면 기준을 더한다.
  */
 
 const eq = (fieldName: string, value: string) => ({ filter: { fieldName, stringFilter: { matchType: "EXACT", value } } });
 
+/** 값을 모르는 축. "(not set)" 과 빈 문자열을 둘 다 잡는다 */
+const unknown = (fieldName: string) => ({ filter: { fieldName, emptyFilter: {} } });
+
 /** GA4 Data API FilterExpression: 테스트 기기로 보이는 기록 */
 export const TEST_DEVICE = {
   andGroup: {
     expressions: [
       eq("platform", "Android"),
-      { orGroup: { expressions: [eq("countryId", "(not set)"), { andGroup: { expressions: [eq("mobileDeviceModel", "(not set)"), eq("operatingSystemVersion", "11")] } }] } },
+      { orGroup: { expressions: [unknown("countryId"), { andGroup: { expressions: [unknown("mobileDeviceModel"), eq("operatingSystemVersion", "11")] } }] } },
     ],
   },
 };
