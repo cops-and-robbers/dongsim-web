@@ -14,7 +14,7 @@ import { BACKFILL_FROM, GA4_PROPERTIES, REFETCH_DAYS } from "../config.ts";
 import { addDays, compactToYmd, todayIn } from "../dates.ts";
 import { db, replaceRange } from "../db.ts";
 import { fetchFunnel, fetchRetention } from "./cohorts.ts";
-import { dimValue } from "./notSet.ts";
+import { dimValue, mergeSame } from "./notSet.ts";
 import { NOT_TEST_DEVICE, TEST_DEVICE } from "../testDevices.ts";
 
 type Property = keyof typeof GA4_PROPERTIES;
@@ -111,7 +111,8 @@ export function toRows(property: Property, q: Ga4Query, res: ReportResponse): Ga
       if (value !== 0) out.push({ property, day: compactToYmd(date), breakdown: q.breakdown, key, metric, value });
     });
   }
-  return out;
+  // 맞춘 뒤 키가 같아진 줄은 더한다. 안 그러면 기본 키가 겹쳐 저장이 실패한다
+  return mergeSame(out);
 }
 
 const LIMIT = 100_000;
