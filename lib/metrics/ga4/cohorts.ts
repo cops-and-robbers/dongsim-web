@@ -14,6 +14,7 @@
  * 대신 익은 칸은 0 이어도 넣는다(GA4 는 0 인 줄을 빼고 준다). 화면은 줄이 있는 코호트만 분모로 쓴다.
  */
 
+import { dimValue } from "./notSet.ts";
 import { addDays, ymdRange } from "../dates.ts";
 import { NOT_TEST_DEVICE } from "../testDevices.ts";
 import { FUNNEL_FROM, FUNNEL_STEPS, FUNNEL_WINDOW, MARK, REPLAY } from "../funnel.ts";
@@ -124,7 +125,7 @@ async function usersOf(token: string, propertyId: string, c: string, events: rea
     "퍼널",
   );
   return (res.rows ?? []).map((r) => {
-    const [platform, country, source, medium, campaign] = r.dimensionValues.map((d) => d.value);
+    const [platform, country, source, medium, campaign] = r.dimensionValues.map((d) => dimValue(d.value));
     return { platform, country, source, medium, campaign, users: Number(r.metricValues[0]?.value ?? 0) };
   });
 }
