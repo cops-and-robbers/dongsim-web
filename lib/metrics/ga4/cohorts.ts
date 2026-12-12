@@ -14,7 +14,7 @@
  * 대신 익은 칸은 0 이어도 넣는다(GA4 는 0 인 줄을 빼고 준다). 화면은 줄이 있는 코호트만 분모로 쓴다.
  */
 
-import { dimValue } from "./notSet.ts";
+import { dimValue, mergeSame } from "./notSet.ts";
 import { addDays, ymdRange } from "../dates.ts";
 import { NOT_TEST_DEVICE } from "../testDevices.ts";
 import { FUNNEL_FROM, FUNNEL_STEPS, FUNNEL_WINDOW, MARK, REPLAY } from "../funnel.ts";
@@ -146,8 +146,10 @@ export async function funnelDay(token: string, propertyId: string, c: string, ye
       if (x.users > 0) rows.push({ property: "app", day: c, breakdown: "funnel", key: [a.step, x.platform, x.country, x.source, x.medium, x.campaign].join("|"), metric: "users", value: x.users });
     }
   });
-  if (replayRipe) rows.push({ property: "app", day: c, breakdown: "funnel", key: `replay|${MARK}|${MARK}`, metric: "users", value: 0 });
-  return rows;
+  // 빈 값을 "(not set)" 으로 맞춘 뒤 키가 같아진 줄은 더한다(notSet.ts)
+  const merged = mergeSame(rows);
+  if (replayRipe) merged.push({ property: "app", day: c, breakdown: "funnel", key: `replay|${MARK}|${MARK}`, metric: "users", value: 0 });
+  return merged;
 }
 
 /** from 부터, 7일 창이 닫힌 마지막 날(yesterday - 6)까지. 하루씩 차례로 묻는다 */
