@@ -8,8 +8,8 @@ import { LINK_COLUMNS, linkFieldsOf, toLink } from "@/lib/download/links";
  * 테이블(metrics_links)은 service role 로만 쓰여서 어드민 토큰을 확인한 뒤 대신 쓴다.
  *
  * GET    전체(만든 순서 역순). 링크는 많아야 수십 개라 한 번에 준다
- * POST   { code, label, source, medium?, campaign, content?, eventId? }  매체를 비우면 qr
- * PATCH  ?id=12 { label?, code?, source?, medium?, campaign?, content?, eventId? }
+ * POST   { code, label, source, medium?, campaign, content?, eventId?, target?, locale? }  매체를 비우면 qr, 보낼 곳은 download, 언어는 ko
+ * PATCH  ?id=12 { label?, code?, source?, medium?, campaign?, content?, eventId?, target?, locale? }
  * DELETE ?id=12
  *
  * 링크별 결과는 여기서 세지 않는다. 지표 화면이 이미 받는 캠페인 표에서 꼬리표로 찾는다(lib/download/links.ts linkResult)
@@ -30,6 +30,9 @@ function failure(message: string): NextResponse {
     return NextResponse.json({ error: "출처, 매체, 캠페인이 같은 링크가 이미 있어요. 결과가 섞이지 않게 하나는 다르게 지어 주세요." }, { status: 409 });
   if (/metrics_links_code|duplicate key/i.test(message))
     return NextResponse.json({ error: "이미 쓰는 주소 코드예요. 다른 코드를 적어 주세요." }, { status: 409 });
+  // 0033 전에 보낼 곳이나 언어를 넣으면 칸이 없다
+  if (/\b(target|locale)\b/i.test(message) && /column|schema cache/i.test(message))
+    return NextResponse.json({ error: "보낼 곳과 언어 칸이 아직 없어요. 0033 마이그레이션을 실행해 주세요." }, { status: 503 });
   if (/metrics_links|does not exist|schema cache/i.test(message))
     return NextResponse.json({ error: "링크 테이블이 아직 없어요. 0012 마이그레이션을 실행해 주세요." }, { status: 503 });
   return NextResponse.json({ error: message }, { status: 500 });

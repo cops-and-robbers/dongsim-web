@@ -1,8 +1,10 @@
 /**
  * 행사 링크: 짧은 주소 /q/<코드> 와 QR (#171).
  *
- * 어드민에서 링크를 등록하면 /q/<코드> 가 등록된 꼬리표를 붙여 /download 로 보낸다.
- * /download 는 기기를 보고 스토어로 넘기면서 꼬리표를 Play referrer 와 App Store 캠페인 토큰으로 이어 준다(campaign.ts, #144).
+ * 어드민에서 링크를 등록하면 /q/<코드> 가 등록된 꼬리표를 붙여 고른 페이지로 보낸다.
+ * 기본은 /download 다. 기기를 보고 스토어로 넘기면서 꼬리표를 Play referrer 와 App Store 캠페인 토큰으로 이어 준다(campaign.ts, #144).
+ * 스레드 글처럼 사이트를 먼저 보여 줄 링크는 홈이나 온라인 게임 소개를 언어별로 고른다(#386).
+ * 그 페이지들의 스토어 버튼은 꼬리표를 스토어로 넘기지 않아서, Android 첫 실행은 다운로드 링크만 센다(countsInstalls).
  *
  * 등록할 때 여기서 미리 막는 것
  * - 꼬리표 글자: /download 가 받는 글자(영문, 숫자, - _ .)가 아니면 거기서 조용히 버려진다
@@ -21,6 +23,22 @@ const CT_MAX = 30;
 const CODE = /^[a-z0-9][a-z0-9-]{0,22}[a-z0-9]$/;
 const MAX_LABEL = 40;
 
+/** 보낼 곳 (#386). 마이그레이션 0033 의 검사와 같다. download 가 기본이라 그 전에 만든 링크는 지금처럼 간다 */
+export const TARGETS = ["download", "home", "online"] as const;
+export type LinkTarget = (typeof TARGETS)[number];
+export const LOCALES = ["ko", "en", "ja"] as const;
+export type LinkLocale = (typeof LOCALES)[number];
+const isTarget = (v: string): v is LinkTarget => (TARGETS as readonly string[]).includes(v);
+const isLocale = (v: string): v is LinkLocale => (LOCALES as readonly string[]).includes(v);
+
+/** 언어별 페이지가 있는 곳인가. /download 는 열리자마자 스토어로 넘겨서 언어가 없다 */
+export const hasLocale = (target: LinkTarget): boolean => target !== "download";
+/**
+ * 이 링크로 와서 Play 로 설치한 기기를 셀 수 있나. /download 만 꼬리표를 Play referrer 로 넘긴다.
+ * 홈과 온라인 게임 소개의 스토어 버튼은 꼬리표 없이 스토어로 가서, 그 설치는 이 링크로 잡히지 않는다
+ */
+export const countsInstalls = (target: LinkTarget): boolean => target === "download";
+
 export type LinkFields = {
   code: string;
   label: string;
@@ -29,6 +47,8 @@ export type LinkFields = {
   utm_campaign: string;
   utm_content: string | null;
   event_id: number | null;
+  target: LinkTarget;
+  locale: LinkLocale;
 };
 
 export type MetricsLink = {
@@ -40,10 +60,16 @@ export type MetricsLink = {
   campaign: string;
   content: string | null;
   eventId: number | null;
+  target: LinkTarget;
+  locale: LinkLocale;
   createdAt: string;
 };
 
-export const LINK_COLUMNS = "id, code, label, utm_source, utm_medium, utm_campaign, utm_content, event_id, created_at";
+/**
+ * 읽을 칸. 칸 이름을 적지 않고 전부 읽는다. 0033(target, locale) 전에 배포돼도 /q/<코드> 가 깨지지 않게,
+ * 없는 칸은 toLink 가 기본값(download, ko)으로 채운다
+ */
+export const LINK_COLUMNS = "*";
 
 export function toLink(row: Record<string, unknown>): MetricsLink {
   return {
@@ -55,6 +81,8 @@ export function toLink(row: Record<string, unknown>): MetricsLink {
     campaign: String(row.utm_campaign),
     content: row.utm_content == null ? null : String(row.utm_content),
     eventId: row.event_id == null ? null : Number(row.event_id),
+    target: isTarget(String(row.target)) ? (row.target as LinkTarget) : "download",
+    locale: isLocale(String(row.locale)) ? (row.locale as LinkLocale) : "ko",
     createdAt: String(row.created_at),
   };
 }
@@ -112,6 +140,17 @@ export function linkFieldsOf(
     else if (Number.isInteger(Number(v)) && Number(v) > 0) out.event_id = Number(v);
     else return "연결할 일정을 다시 골라 주세요.";
   }
+  // 보낼 곳과 언어. 새로 만들 때 기본값(download, ko)이면 넣지 않는다. 0033 전에도 다운로드 링크는 만들 수 있게
+  if ("target" in body) {
+    const v = text(body.target);
+    if (!isTarget(v)) return "보낼 곳을 다시 골라 주세요.";
+    if (partial || v !== "download") out.target = v;
+  }
+  if ("locale" in body) {
+    const v = text(body.locale);
+    if (!isLocale(v)) return "언어를 다시 골라 주세요.";
+    if (partial || v !== "ko") out.locale = v;
+  }
   const source = out.utm_source ?? current?.utm_source ?? "";
   const campaign = out.utm_campaign ?? current?.utm_campaign ?? "";
   const content = out.utm_content !== undefined ? out.utm_content : (current?.utm_content ?? null);
@@ -121,15 +160,28 @@ export function linkFieldsOf(
   return out;
 }
 
+/** 보낼 곳의 주소(꼬리표 없이). 한국어는 접두사가 없고, 영어와 일본어는 /en, /ja 아래에 같은 페이지가 있다 */
+export function pagePath(target: LinkTarget, locale: LinkLocale): string {
+  if (target === "download") return "/download";
+  const prefix = locale === "ko" ? "" : `/${locale}`;
+  if (target === "home") return prefix || "/";
+  return `${prefix}/online`;
+}
+
 /** /q/<코드> 가 보낼 곳. 꼬리표 순서는 campaign.ts 의 UTM_KEYS 와 같다 */
-export function downloadPath(link: Pick<MetricsLink, "source" | "medium" | "campaign" | "content">): string {
+export function linkPath(
+  link: Pick<MetricsLink, "source" | "medium" | "campaign" | "content"> & Partial<Pick<MetricsLink, "target" | "locale">>,
+): string {
   const q = new URLSearchParams();
   q.set("utm_source", link.source);
   q.set("utm_medium", link.medium);
   q.set("utm_campaign", link.campaign);
   if (link.content) q.set("utm_content", link.content);
-  return `/download?${q.toString()}`;
+  return `${pagePath(link.target ?? "download", link.locale ?? "ko")}?${q.toString()}`;
 }
+
+/** 보낼 곳을 정하지 않은 예전 호출. 다운로드로 보낸다 */
+export const downloadPath = (link: Pick<MetricsLink, "source" | "medium" | "campaign" | "content">): string => linkPath(link);
 
 /** 링크별 결과를 찾는 열쇠. GA4 키(출처|매체|캠페인)와 같은 모양, 대소문자는 GA4 가 그대로 두므로 그대로 비교한다 */
 export const linkKey = (l: { source: string; medium: string; campaign: string }) => `${l.source}|${l.medium}|${l.campaign}`;
@@ -164,13 +216,19 @@ export function linkResult(
  * 붙일 곳(출처)은 정해 둔 목록에서 고르고, 캠페인은 일정에서 만든다. 영어를 적을 일이 없다.
  */
 export const PLACES = [
-  { source: "booth", label: "부스" },
-  { source: "poster", label: "포스터" },
-  { source: "flyer", label: "전단지" },
-  { source: "banner", label: "현수막" },
-  { source: "blog", label: "블로그" },
-  { source: "etc", label: "기타" },
+  { source: "booth", label: "부스", medium: "qr" },
+  { source: "poster", label: "포스터", medium: "qr" },
+  { source: "flyer", label: "전단지", medium: "qr" },
+  { source: "banner", label: "현수막", medium: "qr" },
+  { source: "blog", label: "블로그", medium: "qr" },
+  // SNS 글에 거는 링크(#386). 매체 social, 출처는 유입 채널이 따로 보는 이름(channels.ts)
+  { source: "threads", label: "스레드", medium: "social" },
+  { source: "instagram", label: "인스타그램", medium: "social" },
+  { source: "etc", label: "기타", medium: "qr" },
 ] as const;
+
+/** 고른 곳의 매체. 목록에 없으면 qr */
+export const mediumOf = (source: string): string => PLACES.find((p) => p.source === source)?.medium ?? "qr";
 
 /** 헷갈리는 글자(0 o 1 l i)를 뺀 소문자와 숫자. 포스터를 보고 손으로 칠 때 틀리지 않게 */
 const CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -184,15 +242,19 @@ export function randomCode(random: () => number = Math.random, length = 5): stri
 /**
  * 캠페인 이름. 일정이 있으면 날짜와 일정 번호(같은 날 행사가 둘이어도 갈리게), 없으면 오늘 날짜로.
  * 예) ev-20261024-12, link-20261019. 같은 붙일 곳에 이미 같은 이름이 있으면 -2, -3 을 붙인다(결과가 섞이지 않게)
+ * 영어, 일본어 페이지로 보내면 en-, ja- 를 앞에 붙인다. 영어 인스타 방문은 캠페인이 en- 으로 시작하는지로 가른다(#375)
  */
 export function autoCampaign(
   event: { id: number; day: string } | null,
   today: string,
   source: string,
   taken: { source: string; medium: string; campaign: string }[],
+  medium = "qr",
+  lang: LinkLocale = "ko",
 ): string {
-  const base = event ? `ev-${event.day.replaceAll("-", "")}-${event.id}` : `link-${today.replaceAll("-", "")}`;
-  const used = new Set(taken.filter((t) => t.source === source && t.medium === "qr").map((t) => t.campaign));
+  const day = event ? `ev-${event.day.replaceAll("-", "")}-${event.id}` : `link-${today.replaceAll("-", "")}`;
+  const base = lang === "ko" ? day : `${lang}-${day}`;
+  const used = new Set(taken.filter((t) => t.source === source && t.medium === medium).map((t) => t.campaign));
   if (!used.has(base)) return base;
   for (let n = 2; ; n++) if (!used.has(`${base}-${n}`)) return `${base}-${n}`;
 }
