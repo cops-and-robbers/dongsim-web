@@ -8,7 +8,20 @@ import { Table, Td, Th, Tr } from "@/components/admin/Table";
 import { getAccessToken } from "@/lib/admin/auth/tokens";
 import { reissue } from "@/lib/admin/auth/session";
 import { SITE_URL } from "@/lib/constants";
-import { PLACES, autoCampaign, campaignToken, freshCode, isCode, linkResult, type MetricsLink } from "@/lib/download/links";
+import {
+  PLACES,
+  autoCampaign,
+  campaignToken,
+  countsInstalls,
+  freshCode,
+  hasLocale,
+  isCode,
+  linkResult,
+  mediumOf,
+  type LinkLocale,
+  type LinkTarget,
+  type MetricsLink,
+} from "@/lib/download/links";
 import { todayIn } from "@/lib/metrics/dates";
 import type { MetricsEvent } from "@/lib/metrics/events";
 
@@ -21,7 +34,9 @@ import type { MetricsEvent } from "@/lib/metrics/events";
  *   직접 정하고 싶으면 "직접 정하기"를 펼쳐 고친다
  * - 만들면 바로 인쇄용 QR 이 내려받아진다. 목록에서도 다시 받을 수 있다
  * - 짧은 주소: 주소가 짧을수록 QR 점이 성기어, 같은 크기로 뽑아도 멀리서 더 잘 읽힌다
- * - 매체는 qr 로 고정한다. 유입 채널에서 "직접 입력과 QR" 로 묶인다(channels.ts)
+ * - 매체는 붙일 곳이 정한다. 오프라인은 qr("직접 입력과 QR"), 스레드와 인스타그램은 social(channels.ts). 직접 정하기에서 바꿀 수 있다
+ * - 보낼 곳(#386): 앱 다운로드(바로 스토어), 홈, 온라인 게임 소개. 홈과 온라인 게임은 언어를 고른다.
+ *   다운로드가 아닌 링크는 꼬리표가 스토어로 넘어가지 않아 Android 첫 실행을 셀 수 없어서 표에 "집계 불가"로 둔다
  * - 결과는 새로 모으지 않고 지표 화면이 받은 캠페인 표에서 이 링크의 출처, 매체, 캠페인으로 찾는다(linkResult).
  *   기간은 화면 위에서 고른 기간이다
  * - iOS 다운로드는 넣지 않는다. 애플 상세 리포트가 5명 미만 칸을 빼서 거의 비고, 앱은 어느 링크로 왔는지 모른다
@@ -31,6 +46,12 @@ import type { MetricsEvent } from "@/lib/metrics/events";
 /** campaign.ts 의 APPSTORE_CT_MAX */
 const CT_MAX = 30;
 const NO_EVENT = "none";
+
+const TARGET_LABELS: Record<LinkTarget, string> = { download: "앱 다운로드", home: "홈", online: "온라인 게임 소개" };
+const LOCALE_LABELS: Record<LinkLocale, string> = { ko: "한국어", en: "영어", ja: "일본어" };
+/** 목록에 보일 도착 페이지. 예) 영어 홈 */
+const whereOf = (l: Pick<MetricsLink, "target" | "locale">) =>
+  hasLocale(l.target) ? `${LOCALE_LABELS[l.locale]} ${TARGET_LABELS[l.target]}` : TARGET_LABELS[l.target];
 
 const shortUrl = (code: string) => `${SITE_URL}/q/${code}`;
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -71,8 +92,8 @@ const inputClass = "h-9 min-w-0 rounded-xl border border-sd-line bg-sd-surface p
 
 type Results = Parameters<typeof linkResult>[1];
 /** 직접 정한 값. 비어 있으면 자동으로 지은 값을 쓴다 */
-type Custom = { label: string; code: string; source: string; campaign: string; content: string };
-const NO_CUSTOM: Custom = { label: "", code: "", source: "", campaign: "", content: "" };
+type Custom = { label: string; code: string; source: string; medium: string; campaign: string; content: string };
+const NO_CUSTOM: Custom = { label: "", code: "", source: "", medium: "", campaign: "", content: "" };
 
 export function LinksPanel({ d }: { d: Results }) {
   const [links, setLinks] = useState<MetricsLink[] | null>(null);
@@ -81,6 +102,8 @@ export function LinksPanel({ d }: { d: Results }) {
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<string>(PLACES[0].source);
   const [eventId, setEventId] = useState<string>("");
+  const [target, setTarget] = useState<LinkTarget>("download");
+  const [lang, setLang] = useState<LinkLocale>("ko");
   const [custom, setCustom] = useState<Custom>(NO_CUSTOM);
   const [advanced, setAdvanced] = useState(false);
   const [autoCode, setAutoCode] = useState("");
@@ -129,10 +152,14 @@ export function LinksPanel({ d }: { d: Results }) {
 
   // 자동으로 짓는 값. 직접 정한 칸이 있으면 그 값이 이긴다
   const taken = links ?? [];
+  const locale: LinkLocale = hasLocale(target) ? lang : "ko";
+  const autoMedium = mediumOf(custom.source || place);
+  const medium = custom.medium || autoMedium;
   const auto = {
     label: event ? `${event.label} ${placeLabel}` : "",
     source: place,
-    campaign: autoCampaign(event, today, place, taken),
+    medium: autoMedium,
+    campaign: autoCampaign(event, today, custom.source || place, taken, medium, locale),
     code: autoCode,
   };
   const label = (custom.label || auto.label).slice(0, 40);
@@ -146,6 +173,8 @@ export function LinksPanel({ d }: { d: Results }) {
     setAutoCode(freshCode(taken.map((l) => l.code)));
     setCustom(NO_CUSTOM);
     setEventId("");
+    setTarget("download");
+    setLang("ko");
     setFormError(null);
     setMade(null);
     setOpen(true);
@@ -166,7 +195,7 @@ export function LinksPanel({ d }: { d: Results }) {
     call("/api/admin/metrics/links", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ label, code: withCode, source, campaign, content, eventId: event ? event.id : null }),
+      body: JSON.stringify({ label, code: withCode, source, medium, campaign, content, eventId: event ? event.id : null, target, locale }),
     });
 
   const save = async () => {
@@ -239,20 +268,37 @@ export function LinksPanel({ d }: { d: Results }) {
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-2">
               <span className="text-[12px] font-semibold text-sd-fg-muted">어디에 쓰나요?</span>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="쓸 곳">
-                {PLACES.map((p) => (
-                  <button
-                    key={p.source}
-                    type="button"
-                    role="radio"
-                    aria-checked={place === p.source}
-                    onClick={() => setPlace(p.source)}
-                    className={`h-8 rounded-full border px-3 text-[13px] ${place === p.source ? "border-accent bg-accent text-accent-fg" : "border-sd-line text-sd-fg-muted hover:text-sd-fg"}`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+              <Pills
+                label="쓸 곳"
+                options={PLACES.map((p) => ({ value: p.source as string, label: p.label }))}
+                value={place}
+                onChange={(v) => {
+                  setPlace(v);
+                  // SNS 글은 사이트를 먼저 보여 주는 일이 많아 홈으로 바꿔 둔다. 다시 고를 수 있다
+                  if (mediumOf(v) === "social") setTarget("home");
+                }}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <span className="text-[12px] font-semibold text-sd-fg-muted">어디로 보낼까요?</span>
+              <Pills
+                label="보낼 곳"
+                options={(Object.keys(TARGET_LABELS) as LinkTarget[]).map((t) => ({ value: t, label: TARGET_LABELS[t] }))}
+                value={target}
+                onChange={setTarget}
+              />
+              {hasLocale(target) && (
+                <Pills
+                  label="언어"
+                  options={(Object.keys(LOCALE_LABELS) as LinkLocale[]).map((l) => ({ value: l, label: LOCALE_LABELS[l] }))}
+                  value={lang}
+                  onChange={setLang}
+                />
+              )}
+              {!countsInstalls(target) && (
+                <span className="text-[11px] text-sd-fg-subtle">설치한 사람 수를 보려면 ‘앱 다운로드’를 골라 주세요.</span>
+              )}
             </div>
 
             <Field label="무슨 일정인가요?" hint="달력에 넣은 행사와 홍보 일정이에요. 다가오는 일정이 먼저 보여요.">
@@ -288,6 +334,9 @@ export function LinksPanel({ d }: { d: Results }) {
                   <Field label="출처 (utm_source)" hint="영문, 숫자, 하이픈(-), 밑줄(_), 마침표(.)만 써요.">
                     <input className={inputClass} value={custom.source || auto.source} onChange={(e) => setCustom({ ...custom, source: e.target.value })} />
                   </Field>
+                  <Field label="매체 (utm_medium)" hint="부스나 포스터에는 qr, SNS 글에는 social을 입력해 주세요.">
+                    <input className={inputClass} value={custom.medium || auto.medium} onChange={(e) => setCustom({ ...custom, medium: e.target.value })} />
+                  </Field>
                   <Field label="캠페인 (utm_campaign)" hint="일정 날짜와 번호가 자동으로 들어가요.">
                     <input className={inputClass} value={custom.campaign || auto.campaign} onChange={(e) => setCustom({ ...custom, campaign: e.target.value })} />
                   </Field>
@@ -295,7 +344,7 @@ export function LinksPanel({ d }: { d: Results }) {
                     <input className={inputClass} value={custom.content} onChange={(e) => setCustom({ ...custom, content: e.target.value })} />
                   </Field>
                   <p className={`text-[12px] sm:col-span-2 ${token.length > CT_MAX ? "text-sd-critical" : "text-sd-fg-subtle"}`}>
-                    매체에는 qr 이 자동으로 들어가요. App Store 캠페인 이름은 {CT_MAX}자 중 {token.length}자를 썼어요.
+                    App Store 캠페인 이름은 {token.length}/{CT_MAX}자예요.
                     {token.length > CT_MAX && " 30자를 넘으면 App Store 가 잘라 다른 링크와 섞일 수 있어요."}
                   </p>
                 </div>
@@ -350,12 +399,15 @@ export function LinksPanel({ d }: { d: Results }) {
                   <button type="button" onClick={() => void copy(l.code)} className="truncate text-[12px] text-sd-fg-subtle hover:text-sd-fg" aria-label={`${l.label} 짧은 주소 복사`}>
                     {copied === l.code ? "복사했어요" : `/q/${l.code}`}
                   </button>
+                  <div className="truncate text-[12px] text-sd-fg-subtle">연결 페이지: {whereOf(l)}</div>
                   {ev && <div className="truncate text-[12px] text-sd-fg-subtle">일정: {ev}</div>}
                 </Td>
-                <Td className="max-w-[180px] truncate text-sd-fg-muted">{[l.source, l.campaign, l.content].filter(Boolean).join(" / ")}</Td>
+                <Td className="max-w-[180px] truncate text-sd-fg-muted">{[l.source, l.medium, l.campaign, l.content].filter(Boolean).join(" / ")}</Td>
                 <Td className="text-right tabular-nums">{fmt(r.visits)}</Td>
                 <Td className="text-right tabular-nums">{fmt(r.storeMoves)}</Td>
-                <Td className="text-right tabular-nums">{fmt(r.androidFirstOpens)}</Td>
+                <Td className="text-right tabular-nums">
+                  {countsInstalls(l.target) ? fmt(r.androidFirstOpens) : <span className="text-sd-fg-subtle">집계 불가</span>}
+                </Td>
                 <Td className="whitespace-nowrap text-right">
                   <button type="button" onClick={() => void downloadQr(l.code)} className="text-[13px] font-semibold text-accent hover:underline">
                     내려받기
@@ -370,10 +422,29 @@ export function LinksPanel({ d }: { d: Results }) {
         </Table>
       )}
       <p className="px-5 py-3 text-[12px] leading-relaxed text-sd-fg-subtle">
-        숫자는 위에서 고른 기간의 집계예요. 방문과 스토어로 이동은 사이트 GA4 로 세요. Android 첫 실행은 Play 로 설치한 기기만 세요. iOS 는 어느
-        링크로 왔는지 알 수 없어 뺐어요. QR 은 인쇄용으로 넉넉한 크기로 받아요.
+        위에서 고른 기간의 결과예요. Android 첫 실행은 앱 다운로드 링크를 통해 Google Play에서 설치한 기기만 세요. iOS는 제외해요.
       </p>
     </SectionCard>
+  );
+}
+
+/** 하나만 고르는 알약 버튼 묶음 */
+function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={`h-8 rounded-full border px-3 text-[13px] ${value === o.value ? "border-accent bg-accent text-accent-fg" : "border-sd-line text-sd-fg-muted hover:text-sd-fg"}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
