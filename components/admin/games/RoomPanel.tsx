@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from "react-relay";
+import { fetchQuery, graphql, useFragment, useLazyLoadQuery, useRelayEnvironment } from "react-relay";
 import type { AdminGame } from "@/__generated__/AdminGame.graphql";
 import type { AdminGamePlaceName } from "@/__generated__/AdminGamePlaceName.graphql";
+import type { RoomPanel_area$key } from "@/__generated__/RoomPanel_area.graphql";
+import type { RoomPanel_live$data, RoomPanel_live$key } from "@/__generated__/RoomPanel_live.graphql";
+import type { RoomPanel_settings$key } from "@/__generated__/RoomPanel_settings.graphql";
 import { AdminGameQuery } from "@/lib/admin/gql/AdminGame";
 import { AdminGamePlaceNameQuery } from "@/lib/admin/gql/AdminGamePlaceName";
 import { useRecordRecent } from "@/components/admin/RecentViewed";
@@ -19,8 +22,70 @@ import { areaKey, roomInterval } from "@/lib/admin/refreshPlan";
 import { useLiveRefresh } from "@/lib/admin/useLiveRefresh";
 import { useOptionalQuery } from "@/lib/admin/useOptionalQuery";
 
-type Game = NonNullable<AdminGame["response"]["adminGame"]>;
-type Person = Game["participants"][number];
+type Person = RoomPanel_live$data["participants"][number];
+
+// 방 상세는 화면 조각마다 자기가 쓰는 칸을 프래그먼트로 적는다(#390). 다시 읽은 값이 스토어를 바꾸면
+// 값이 바뀐 조각만 다시 그린다. 예전에는 조회 하나로 다 받아 화면에 안 쓰는 칸(판 결과, 시작 시각 등)까지 받았다
+
+// 머리, 숫자, 현장 운영, 명단, 라운드. 방에서 자주 바뀌는 칸이다
+const liveFragment = graphql`
+  fragment RoomPanel_live on AdminGame {
+    id
+    inviteCode
+    status
+    gameMode
+    isEventGame
+    createdAt
+    maxParticipants
+    participants {
+      userId
+      nickname
+      team
+      status
+      isHost
+    }
+    results {
+      roundNumber
+      winnerTeam
+    }
+  }
+`;
+
+// 구역. 대기 중에 방장이 바꿀 수 있고 게임 중에는 그대로다. 이 칸이 바뀔 때만 지도를 다시 그린다
+const areaFragment = graphql`
+  fragment RoomPanel_area on AdminGame {
+    id
+    area {
+      areaType
+      playgroundCenterLat
+      playgroundCenterLng
+      playgroundRadiusInMeters
+      jailCenterLat
+      jailCenterLng
+      jailRadiusInMeters
+      playgroundPolygon {
+        latitude
+        longitude
+      }
+      jailPolygon {
+        latitude
+        longitude
+      }
+    }
+  }
+`;
+
+// 설정. 바꿀 수 없고 확인만 하는 값이다
+const settingsFragment = graphql`
+  fragment RoomPanel_settings on AdminGame {
+    gameMode
+    isEventGame
+    maxParticipants
+    roundDurationMinutes
+    locationRevealIntervalMinutes
+    chaserWaitMinutes
+  }
+`;
 
 /**
  * 지금 열린 방 상세 (#315, 시안 "경도 어드민 유저와 게임").
@@ -29,23 +94,9 @@ type Person = Game["participants"][number];
  * 팀 이름과 숫자는 모드를 따른다(#379). 좀비는 시작할 때 서버가 좀비를 뽑아 대기 중에는 팀을 나누지 않는다
  */
 export function RoomPanel({ id, page = false, userHref }: { id: string; page?: boolean; userHref: (userId: string) => string }) {
-  const environment = useRelayEnvironment();
   const data = useLazyLoadQuery<AdminGame>(AdminGameQuery, { id }, { fetchPolicy: "store-and-network" });
   const game = data.adminGame;
-  // 방 상태는 앱에서 바뀐다. 이 방을 다시 읽는 곳은 여기 하나다(#381). 예전에는 현장 운영 카드가 같은 조회를 15초마다 따로 읽었다.
-  // 대기 중에는 곧 시작해서 15초, 게임 중에는 30초마다 읽고, 게임 중에는 입력이 없어도 멈추지 않는다(lib/admin/refreshPlan.ts).
-  // 받은 값이 스토어를 바꿔 명단, 상태 표시, 이벤트 스위치가 같이 바뀐다. 실패해도 보던 화면은 그대로 둔다
-  const live = useLiveRefresh(roomInterval(game?.status), { always: game?.status === "IN_PROGRESS" });
-  const gone = !game;
-  useEffect(() => {
-    if (live === 0 || gone) return;
-    fetchQuery<AdminGame>(environment, AdminGameQuery, { id }, { fetchPolicy: "network-only" }).toPromise().catch(() => {});
-  }, [environment, id, live, gone]);
   useRecordRecent("game", id, game ? { title: game.inviteCode, detail: `게임 ID ${game.id}` } : null);
-  // 동네 이름(BE #241)은 운영에 아직 없을 수 있어 따로 읽는다. 대기 중인 방은 구역이 바뀔 수 있는데, 구역이 바뀌었을 때만 다시 묻는다
-  const place = useOptionalQuery<AdminGamePlaceName>(AdminGamePlaceNameQuery, { id }, "placeName", areaKey(game?.area), {
-    retryWhile: (d) => d.adminGame?.area != null && d.adminGame.area.placeName == null,
-  });
 
   if (!game)
     return (
@@ -61,6 +112,35 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
       />
     );
 
+  return (
+    <>
+      <RoomRefresh id={id} status={game.status} />
+      <RoomHead game={game} page={page} />
+      <RoomArea game={game} />
+      <RoomBody game={game} userHref={userHref} />
+      <RoomSettings game={game} />
+    </>
+  );
+}
+
+/**
+ * 방을 다시 읽는 곳. 아무것도 그리지 않는다.
+ * 방 상태는 앱에서 바뀐다. 이 방을 다시 읽는 곳은 여기 하나다(#381). 예전에는 현장 운영 카드가 같은 조회를 15초마다 따로 읽었다.
+ * 대기 중에는 곧 시작해서 15초, 게임 중에는 30초마다 읽고, 게임 중에는 입력이 없어도 멈추지 않는다(lib/admin/refreshPlan.ts).
+ * 타이머가 돌 때마다 이 컴포넌트만 다시 그려진다. 예전처럼 방 상세 맨 위에 두면 값이 그대로여도 지도까지 전부 다시 그렸다(#390).
+ * 받은 값이 스토어를 바꾸면 값이 바뀐 조각만 다시 그린다. 실패해도 보던 화면은 그대로 둔다
+ */
+function RoomRefresh({ id, status }: { id: string; status: string }) {
+  const environment = useRelayEnvironment();
+  const live = useLiveRefresh(roomInterval(status), { always: status === "IN_PROGRESS" });
+  useEffect(() => {
+    if (live === 0) return;
+    fetchQuery<AdminGame>(environment, AdminGameQuery, { id }, { fetchPolicy: "network-only" }).toPromise().catch(() => {});
+  }, [environment, id, live]);
+  return null;
+}
+
+function derive(game: RoomPanel_live$data) {
   const playing = game.status === "IN_PROGRESS";
   const mode = game.gameMode;
   const chaser = teamName(mode, "CHASER");
@@ -76,31 +156,52 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
   const round = game.results.length + (playing ? 1 : 0);
   const sub = [host ? `방장 ${host.nickname}` : null, `${kstTimeOfDay(game.createdAt)}에 만듦`, playing && round > 0 ? `${round}라운드째` : null].filter(Boolean).join(" · ");
 
+  return { playing, mode, chaser, runner, caught, oneGroup, police, robbers, undecided, jailed, round, sub };
+}
+
+function RoomHead({ game: ref, page }: { game: RoomPanel_live$key; page: boolean }) {
+  const game = useFragment(liveFragment, ref);
+  const { playing, mode, sub } = derive(game);
+  return (
+    <DetailHead
+      title={
+        <>
+          <span className="tracking-[0.06em] tabular-nums">{game.inviteCode}</span>
+          <span className={`inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-normal ${playing ? "text-sd-positive" : "text-sd-fg-subtle"}`}>
+            <LiveDot live={playing} />
+            {playing ? "게임 중" : "대기 중"}
+          </span>
+          <ModeTag mode={mode} always />
+          {game.isEventGame && <Tag>이벤트</Tag>}
+        </>
+      }
+      sub={sub}
+      actions={!page && <IconButton label="이 방만 크게 보기" href={`/admin/games/${game.id}`}><ExpandIcon /></IconButton>}
+    />
+  );
+}
+
+// 동네 이름(BE #241)은 운영에 아직 없을 수 있어 따로 읽는다. 대기 중인 방은 구역이 바뀔 수 있는데, 구역이 바뀌었을 때만 다시 묻는다
+function RoomArea({ game: ref }: { game: RoomPanel_area$key }) {
+  const game = useFragment(areaFragment, ref);
+  const place = useOptionalQuery<AdminGamePlaceName>(AdminGamePlaceNameQuery, { id: game.id }, "placeName", areaKey(game.area), {
+    retryWhile: (d) => d.adminGame?.area != null && d.adminGame.area.placeName == null,
+  });
+  return (
+    <AreaCard
+      area={game.area}
+      placeName={place.data?.adminGame?.area?.placeName ?? null}
+      countryCode={place.data?.adminGame?.area?.countryCode ?? null}
+      emptyText="방장이 아직 구역을 정하지 않았어요."
+    />
+  );
+}
+
+function RoomBody({ game: ref, userHref }: { game: RoomPanel_live$key; userHref: (userId: string) => string }) {
+  const game = useFragment(liveFragment, ref);
+  const { playing, mode, chaser, runner, caught, oneGroup, police, robbers, undecided, jailed, round } = derive(game);
   return (
     <>
-      <DetailHead
-        title={
-          <>
-            <span className="tracking-[0.06em] tabular-nums">{game.inviteCode}</span>
-            <span className={`inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-normal ${playing ? "text-sd-positive" : "text-sd-fg-subtle"}`}>
-              <LiveDot live={playing} />
-              {playing ? "게임 중" : "대기 중"}
-            </span>
-            <ModeTag mode={mode} always />
-            {game.isEventGame && <Tag>이벤트</Tag>}
-          </>
-        }
-        sub={sub}
-        actions={!page && <IconButton label="이 방만 크게 보기" href={`/admin/games/${game.id}`}><ExpandIcon /></IconButton>}
-      />
-
-      <AreaCard
-        area={game.area}
-        placeName={place.data?.adminGame?.area?.placeName ?? null}
-        countryCode={place.data?.adminGame?.area?.countryCode ?? null}
-        emptyText="방장이 아직 구역을 정하지 않았어요."
-      />
-
       <Panel>
         <Stats
           items={
@@ -172,16 +273,23 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
           </div>
         </Panel>
       )}
-
-      {/* 설정은 바꿀 수 없고 확인만 하는 값이라 아래에 뒀다 */}
-      <Panel title="설정">
-        <KV label="모드">{modeLabel(mode)}</KV>
-        <KV label="라운드 시간">{game.roundDurationMinutes}분</KV>
-        <KV label="위치 공개 주기">{game.locationRevealIntervalMinutes}분</KV>
-        <KV label={`${chaser} 대기 시간`}>{game.chaserWaitMinutes}분</KV>
-        <KV label="최대 인원">{game.isEventGame ? "제한 없음" : `${game.maxParticipants}명`}</KV>
-      </Panel>
     </>
+  );
+}
+
+function RoomSettings({ game: ref }: { game: RoomPanel_settings$key }) {
+  const game = useFragment(settingsFragment, ref);
+  const mode = game.gameMode;
+  const chaser = teamName(mode, "CHASER");
+  // 설정은 바꿀 수 없고 확인만 하는 값이라 아래에 뒀다
+  return (
+    <Panel title="설정">
+      <KV label="모드">{modeLabel(mode)}</KV>
+      <KV label="라운드 시간">{game.roundDurationMinutes}분</KV>
+      <KV label="위치 공개 주기">{game.locationRevealIntervalMinutes}분</KV>
+      <KV label={`${chaser} 대기 시간`}>{game.chaserWaitMinutes}분</KV>
+      <KV label="최대 인원">{game.isEventGame ? "제한 없음" : `${game.maxParticipants}명`}</KV>
+    </Panel>
   );
 }
 
