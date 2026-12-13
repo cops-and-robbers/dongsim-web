@@ -369,8 +369,8 @@ type EndReasonDistribution {
 }
 
 type WinRateByTeam {
-  policeWinRate: Float!
-  robberWinRate: Float!
+  chaserWinRate: Float!
+  runnerWinRate: Float!
 }
 
 type AdminAnalytics {
@@ -483,15 +483,15 @@ enum DeviceType {
 }
 
 enum Team {
-  POLICE
-  ROBBER
+  CHASER
+  RUNNER
 }
 
 enum ParticipantStatus {
   WAITING
   ALIVE
   JAILED
-  POLICE_WAITING
+  CHASER_WAITING
 }
 
 enum GameStatus {
@@ -503,7 +503,7 @@ enum GameStatus {
 
 """
 게임 모드(BE v4.6.0). 앱 이름은 경찰과 도둑, 술래잡기, 좀비다.
-팀은 모드와 상관없이 쫓는 팀이 POLICE, 쫓기는 팀이 ROBBER 로 온다(BE 안에서는 CHASER, RUNNER).
+팀은 모드와 상관없이 쫓는 팀이 CHASER, 쫓기는 팀이 RUNNER 로 온다. 예전 이름은 POLICE, ROBBER(BE #271 에서 바뀜).
 """
 enum GameMode {
   COPS_AND_ROBBERS
@@ -514,8 +514,8 @@ enum GameMode {
 enum GameEndReason {
   ALL_ARRESTED
   TIME_OVER
-  POLICE_FORFEITED
-  ROBBER_FORFEITED
+  CHASER_FORFEITED
+  RUNNER_FORFEITED
 }
 
 # ── 1. 유저 관리 ──
@@ -631,9 +631,9 @@ type AdminGameHistory {
   roundNumber: Int
   winnerTeam: Team!
   endReason: GameEndReason!
-  totalPoliceCount: Int!
-  totalRobberCount: Int!
-  arrestedRobberCount: Int!
+  totalChaserCount: Int!
+  totalRunnerCount: Int!
+  arrestedRunnerCount: Int!
   totalArrestCount: Int!
   durationSeconds: Int!
   """라운드를 시작한 시각. 컬럼이 생기기 전 기록은 null"""
@@ -697,8 +697,8 @@ type AdminGameHistoryParticipant {
   """
   isMvp: Boolean!
   """
-  좀비 모드에서 감염된 시각. 감염되면 팀이 POLICE 로 바뀌어서, 끝난 뒤 팀만으로는 처음 편을 알 수 없다.
-  처음부터 생존자(ROBBER)였던 사람은 team 이 ROBBER 이거나 이 값이 있다. 다른 모드는 늘 null. BE v4.6.0
+  좀비 모드에서 감염된 시각. 감염되면 팀이 CHASER 로 바뀌어서, 끝난 뒤 팀만으로는 처음 편을 알 수 없다.
+  처음부터 생존자(RUNNER)였던 사람은 team 이 RUNNER 이거나 이 값이 있다. 다른 모드는 늘 null. BE v4.6.0
   """
   infectedAt: String
 }
@@ -736,7 +736,7 @@ type AdminGame {
   status: GameStatus!
   roundDurationMinutes: Int!
   locationRevealIntervalMinutes: Int!
-  policeWaitMinutes: Int!
+  chaserWaitMinutes: Int!
   maxParticipants: Int!
   """게임 모드. 술래잡기와 좀비는 이벤트 게임을 켤 수 없다(EVENT_GAME_NOT_SUPPORTED_IN_MODE)"""
   gameMode: GameMode!
@@ -770,9 +770,9 @@ type GameResult {
   roundNumber: Int
   winnerTeam: Team!
   endReason: GameEndReason!
-  totalPoliceCount: Int!
-  totalRobberCount: Int!
-  arrestedRobberCount: Int!
+  totalChaserCount: Int!
+  totalRunnerCount: Int!
+  arrestedRunnerCount: Int!
   durationSeconds: Int!
   """이 컬럼이 생기기 전 기록은 null"""
   startedAt: String

@@ -46,13 +46,13 @@ export function HistoryPanel({ id, page = false, userHref }: { id: string; page?
   // MVP 는 서버가 정한 값만 쓴다(BE #243). 운영에 아직 없으면 MVP 표시만 빠진다
   const mvp = useOptionalQuery<AdminGameHistoryMvp>(AdminGameHistoryMvpQuery, { id }, "isMvp");
   const rows = attachMvp(attachRadio(h.participants, radio.data?.adminGameHistory?.participants ?? null), mvp.data?.adminGameHistory?.participants ?? null) as Row[];
-  const showRadio = radio.status === "ready" && rows.some((p) => p.team === "POLICE") && h.isEventGame !== true;
+  const showRadio = radio.status === "ready" && rows.some((p) => p.team === "CHASER") && h.isEventGame !== true;
 
   const host = h.hostUserId ? h.participants.find((p) => p.userId === h.hostUserId)?.nickname : null;
-  const cop = h.winnerTeam === "POLICE";
+  const cop = h.winnerTeam === "CHASER";
   // 인원은 명단(중도 퇴장자 포함) 기준. BE 집계는 종료 시점 잔존 인원만이라 퇴장자가 있으면 명단과 어긋나 보인다.
   // 몰수패처럼 명단이 비어 있는 옛 기록만 BE 집계로 돌아간다. 좀비 판은 처음 편으로 센다(감염되면 팀이 바뀐다)
-  const count = (team: "POLICE" | "ROBBER") => rows.filter((p) => startSide(p) === team).length || (team === "POLICE" ? h.totalPoliceCount : h.totalRobberCount);
+  const count = (team: "CHASER" | "RUNNER") => rows.filter((p) => startSide(p) === team).length || (team === "CHASER" ? h.totalChaserCount : h.totalRunnerCount);
   const caught = catchSummary(h);
 
   return (
@@ -86,8 +86,8 @@ export function HistoryPanel({ id, page = false, userHref }: { id: string; page?
             { label: "진행 시간", value: durationText(h.durationSeconds, true) },
             {
               label: zombie ? "처음 인원" : "인원",
-              value: count("POLICE") + count("ROBBER"),
-              unit: `명 (${teamsText(mode, count("POLICE"), count("ROBBER"))})`,
+              value: count("CHASER") + count("RUNNER"),
+              unit: `명 (${teamsText(mode, count("CHASER"), count("RUNNER"))})`,
             },
           ]}
         />
@@ -96,15 +96,15 @@ export function HistoryPanel({ id, page = false, userHref }: { id: string; page?
       <Panel title="기록">
         {rows.length === 0 ? (
           <p className="text-[13.5px] text-sd-fg-subtle">
-            {h.endReason === "POLICE_FORFEITED" || h.endReason === "ROBBER_FORFEITED" ? "모두 게임을 떠나서 남은 참가자 기록이 없어요." : "참가자 기록이 없어요."}
+            {h.endReason === "CHASER_FORFEITED" || h.endReason === "RUNNER_FORFEITED" ? "모두 게임을 떠나서 남은 참가자 기록이 없어요." : "참가자 기록이 없어요."}
           </p>
         ) : (
           <>
-            <TeamRecord team="POLICE" mode={mode} rows={rows} showRadio={showRadio} userHref={userHref} />
-            <TeamRecord team="ROBBER" mode={mode} rows={rows} showRadio={showRadio} userHref={userHref} />
+            <TeamRecord team="CHASER" mode={mode} rows={rows} showRadio={showRadio} userHref={userHref} />
+            <TeamRecord team="RUNNER" mode={mode} rows={rows} showRadio={showRadio} userHref={userHref} />
             {showRadio && (
               <p className="mt-3 text-[12.5px] text-sd-fg-subtle">
-                {radioSummary(rows).used > 0 ? `${teamName(mode, "POLICE")} 무전 합계 ${formatRadio(radioSummary(rows).totalSeconds)}. ` : ""}무전은 2분마다 세서 실제보다 한 번 접속에 최대 2분 적게 나와요.
+                {radioSummary(rows).used > 0 ? `${teamName(mode, "CHASER")} 무전 합계 ${formatRadio(radioSummary(rows).totalSeconds)}. ` : ""}무전은 2분마다 세서 실제보다 한 번 접속에 최대 2분 적게 나와요.
               </p>
             )}
           </>
@@ -128,8 +128,8 @@ function Count({ value }: { value: number }) {
  * 좀비는 처음 편으로 나눈다. 처음엔 생존자였다가 감염된 사람은 생존자 묶음에 "몇 시에 감염"을 달고, 감염된 뒤 감염시킨 수도 센다.
  * 그래야 "누가 처음 좀비였고, 누가 언제 감염됐고, 누가 끝까지 살았나"가 한 번에 읽힌다
  */
-function TeamRecord({ team, mode, rows, showRadio, userHref }: { team: "POLICE" | "ROBBER"; mode: string; rows: readonly Row[]; showRadio: boolean; userHref: (id: string) => string }) {
-  const cop = team === "POLICE";
+function TeamRecord({ team, mode, rows, showRadio, userHref }: { team: "CHASER" | "RUNNER"; mode: string; rows: readonly Row[]; showRadio: boolean; userHref: (id: string) => string }) {
+  const cop = team === "CHASER";
   const zombie = mode === "ZOMBIE";
   const words = catchWords(mode);
   const members = rows.filter((p) => startSide(p) === team);
@@ -182,7 +182,7 @@ function TeamRecord({ team, mode, rows, showRadio, userHref }: { team: "POLICE" 
             {showRadio && !radioCol && <span aria-hidden />}
             {radioCol &&
               // 무전 0초는 "안 씀"(실제 결과), 값을 못 받았으면 "-"(모름). 좀비 판에서 끝까지 산 생존자는 쓸 수 없어 비운다
-              (zombie && p.team === "ROBBER" ? (
+              (zombie && p.team === "RUNNER" ? (
                 <span aria-hidden />
               ) : (
                 <span className={`text-right text-[13px] tabular-nums ${p.radioSeconds ? "text-sd-fg" : "text-sd-fg-subtle"}`}>
@@ -228,7 +228,7 @@ function FlowCard({ h, rows }: { h: History; rows: readonly Row[] }) {
   return (
     <Panel title="경기 흐름" right={sub || undefined}>
       <div className="relative mt-1 h-2 rounded-full bg-sd-gray-200">
-        <span className={`absolute inset-y-0 left-0 right-0 rounded-full ${h.winnerTeam === "POLICE" ? "bg-sd-info/30" : "bg-sd-positive/30"}`} />
+        <span className={`absolute inset-y-0 left-0 right-0 rounded-full ${h.winnerTeam === "CHASER" ? "bg-sd-info/30" : "bg-sd-positive/30"}`} />
         {marks.map((m, i) => {
           const x = Math.min(100, Math.max(0, ((m.at - start) / span) * 100));
           return (

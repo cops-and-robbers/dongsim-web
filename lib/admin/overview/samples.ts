@@ -31,8 +31,8 @@ export const SAMPLE_LIVE: LiveValues = {
   ends: [
     { endReason: "ALL_ARRESTED", count: 31 },
     { endReason: "TIME_OVER", count: 38 },
-    { endReason: "ROBBER_FORFEITED", count: 6 },
-    { endReason: "POLICE_FORFEITED", count: 4 },
+    { endReason: "RUNNER_FORFEITED", count: 6 },
+    { endReason: "CHASER_FORFEITED", count: 4 },
   ],
   games: [
     { id: "s1", inviteCode: "ABCD12", status: "IN_PROGRESS", participantCount: 6, maxParticipants: 10, gameMode: "COPS_AND_ROBBERS" },

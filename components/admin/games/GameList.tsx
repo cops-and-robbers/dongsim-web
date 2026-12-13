@@ -25,7 +25,7 @@ type History = AdminGameHistories$data["adminGameHistories"]["content"][number] 
  * 시안의 "이벤트" 칩은 서버 거르기가 없어 뺐다(받아 온 쪽만 거르면 몇 판 안 보이는데 다 본 것처럼 보인다). 줄의 "이벤트" 표시로 알아본다.
  * 칩 이름은 고른 모드의 말로 바꾼다(좀비면 "모두 감염", "좀비 기권"). 모드를 안 골랐으면 모드와 상관없는 말이다
  */
-export const GAME_FILTERS: readonly (GameEndReason | "")[] = ["", "ALL_ARRESTED", "TIME_OVER", "POLICE_FORFEITED", "ROBBER_FORFEITED"];
+export const GAME_FILTERS: readonly (GameEndReason | "")[] = ["", "ALL_ARRESTED", "TIME_OVER", "CHASER_FORFEITED", "RUNNER_FORFEITED"];
 
 export function endFilterLabel(value: GameEndReason | "", mode: GameMode | ""): string {
   return value === "" ? "전체" : endReasonLabel(mode || undefined, value);
@@ -239,8 +239,8 @@ function RoomsTab({
 
 // 방 줄은 방 코드, 어디서 하는지, 인원, 상태 순서다. 방 코드와 상태 글자만으로 끝난 판과 구분돼서 꾸밈 아이콘은 넣지 않았다
 function RoomRow({ room, href, current }: { room: LiveRoom; href: string; current: boolean }) {
-  const pol = room.people.filter((p) => p.team === "POLICE").length;
-  const rob = room.people.filter((p) => p.team === "ROBBER").length;
+  const pol = room.people.filter((p) => p.team === "CHASER").length;
+  const rob = room.people.filter((p) => p.team === "RUNNER").length;
   // 좀비는 시작할 때 서버가 좀비를 뽑아서 대기실에서는 팀별로 세지 않는다
   const byTeam = room.live || (pol + rob > 0 && !assignsTeamsAtStart(room.gameMode));
   const teams = byTeam ? teamsText(room.gameMode, pol, rob) : `${room.participantCount}명`;
@@ -277,7 +277,7 @@ function HistoryRow({ h, href, current }: { h: History; href: string; current: b
   // 동네 앞에는 한국을 포함해 늘 국기를 단다. 해외만 달면 국기가 있다 없다 해서 같은 칸이 들쭉날쭉해 보이고,
   // 해외 동네 이름은 그 나라 말로 와서 국기가 없으면 어디인지 바로 안 읽힌다
   const meta = [place, catchText(catchSummary(h)), host ? `${host} 님의 방` : null].filter(Boolean).join(" · ");
-  const cop = h.winnerTeam === "POLICE";
+  const cop = h.winnerTeam === "CHASER";
   return (
     <ListRow href={href} current={current}>
       <span className="min-w-0 flex-1">

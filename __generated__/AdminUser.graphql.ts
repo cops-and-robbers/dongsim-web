@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<4935e803c04db91265c0136e6c7d47cc>>
+ * @generated SignedSource<<49762b5650cdbe31400418a2638def64>>
  * @lightSyntaxTransform
  */
 
@@ -9,10 +9,10 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type DeviceType = "ANDROID" | "IOS" | "%future added value";
-export type ParticipantStatus = "ALIVE" | "JAILED" | "POLICE_WAITING" | "WAITING" | "%future added value";
+export type ParticipantStatus = "ALIVE" | "CHASER_WAITING" | "JAILED" | "WAITING" | "%future added value";
 export type Role = "ADMIN" | "USER" | "%future added value";
 export type SocialType = "APPLE" | "GOOGLE" | "KAKAO" | "%future added value";
-export type Team = "POLICE" | "ROBBER" | "%future added value";
+export type Team = "CHASER" | "RUNNER" | "%future added value";
 export type AdminUser$variables = {
   id: string;
 };

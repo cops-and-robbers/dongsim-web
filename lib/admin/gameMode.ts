@@ -1,7 +1,7 @@
 /**
  * 게임 모드(경찰과 도둑, 술래잡기, 좀비)마다 다른 이름과 계산 (#379). 설계는 docs/admin-ui.md "게임 모드".
  *
- * 서버는 모드와 상관없이 쫓는 팀을 POLICE, 쫓기는 팀을 ROBBER 로 준다(BE v4.5.0 부터 안에서는 CHASER, RUNNER).
+ * 서버는 모드와 상관없이 쫓는 팀을 CHASER, 쫓기는 팀을 RUNNER 로 준다. 예전에는 POLICE, ROBBER 로 줬다(BE #271 에서 바뀜, 웹 #388).
  * 화면 이름은 앱과 같게 모드를 보고 정한다(앱 lib/core/constants/game_mode.dart, l10n gameTeam*, gameMode*).
  * node --test 로 바로 돌리므로 다른 모듈을 부르지 않는다.
  */
@@ -33,20 +33,20 @@ export function modeLabel(value: string | null | undefined): string {
  */
 export const showModeTag = (value: string | null | undefined): boolean => modeOf(value) !== "COPS_AND_ROBBERS";
 
-type Side = "POLICE" | "ROBBER";
+type Side = "CHASER" | "RUNNER";
 
 const TEAM: Record<GameModeKey, Record<Side, string>> = {
-  COPS_AND_ROBBERS: { POLICE: "경찰", ROBBER: "도둑" },
-  TAG: { POLICE: "술래", ROBBER: "도망자" },
-  ZOMBIE: { POLICE: "좀비", ROBBER: "생존자" },
+  COPS_AND_ROBBERS: { CHASER: "경찰", RUNNER: "도둑" },
+  TAG: { CHASER: "술래", RUNNER: "도망자" },
+  ZOMBIE: { CHASER: "좀비", RUNNER: "생존자" },
 };
 
 /** 모드를 모를 때(여러 모드를 합친 값, 새 모드) 쓰는 이름 */
-const ANY_TEAM: Record<Side, string> = { POLICE: "쫓는 팀", ROBBER: "쫓기는 팀" };
+const ANY_TEAM: Record<Side, string> = { CHASER: "쫓는 팀", RUNNER: "쫓기는 팀" };
 
 /** 팀 이름. 경찰/도둑, 술래/도망자, 좀비/생존자 */
 export function teamName(mode: string | null | undefined, team: string | null | undefined): string {
-  if (team !== "POLICE" && team !== "ROBBER") return team ?? "-";
+  if (team !== "CHASER" && team !== "RUNNER") return team ?? "-";
   const m = modeOf(mode);
   return m ? TEAM[m][team] : ANY_TEAM[team];
 }
@@ -78,10 +78,10 @@ export function endReasonLabel(mode: string | null | undefined, reason: string |
       return m === "COPS_AND_ROBBERS" ? "전원 체포" : m === "ZOMBIE" ? "모두 감염" : "모두 잡힘";
     case "TIME_OVER":
       return "시간 종료";
-    case "POLICE_FORFEITED":
-      return `${m ? TEAM[m].POLICE : ANY_TEAM.POLICE} 기권`;
-    case "ROBBER_FORFEITED":
-      return `${m ? TEAM[m].ROBBER : ANY_TEAM.ROBBER} 기권`;
+    case "CHASER_FORFEITED":
+      return `${m ? TEAM[m].CHASER : ANY_TEAM.CHASER} 기권`;
+    case "RUNNER_FORFEITED":
+      return `${m ? TEAM[m].RUNNER : ANY_TEAM.RUNNER} 기권`;
     default:
       return reason;
   }
@@ -104,11 +104,11 @@ export function caughtLabel(mode: string | null | undefined): string {
 type HistoryPerson = { readonly team: string; readonly infectedAt?: string | null };
 
 /**
- * 처음 편. 좀비 판은 감염되면 팀이 POLICE 로 바뀌어 끝난 뒤의 팀으로는 처음 편을 알 수 없다.
- * 감염 시각이 있으면 처음엔 생존자(ROBBER)였다. 다른 모드는 팀이 바뀌지 않는다
+ * 처음 편. 좀비 판은 감염되면 팀이 CHASER 로 바뀌어 끝난 뒤의 팀으로는 처음 편을 알 수 없다.
+ * 감염 시각이 있으면 처음엔 생존자(RUNNER)였다. 다른 모드는 팀이 바뀌지 않는다
  */
 export function startSide(p: HistoryPerson): string {
-  return p.infectedAt ? "ROBBER" : p.team;
+  return p.infectedAt ? "RUNNER" : p.team;
 }
 
 /**
@@ -118,18 +118,18 @@ export function startSide(p: HistoryPerson): string {
  */
 export function catchSummary(h: {
   readonly gameMode?: string | null;
-  readonly arrestedRobberCount: number;
-  readonly totalRobberCount: number;
+  readonly arrestedRunnerCount: number;
+  readonly totalRunnerCount: number;
   readonly totalArrestCount?: number | null;
   readonly participants: readonly HistoryPerson[];
 }): { label: string; value: number; total: number | null } {
   const mode = modeOf(h.gameMode);
   if (mode === "ZOMBIE") {
     if (h.participants.length === 0) return { label: "감염", value: h.totalArrestCount ?? 0, total: null };
-    const runners = h.participants.filter((p) => startSide(p) === "ROBBER");
+    const runners = h.participants.filter((p) => startSide(p) === "RUNNER");
     return { label: "감염", value: runners.filter((p) => p.infectedAt).length, total: runners.length };
   }
-  return { label: mode === "TAG" ? "잡힘" : "체포", value: h.arrestedRobberCount, total: h.totalRobberCount };
+  return { label: mode === "TAG" ? "잡힘" : "체포", value: h.arrestedRunnerCount, total: h.totalRunnerCount };
 }
 
 /** "체포 2/5", "감염 3/6" */
@@ -139,7 +139,7 @@ export function catchText(s: { label: string; value: number; total: number | nul
 
 /** "경찰 2 · 도둑 5", "좀비 1 · 생존자 6" */
 export function teamsText(mode: string | null | undefined, police: number, robber: number): string {
-  return `${teamName(mode, "POLICE")} ${police} · ${teamName(mode, "ROBBER")} ${robber}`;
+  return `${teamName(mode, "CHASER")} ${police} · ${teamName(mode, "RUNNER")} ${robber}`;
 }
 
 /**
@@ -153,6 +153,6 @@ export function modeShare(
   return GAME_MODES.map((mode) => {
     const mine = games.filter((g) => modeOf(g.gameMode) === mode);
     const rated = mine.filter((g) => g.isEventGame !== true);
-    return { mode, count: mine.length, rated: rated.length, chaserWins: rated.filter((g) => g.winnerTeam === "POLICE").length };
+    return { mode, count: mine.length, rated: rated.length, chaserWins: rated.filter((g) => g.winnerTeam === "CHASER").length };
   });
 }

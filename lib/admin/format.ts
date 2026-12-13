@@ -69,15 +69,15 @@ export const DEVICE_LABEL: Record<string, string> = {
 };
 
 export const TEAM_LABEL: Record<string, string> = {
-  POLICE: "경찰",
-  ROBBER: "도둑",
+  CHASER: "경찰",
+  RUNNER: "도둑",
 };
 
 export const PARTICIPANT_STATUS_LABEL: Record<string, string> = {
   WAITING: "대기",
   ALIVE: "생존",
   JAILED: "수감",
-  POLICE_WAITING: "경찰 대기",
+  CHASER_WAITING: "경찰 대기",
 };
 
 export const GAME_STATUS_LABEL: Record<string, string> = {
@@ -90,8 +90,8 @@ export const GAME_STATUS_LABEL: Record<string, string> = {
 export const END_REASON_LABEL: Record<string, string> = {
   ALL_ARRESTED: "전원 체포",
   TIME_OVER: "시간 종료",
-  POLICE_FORFEITED: "경찰 기권", // 경찰이 다 나가서 도둑 승
-  ROBBER_FORFEITED: "도둑 기권", // 생존 도둑이 다 나가서 경찰 승
+  CHASER_FORFEITED: "경찰 기권", // 경찰이 다 나가서 도둑 승
+  RUNNER_FORFEITED: "도둑 기권", // 생존 도둑이 다 나가서 경찰 승
 };
 
 export const REPORT_TYPE_LABEL: Record<string, string> = {

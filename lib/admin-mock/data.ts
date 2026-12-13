@@ -5,18 +5,18 @@
 export type SocialType = "KAKAO" | "GOOGLE" | "APPLE";
 export type Role = "USER" | "ADMIN";
 export type DeviceType = "IOS" | "ANDROID";
-export type Team = "POLICE" | "ROBBER";
+export type Team = "CHASER" | "RUNNER";
 export type ParticipantStatus =
   | "WAITING"
   | "ALIVE"
   | "JAILED"
-  | "POLICE_WAITING";
+  | "CHASER_WAITING";
 export type GameStatus = "WAITING" | "IN_PROGRESS" | "FINISHED" | "CANCELED";
 export type GameEndReason =
   | "ALL_ARRESTED"
   | "TIME_OVER"
-  | "POLICE_FORFEITED"
-  | "ROBBER_FORFEITED";
+  | "CHASER_FORFEITED"
+  | "RUNNER_FORFEITED";
 
 export interface MockDevice {
   deviceType: DeviceType;
@@ -64,9 +64,9 @@ export interface MockArea {
 export interface MockResult {
   winnerTeam: Team;
   endReason: GameEndReason;
-  totalPoliceCount: number;
-  totalRobberCount: number;
-  arrestedRobberCount: number;
+  totalChaserCount: number;
+  totalRunnerCount: number;
+  arrestedRunnerCount: number;
   durationSeconds: number;
   // 라운드 목록(results)에서만 쓰인다. roundNumber 컬럼 이전 기록은 null.
   roundNumber?: number | null;
@@ -79,7 +79,7 @@ export interface MockGame {
   status: GameStatus;
   roundDurationMinutes: number;
   locationRevealIntervalMinutes: number;
-  policeWaitMinutes: number;
+  chaserWaitMinutes: number;
   maxParticipants: number;
   isEventGame: boolean;
   // 게임 모드(BE v4.6.0, #379). 다섯 방에 하나는 좀비, 하나는 술래잡기
@@ -241,13 +241,13 @@ const STATUS_POOL: GameStatus[] = [
 const END_REASONS: readonly GameEndReason[] = [
   "ALL_ARRESTED",
   "TIME_OVER",
-  "POLICE_FORFEITED",
-  "ROBBER_FORFEITED",
+  "CHASER_FORFEITED",
+  "RUNNER_FORFEITED",
 ];
 const P_STATUS_ACTIVE: readonly ParticipantStatus[] = [
   "ALIVE",
   "JAILED",
-  "POLICE_WAITING",
+  "CHASER_WAITING",
 ];
 
 function makeInviteCode(): string {
@@ -350,15 +350,15 @@ for (let i = 0; i < N_GAMES; i++) {
     let team: Team | null = null;
     if (teamAssigned) {
       // 대략 1:2 (경찰:도둑). 좀비는 처음 좀비가 적어 1:4
-      team = idx % (gameMode === "ZOMBIE" ? 5 : 3) === 0 ? "POLICE" : "ROBBER";
-      if (team === "POLICE") policeCount++;
+      team = idx % (gameMode === "ZOMBIE" ? 5 : 3) === 0 ? "CHASER" : "RUNNER";
+      if (team === "CHASER") policeCount++;
       else robberCount++;
     }
     const pStatus: ParticipantStatus =
       status === "WAITING"
         ? "WAITING"
         : status === "FINISHED" || status === "CANCELED"
-          ? team === "ROBBER" && chance(0.5)
+          ? team === "RUNNER" && chance(0.5)
             ? "JAILED"
             : "ALIVE"
           : pick(P_STATUS_ACTIVE);
@@ -377,11 +377,11 @@ for (let i = 0; i < N_GAMES; i++) {
   const result: MockResult | null =
     status === "FINISHED" && area
       ? {
-          winnerTeam: chance(0.5) ? "POLICE" : "ROBBER",
+          winnerTeam: chance(0.5) ? "CHASER" : "RUNNER",
           endReason: pick(END_REASONS),
-          totalPoliceCount: Math.max(1, policeCount),
-          totalRobberCount: Math.max(1, robberCount),
-          arrestedRobberCount: Math.min(
+          totalChaserCount: Math.max(1, policeCount),
+          totalRunnerCount: Math.max(1, robberCount),
+          arrestedRunnerCount: Math.min(
             robberCount,
             Math.floor(robberCount * rand())
           ),
@@ -398,13 +398,13 @@ for (let i = 0; i < N_GAMES; i++) {
       results.push({ ...result!, roundNumber: r, endedAt: createdAt });
     } else {
       results.push({
-        winnerTeam: chance(0.5) ? "POLICE" : "ROBBER",
+        winnerTeam: chance(0.5) ? "CHASER" : "RUNNER",
         endReason: pick(END_REASONS),
-        totalPoliceCount: result!.totalPoliceCount,
-        totalRobberCount: result!.totalRobberCount,
-        arrestedRobberCount: Math.min(
-          result!.totalRobberCount,
-          Math.floor(result!.totalRobberCount * rand())
+        totalChaserCount: result!.totalChaserCount,
+        totalRunnerCount: result!.totalRunnerCount,
+        arrestedRunnerCount: Math.min(
+          result!.totalRunnerCount,
+          Math.floor(result!.totalRunnerCount * rand())
         ),
         durationSeconds: roundDurationMinutes * 60 - range(0, 300),
         roundNumber: r,
@@ -419,11 +419,11 @@ for (let i = 0; i < N_GAMES; i++) {
     const played = (i % 4) + 1;
     for (let r = 1; r <= played; r += 1) {
       results.push({
-        winnerTeam: r % 2 ? "POLICE" : "ROBBER",
+        winnerTeam: r % 2 ? "CHASER" : "RUNNER",
         endReason: END_REASONS[r % END_REASONS.length],
-        totalPoliceCount: 2,
-        totalRobberCount: 3,
-        arrestedRobberCount: r % 4,
+        totalChaserCount: 2,
+        totalRunnerCount: 3,
+        arrestedRunnerCount: r % 4,
         durationSeconds: roundDurationMinutes * 60 - 60 * r,
         roundNumber: r,
         endedAt: createdAt,
@@ -437,7 +437,7 @@ for (let i = 0; i < N_GAMES; i++) {
     status,
     roundDurationMinutes,
     locationRevealIntervalMinutes: pick([1, 2, 3, 5]),
-    policeWaitMinutes: pick([0, 1, 2, 3]),
+    chaserWaitMinutes: pick([0, 1, 2, 3]),
     maxParticipants,
     // 이벤트 게임은 경찰과 도둑만(BE GameMode.supportsEventGame)
     isEventGame: chance(0.15) && gameMode === "COPS_AND_ROBBERS",
@@ -627,7 +627,7 @@ export function getGame(id: string) {
     status: game.status,
     roundDurationMinutes: game.roundDurationMinutes,
     locationRevealIntervalMinutes: game.locationRevealIntervalMinutes,
-    policeWaitMinutes: game.policeWaitMinutes,
+    chaserWaitMinutes: game.chaserWaitMinutes,
     maxParticipants: game.maxParticipants,
     isEventGame: game.isEventGame,
     gameMode: game.gameMode,

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<f72ed6eda2ec2d7842497274b2a40c04>>
+ * @generated SignedSource<<1744afb8baf2985f96424ef9a3047d0e>>
  * @lightSyntaxTransform
  */
 
@@ -8,7 +8,7 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type GameEndReason = "ALL_ARRESTED" | "POLICE_FORFEITED" | "ROBBER_FORFEITED" | "TIME_OVER" | "%future added value";
+export type GameEndReason = "ALL_ARRESTED" | "CHASER_FORFEITED" | "RUNNER_FORFEITED" | "TIME_OVER" | "%future added value";
 export type AdminDashboard$variables = Record<PropertyKey, never>;
 export type AdminDashboard$data = {
   readonly adminDashboard: {
@@ -23,8 +23,8 @@ export type AdminDashboard$data = {
     readonly totalUserCount: number;
     readonly weeklyGameCount: number;
     readonly winRateByTeam: {
-      readonly policeWinRate: number;
-      readonly robberWinRate: number;
+      readonly chaserWinRate: number;
+      readonly runnerWinRate: number;
     };
   };
 };
@@ -122,14 +122,14 @@ var v0 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
-            "name": "policeWinRate",
+            "name": "chaserWinRate",
             "storageKey": null
           },
           {
             "alias": null,
             "args": null,
             "kind": "ScalarField",
-            "name": "robberWinRate",
+            "name": "runnerWinRate",
             "storageKey": null
           }
         ],
@@ -157,16 +157,16 @@ return {
     "selections": (v0/*:: as any*/)
   },
   "params": {
-    "cacheID": "068173ff888b49c10f576b23142c56bf",
+    "cacheID": "f96a62d4f7354b1a0fc834176692cd25",
     "id": null,
     "metadata": {},
     "name": "AdminDashboard",
     "operationKind": "query",
-    "text": "query AdminDashboard {\n  adminDashboard {\n    todayGameCount\n    weeklyGameCount\n    inProgressGameCount\n    totalUserCount\n    todayNewUserCount\n    averageGameDurationSeconds\n    endReasonDistribution {\n      endReason\n      count\n    }\n    winRateByTeam {\n      policeWinRate\n      robberWinRate\n    }\n  }\n}\n"
+    "text": "query AdminDashboard {\n  adminDashboard {\n    todayGameCount\n    weeklyGameCount\n    inProgressGameCount\n    totalUserCount\n    todayNewUserCount\n    averageGameDurationSeconds\n    endReasonDistribution {\n      endReason\n      count\n    }\n    winRateByTeam {\n      chaserWinRate\n      runnerWinRate\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "8a14de137f9a62949561750e15a9a605";
+(node as any).hash = "8ce6669779fe5872c578a7c14438a47e";
 
 export default node;

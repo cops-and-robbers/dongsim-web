@@ -22,9 +22,9 @@ export const AdminGameHistoriesQuery = graphql`
         roundNumber
         winnerTeam
         endReason
-        totalPoliceCount
-        totalRobberCount
-        arrestedRobberCount
+        totalChaserCount
+        totalRunnerCount
+        arrestedRunnerCount
         totalArrestCount
         durationSeconds
         areaType

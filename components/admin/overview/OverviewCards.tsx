@@ -13,7 +13,7 @@ import { fetchOverview } from "@/lib/admin/overviewClient";
 
 export type { LiveValues };
 
-const REASON_COLOR: Record<string, string> = { ALL_ARRESTED: "var(--sd-info)", TIME_OVER: "var(--sd-positive)", ROBBER_FORFEITED: "var(--sd-warning)", POLICE_FORFEITED: "var(--sd-critical)" };
+const REASON_COLOR: Record<string, string> = { ALL_ARRESTED: "var(--sd-info)", TIME_OVER: "var(--sd-positive)", RUNNER_FORFEITED: "var(--sd-warning)", CHASER_FORFEITED: "var(--sd-critical)" };
 const STATUS_LABEL: Record<string, string> = { WAITING: "대기", IN_PROGRESS: "진행 중", FINISHED: "끝남", CANCELLED: "취소" };
 
 /** 넓은 화면은 한 줄 네 칸, 그보다 좁으면 두 칸 */

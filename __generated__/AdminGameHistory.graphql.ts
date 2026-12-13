@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<fd55da77913e1ab997081262bb8c0e0d>>
+ * @generated SignedSource<<ac8c066f51796eca3992bcea59215237>>
  * @lightSyntaxTransform
  */
 
@@ -9,10 +9,10 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type AreaType = "CIRCLE" | "POLYGON" | "%future added value";
-export type GameEndReason = "ALL_ARRESTED" | "POLICE_FORFEITED" | "ROBBER_FORFEITED" | "TIME_OVER" | "%future added value";
+export type GameEndReason = "ALL_ARRESTED" | "CHASER_FORFEITED" | "RUNNER_FORFEITED" | "TIME_OVER" | "%future added value";
 export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
-export type ParticipantStatus = "ALIVE" | "JAILED" | "POLICE_WAITING" | "WAITING" | "%future added value";
-export type Team = "POLICE" | "ROBBER" | "%future added value";
+export type ParticipantStatus = "ALIVE" | "CHASER_WAITING" | "JAILED" | "WAITING" | "%future added value";
+export type Team = "CHASER" | "RUNNER" | "%future added value";
 export type AdminGameHistory$variables = {
   id: string;
 };
@@ -36,7 +36,7 @@ export type AdminGameHistory$data = {
       readonly playgroundRadiusInMeters: number | null | undefined;
     } | null | undefined;
     readonly areaType: AreaType;
-    readonly arrestedRobberCount: number;
+    readonly arrestedRunnerCount: number;
     readonly createdAt: string;
     readonly durationSeconds: number;
     readonly endReason: GameEndReason;
@@ -61,8 +61,8 @@ export type AdminGameHistory$data = {
     readonly shrinkFinalRadiusInMeters: number | null | undefined;
     readonly startedAt: string | null | undefined;
     readonly totalArrestCount: number;
-    readonly totalPoliceCount: number;
-    readonly totalRobberCount: number;
+    readonly totalChaserCount: number;
+    readonly totalRunnerCount: number;
     readonly winnerTeam: Team;
   };
 };
@@ -156,21 +156,21 @@ v3 = [
         "alias": null,
         "args": null,
         "kind": "ScalarField",
-        "name": "totalPoliceCount",
+        "name": "totalChaserCount",
         "storageKey": null
       },
       {
         "alias": null,
         "args": null,
         "kind": "ScalarField",
-        "name": "totalRobberCount",
+        "name": "totalRunnerCount",
         "storageKey": null
       },
       {
         "alias": null,
         "args": null,
         "kind": "ScalarField",
-        "name": "arrestedRobberCount",
+        "name": "arrestedRunnerCount",
         "storageKey": null
       },
       {
@@ -407,16 +407,16 @@ return {
     "selections": (v3/*:: as any*/)
   },
   "params": {
-    "cacheID": "d3039449bc604d3e712a9d55c16cc483",
+    "cacheID": "c57a88fbb710a7e3e1c28cd62d47caa5",
     "id": null,
     "metadata": {},
     "name": "AdminGameHistory",
     "operationKind": "query",
-    "text": "query AdminGameHistory(\n  $id: ID!\n) {\n  adminGameHistory(id: $id) {\n    id\n    gameId\n    roundNumber\n    winnerTeam\n    endReason\n    totalPoliceCount\n    totalRobberCount\n    arrestedRobberCount\n    totalArrestCount\n    durationSeconds\n    areaType\n    createdAt\n    startedAt\n    endedAt\n    locationRevealIntervalMinutes\n    shrinkFinalRadiusInMeters\n    gameMode\n    isEventGame\n    hostUserId\n    area {\n      areaType\n      playgroundCenterLat\n      playgroundCenterLng\n      playgroundRadiusInMeters\n      jailCenterLat\n      jailCenterLng\n      jailRadiusInMeters\n      playgroundPolygon {\n        latitude\n        longitude\n      }\n      jailPolygon {\n        latitude\n        longitude\n      }\n    }\n    participants {\n      userId\n      nickname\n      team\n      status\n      leftAt\n      arrestCount\n      arrestedCount\n      infectedAt\n    }\n  }\n}\n"
+    "text": "query AdminGameHistory(\n  $id: ID!\n) {\n  adminGameHistory(id: $id) {\n    id\n    gameId\n    roundNumber\n    winnerTeam\n    endReason\n    totalChaserCount\n    totalRunnerCount\n    arrestedRunnerCount\n    totalArrestCount\n    durationSeconds\n    areaType\n    createdAt\n    startedAt\n    endedAt\n    locationRevealIntervalMinutes\n    shrinkFinalRadiusInMeters\n    gameMode\n    isEventGame\n    hostUserId\n    area {\n      areaType\n      playgroundCenterLat\n      playgroundCenterLng\n      playgroundRadiusInMeters\n      jailCenterLat\n      jailCenterLng\n      jailRadiusInMeters\n      playgroundPolygon {\n        latitude\n        longitude\n      }\n      jailPolygon {\n        latitude\n        longitude\n      }\n    }\n    participants {\n      userId\n      nickname\n      team\n      status\n      leftAt\n      arrestCount\n      arrestedCount\n      infectedAt\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "85ca6238d4dba608b6d0f3cdd89e1c0d";
+(node as any).hash = "3cd7bab4f281d1a2e9d4ec5806903600";
 
 export default node;

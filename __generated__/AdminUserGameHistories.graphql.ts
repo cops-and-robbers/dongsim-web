@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<b699fed0b5da053212a5089c4b63478e>>
+ * @generated SignedSource<<c7c2f81ae90e201c0d512d3f3c58e8f3>>
  * @lightSyntaxTransform
  */
 
@@ -8,9 +8,9 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type GameEndReason = "ALL_ARRESTED" | "POLICE_FORFEITED" | "ROBBER_FORFEITED" | "TIME_OVER" | "%future added value";
+export type GameEndReason = "ALL_ARRESTED" | "CHASER_FORFEITED" | "RUNNER_FORFEITED" | "TIME_OVER" | "%future added value";
 export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
-export type Team = "POLICE" | "ROBBER" | "%future added value";
+export type Team = "CHASER" | "RUNNER" | "%future added value";
 export type AdminUserGameHistories$variables = {
   id: string;
   limit: number;

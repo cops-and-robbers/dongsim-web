@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<be3eef9cd154f85ad1e425f614e9418f>>
+ * @generated SignedSource<<0a5a54e2c0f1f81201da0ed41b6d68c2>>
  * @lightSyntaxTransform
  */
 
@@ -10,9 +10,9 @@
 import { ConcreteRequest } from 'relay-runtime';
 export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
 export type GameStatus = "CANCELED" | "FINISHED" | "IN_PROGRESS" | "WAITING" | "%future added value";
-export type ParticipantStatus = "ALIVE" | "JAILED" | "POLICE_WAITING" | "WAITING" | "%future added value";
+export type ParticipantStatus = "ALIVE" | "CHASER_WAITING" | "JAILED" | "WAITING" | "%future added value";
 export type SortDirection = "ASC" | "DESC" | "%future added value";
-export type Team = "POLICE" | "ROBBER" | "%future added value";
+export type Team = "CHASER" | "RUNNER" | "%future added value";
 export type AdminLiveRooms$variables = {
   page?: number | null | undefined;
   size?: number | null | undefined;

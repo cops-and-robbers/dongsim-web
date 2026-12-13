@@ -14,11 +14,11 @@ export function Avatar({
 }) {
   const style = { width: size, height: size };
 
-  if (team === "POLICE" || team === "ROBBER") {
+  if (team === "CHASER" || team === "RUNNER") {
     const src =
-      team === "POLICE" ? "/characters/police.svg" : "/characters/robber.svg";
+      team === "CHASER" ? "/characters/police.svg" : "/characters/robber.svg";
     const tint =
-      team === "POLICE"
+      team === "CHASER"
         ? "bg-sd-info-weak"
         : "bg-sd-positive-weak";
     return (

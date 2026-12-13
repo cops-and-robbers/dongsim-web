@@ -63,14 +63,14 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
 
   const playing = game.status === "IN_PROGRESS";
   const mode = game.gameMode;
-  const chaser = teamName(mode, "POLICE");
-  const runner = teamName(mode, "ROBBER");
+  const chaser = teamName(mode, "CHASER");
+  const runner = teamName(mode, "RUNNER");
   const caught = caughtLabel(mode);
   // 좀비 대기실은 팀이 정해지지 않았다. 팀 값이 와도 시작 때 다시 뽑으니 한 묶음으로 본다
   const oneGroup = !playing && assignsTeamsAtStart(mode);
   const host = game.participants.find((p) => p.isHost);
-  const police = oneGroup ? [] : game.participants.filter((p) => p.team === "POLICE");
-  const robbers = oneGroup ? [] : game.participants.filter((p) => p.team === "ROBBER");
+  const police = oneGroup ? [] : game.participants.filter((p) => p.team === "CHASER");
+  const robbers = oneGroup ? [] : game.participants.filter((p) => p.team === "RUNNER");
   const undecided = game.participants.filter((p) => !police.includes(p) && !robbers.includes(p));
   const jailed = robbers.filter((p) => p.status === "JAILED").length;
   const round = game.results.length + (playing ? 1 : 0);
@@ -155,7 +155,7 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
         <Panel title="라운드" sub={`${round}라운드`}>
           <div className="flex flex-wrap gap-1.5">
             {game.results.map((r, i) => {
-              const cop = r.winnerTeam === "POLICE";
+              const cop = r.winnerTeam === "CHASER";
               return (
                 <span key={r.roundNumber ?? i} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold ${cop ? "bg-sd-info-weak text-sd-info" : "bg-sd-positive-weak text-sd-positive"}`}>
                   <i className="not-italic text-[11.5px] opacity-70 tabular-nums">{r.roundNumber ?? i + 1}</i>
@@ -178,7 +178,7 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
         <KV label="모드">{modeLabel(mode)}</KV>
         <KV label="라운드 시간">{game.roundDurationMinutes}분</KV>
         <KV label="위치 공개 주기">{game.locationRevealIntervalMinutes}분</KV>
-        <KV label={`${chaser} 대기 시간`}>{game.policeWaitMinutes}분</KV>
+        <KV label={`${chaser} 대기 시간`}>{game.chaserWaitMinutes}분</KV>
         <KV label="최대 인원">{game.isEventGame ? "제한 없음" : `${game.maxParticipants}명`}</KV>
       </Panel>
     </>
@@ -199,7 +199,7 @@ function Team({ label, tone, people, caught, userHref, right }: { label: string;
           <Link key={p.userId} href={userHref(p.userId)} className="-mx-2 flex min-w-0 items-center gap-1.5 rounded-[9px] px-2 py-1.5 text-[14px] font-medium text-sd-fg hover:bg-sd-pressed">
             <span className="truncate">{p.nickname}</span>
             {p.isHost && <span className="shrink-0 text-[11px] font-bold text-accent">방장</span>}
-            {p.team === "ROBBER" && p.status === "JAILED" && <span className="shrink-0 text-[11px] font-bold text-sd-critical">{caught}</span>}
+            {p.team === "RUNNER" && p.status === "JAILED" && <span className="shrink-0 text-[11px] font-bold text-sd-critical">{caught}</span>}
           </Link>
         ))}
       </div>

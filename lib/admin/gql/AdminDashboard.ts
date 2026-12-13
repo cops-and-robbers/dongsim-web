@@ -16,8 +16,8 @@ export const AdminDashboardQuery = graphql`
         count
       }
       winRateByTeam {
-        policeWinRate
-        robberWinRate
+        chaserWinRate
+        runnerWinRate
       }
     }
   }

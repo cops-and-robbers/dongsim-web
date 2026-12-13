@@ -53,7 +53,7 @@ const PARTICIPANT_TONE: Record<string, Tone> = {
   ALIVE: "green",
   JAILED: "red",
   WAITING: "slate",
-  POLICE_WAITING: "blue",
+  CHASER_WAITING: "blue",
 };
 
 export function ParticipantStatusBadge({ status }: { status: string }) {
@@ -68,7 +68,7 @@ export function TeamBadge({ team }: { team: string | null | undefined }) {
   if (!team)
     return <span className="text-sd-disabled">-</span>;
   return (
-    <Pill tone={team === "POLICE" ? "blue" : "green"}>
+    <Pill tone={team === "CHASER" ? "blue" : "green"}>
       {labelOf(TEAM_LABEL, team)}
     </Pill>
   );
