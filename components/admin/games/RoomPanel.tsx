@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { fetchQuery, graphql, useFragment, useLazyLoadQuery, useRelayEnvironment } from "react-relay";
 import type { AdminGame } from "@/__generated__/AdminGame.graphql";
 import type { AdminGamePlaceName } from "@/__generated__/AdminGamePlaceName.graphql";
@@ -92,8 +92,9 @@ const settingsFragment = graphql`
  * 방에서 가장 궁금한 건 지금 몇 명이 어떤 상태인지다. 행사 부스에서는 이 숫자를 보며 운영진 도둑을 더 넣을지 정한다.
  * 그다음 부스에서 하는 일(현장 운영), 명단, 라운드 흐름, 바꿀 수 없는 설정 순서.
  * 팀 이름과 숫자는 모드를 따른다(#379). 좀비는 시작할 때 서버가 좀비를 뽑아 대기 중에는 팀을 나누지 않는다
+ * 두 칸 화면은 왼쪽 방 목록을 받을 때마다 다시 그려진다. 받는 값이 같으면 따라 그리지 않게 memo 로 감싼다(#392)
  */
-export function RoomPanel({ id, page = false, userHref }: { id: string; page?: boolean; userHref: (userId: string) => string }) {
+export const RoomPanel = memo(function RoomPanel({ id, page = false, userHref }: { id: string; page?: boolean; userHref: (userId: string) => string }) {
   const data = useLazyLoadQuery<AdminGame>(AdminGameQuery, { id }, { fetchPolicy: "store-and-network" });
   const game = data.adminGame;
   useRecordRecent("game", id, game ? { title: game.inviteCode, detail: `게임 ID ${game.id}` } : null);
@@ -121,7 +122,7 @@ export function RoomPanel({ id, page = false, userHref }: { id: string; page?: b
       <RoomSettings game={game} />
     </>
   );
-}
+});
 
 /**
  * 방을 다시 읽는 곳. 아무것도 그리지 않는다.

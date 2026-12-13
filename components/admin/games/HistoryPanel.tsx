@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { memo } from "react";
 import { useLazyLoadQuery } from "react-relay";
 import type { AdminGameHistory } from "@/__generated__/AdminGameHistory.graphql";
 import type { AdminGameHistoryPlaceName } from "@/__generated__/AdminGameHistoryPlaceName.graphql";
@@ -29,7 +30,8 @@ type Row = History["participants"][number] & { radioSeconds: number | null; isMv
  * 위치, 결과 숫자 세 개, 팀별 기록, 경기 흐름 순서.
  * 팀 이름과 잡기 말은 모드를 따른다(#379, lib/admin/gameMode.ts). 좀비 판은 감염되면 팀이 바뀌어서 처음 편으로 나눈다
  */
-export function HistoryPanel({ id, page = false, userHref }: { id: string; page?: boolean; userHref: (userId: string) => string }) {
+// 두 칸 화면이 방 목록을 받을 때마다 따라 그리지 않게 memo 로 감싼다(#392)
+export const HistoryPanel = memo(function HistoryPanel({ id, page = false, userHref }: { id: string; page?: boolean; userHref: (userId: string) => string }) {
   const data = useLazyLoadQuery<AdminGameHistory>(AdminGameHistoryQuery, { id });
   const h = data.adminGameHistory;
   const mode = h.gameMode;
@@ -114,7 +116,7 @@ export function HistoryPanel({ id, page = false, userHref }: { id: string; page?
       <FlowCard h={h} rows={rows} />
     </>
   );
-}
+});
 
 // 횟수는 오른쪽 정렬 숫자로 쓴다. 점은 세어야 읽히고, 0과 6 이상에서 표기가 바뀌어 한 칸에 모양이 섞였다.
 // 0은 "없음"이 아니라 실제 결과라 지우지 않고 흐리게 둔다. 그래야 0이 아닌 사람이 먼저 눈에 들어온다.
