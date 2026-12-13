@@ -9,7 +9,7 @@ export const AdminGameQuery = graphql`
       status
       roundDurationMinutes
       locationRevealIntervalMinutes
-      policeWaitMinutes
+      chaserWaitMinutes
       maxParticipants
       gameMode
       isEventGame
@@ -25,17 +25,17 @@ export const AdminGameQuery = graphql`
       result {
         winnerTeam
         endReason
-        totalPoliceCount
-        totalRobberCount
-        arrestedRobberCount
+        totalChaserCount
+        totalRunnerCount
+        arrestedRunnerCount
         durationSeconds
       }
       results {
         roundNumber
         winnerTeam
         endReason
-        totalRobberCount
-        arrestedRobberCount
+        totalRunnerCount
+        arrestedRunnerCount
         durationSeconds
         endedAt
       }

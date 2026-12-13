@@ -396,10 +396,10 @@ export function getDashboard() {
     endReasonDistribution: [
       { endReason: "ALL_ARRESTED", count: 41 },
       { endReason: "TIME_OVER", count: 27 },
-      { endReason: "ROBBER_FORFEITED", count: 9 },
-      { endReason: "POLICE_FORFEITED", count: 7 },
+      { endReason: "RUNNER_FORFEITED", count: 9 },
+      { endReason: "CHASER_FORFEITED", count: 7 },
     ],
     // BE 스케일과 동일하게 0~100 퍼센트로 둔다.
-    winRateByTeam: { policeWinRate: 54, robberWinRate: 46 },
+    winRateByTeam: { chaserWinRate: 54, runnerWinRate: 46 },
   };
 }

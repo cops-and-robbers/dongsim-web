@@ -293,15 +293,15 @@ export const handlers = [
       return HttpResponse.json({ errors: [notDeployed("adminGameHistory/participants/isMvp", "isMvp", "AdminGameHistoryParticipant")] });
     }
     const h = queryGameHistory(id);
-    const pick = (team: "POLICE" | "ROBBER") => {
+    const pick = (team: "CHASER" | "RUNNER") => {
       if (h.isEventGame) return null;
       const cands = h.participants.filter((p) => p.team === team && p.leftAt == null);
       if (cands.length === 0) return null;
       return cands.reduce((best, p) =>
-        (team === "POLICE" ? p.arrestCount > best.arrestCount : p.arrestedCount < best.arrestedCount) ? p : best,
+        (team === "CHASER" ? p.arrestCount > best.arrestCount : p.arrestedCount < best.arrestedCount) ? p : best,
       );
     };
-    const winners = new Set([pick("POLICE"), pick("ROBBER")].filter(Boolean));
+    const winners = new Set([pick("CHASER"), pick("RUNNER")].filter(Boolean));
     return HttpResponse.json({ data: { adminGameHistory: { id: h.id, participants: h.participants.map((p) => ({ ...p, isMvp: winners.has(p) })) } } });
   }),
 

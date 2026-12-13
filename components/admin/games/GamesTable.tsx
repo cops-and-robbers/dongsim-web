@@ -184,7 +184,7 @@ function HistoriesTable({
         >
           {pageData.content.map((h, i) => {
             const href = `/admin/games/history/${h.id}`;
-            const cop = h.winnerTeam === "POLICE";
+            const cop = h.winnerTeam === "CHASER";
             const caught = catchSummary(h);
             const host = h.hostUserId ? h.participants.find((p) => p.userId === h.hostUserId)?.nickname : null;
             const place = places.get(h.id);
@@ -204,7 +204,7 @@ function HistoriesTable({
                   {place ? shortPlaceName(place) : <span className="text-sd-disabled">-</span>}
                 </Td>
                 <Td className="whitespace-nowrap tabular-nums text-sd-fg-subtle">
-                  {teamsText(h.gameMode, h.totalPoliceCount, h.totalRobberCount)}
+                  {teamsText(h.gameMode, h.totalChaserCount, h.totalRunnerCount)}
                 </Td>
                 <Td className="whitespace-nowrap text-sd-fg-muted">
                   <ModeTag mode={h.gameMode} always />
@@ -275,8 +275,8 @@ function RoomsTable({ rooms, filtered, ready }: { rooms: readonly LiveRoom[]; fi
       >
         {sorted.map((r, i) => {
           const href = `/admin/games/${r.id}`;
-          const pol = r.people.filter((p) => p.team === "POLICE").length;
-          const rob = r.people.filter((p) => p.team === "ROBBER").length;
+          const pol = r.people.filter((p) => p.team === "CHASER").length;
+          const rob = r.people.filter((p) => p.team === "RUNNER").length;
           // 좀비는 시작할 때 서버가 좀비를 뽑아서 대기실에서는 팀별로 세지 않는다
           const teams = r.live || (pol + rob > 0 && !assignsTeamsAtStart(r.gameMode)) ? teamsText(r.gameMode, pol, rob) : `${r.participantCount}명`;
           return (

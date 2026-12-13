@@ -5,10 +5,10 @@ import type { MockArea, MockLatLng } from "./data";
 export type GameEndReason =
   | "ALL_ARRESTED"
   | "TIME_OVER"
-  | "POLICE_FORFEITED"
-  | "ROBBER_FORFEITED";
-type Team = "POLICE" | "ROBBER";
-type ParticipantStatus = "WAITING" | "ALIVE" | "JAILED" | "POLICE_WAITING";
+  | "CHASER_FORFEITED"
+  | "RUNNER_FORFEITED";
+type Team = "CHASER" | "RUNNER";
+type ParticipantStatus = "WAITING" | "ALIVE" | "JAILED" | "CHASER_WAITING";
 
 export interface MockHistoryParticipant {
   // 탈퇴한 참가자는 null, 닉네임은 "알수없음" (BE #223)
@@ -21,7 +21,7 @@ export interface MockHistoryParticipant {
   arrestedCount: number;
   // 이 라운드에서 쓴 무전 시간(초, BE #239). 무전은 경찰만 써서 도둑은 0
   radioSeconds: number;
-  // 좀비 판에서 감염된 시각(BE v4.6.0). 감염되면 팀이 POLICE 로 바뀌고 상태는 ALIVE 그대로다
+  // 좀비 판에서 감염된 시각(BE v4.6.0). 감염되면 팀이 CHASER 로 바뀌고 상태는 ALIVE 그대로다
   infectedAt: string | null;
 }
 
@@ -30,9 +30,9 @@ export interface MockGameHistory {
   gameId: string;
   winnerTeam: Team;
   endReason: GameEndReason;
-  totalPoliceCount: number;
-  totalRobberCount: number;
-  arrestedRobberCount: number;
+  totalChaserCount: number;
+  totalRunnerCount: number;
+  arrestedRunnerCount: number;
   totalArrestCount: number;
   durationSeconds: number;
   areaType: "CIRCLE" | "POLYGON";
@@ -134,24 +134,24 @@ const NICKS = [
 
 // 종료 사유별 승리팀은 백엔드 로직과 동일하게 맞춘다.
 const WINNER_BY_REASON: Record<GameEndReason, Team> = {
-  ALL_ARRESTED: "POLICE",
-  TIME_OVER: "ROBBER",
-  POLICE_FORFEITED: "ROBBER",
-  ROBBER_FORFEITED: "POLICE",
+  ALL_ARRESTED: "CHASER",
+  TIME_OVER: "RUNNER",
+  CHASER_FORFEITED: "RUNNER",
+  RUNNER_FORFEITED: "CHASER",
 };
 
 const REASONS: GameEndReason[] = [
   "ALL_ARRESTED",
   "TIME_OVER",
   "ALL_ARRESTED",
-  "ROBBER_FORFEITED",
+  "RUNNER_FORFEITED",
   "TIME_OVER",
   "ALL_ARRESTED",
-  "POLICE_FORFEITED",
+  "CHASER_FORFEITED",
   "TIME_OVER",
   "ALL_ARRESTED",
   "TIME_OVER",
-  "ROBBER_FORFEITED",
+  "RUNNER_FORFEITED",
   "ALL_ARRESTED",
 ];
 
@@ -173,7 +173,7 @@ function buildParticipants(
     out.push({
       userId: String(100 + seq * 10 + i),
       nickname: NICKS[(seq + i) % NICKS.length],
-      team: "POLICE",
+      team: "CHASER",
       status: "ALIVE",
       // 중도 퇴장자는 마지막 경찰 한 명 - 인원 집계(잔존)와 명단 수가 어긋나는
       // 화면을 목에서도 볼 수 있게 한다.
@@ -193,7 +193,7 @@ function buildParticipants(
     out.push({
       userId: withdrawn ? null : String(200 + seq * 10 + i),
       nickname: withdrawn ? "알수없음" : NICKS[(seq + i + 3) % NICKS.length],
-      team: "ROBBER",
+      team: "RUNNER",
       status: jailed ? "JAILED" : "ALIVE",
       leftAt: null,
       arrestCount: 0,
@@ -217,19 +217,19 @@ const histories: MockGameHistory[] = Array.from({ length: HISTORY_COUNT }, (_, i
   const seq = i + 1;
   // 기권 게임은 마지막 이탈자가 이미 삭제된 뒤에 스냅샷이 찍혀 인원이 0이 된다.
   // 백엔드도 totalCount를 같은 시점에 세므로 스냅샷과 값이 일치한다.
-  const policeCount = endReason === "POLICE_FORFEITED" ? 0 : 2 + (i % 3);
-  const robberCount = endReason === "ROBBER_FORFEITED" ? 1 + (i % 2) : 2 + ((i + 1) % 3);
+  const policeCount = endReason === "CHASER_FORFEITED" ? 0 : 2 + (i % 3);
+  const robberCount = endReason === "RUNNER_FORFEITED" ? 1 + (i % 2) : 2 + ((i + 1) % 3);
   const arrestedCount =
     endReason === "ALL_ARRESTED"
       ? robberCount
-      : endReason === "ROBBER_FORFEITED"
+      : endReason === "RUNNER_FORFEITED"
         ? robberCount
         : i % 2;
 
   const areaType: "CIRCLE" | "POLYGON" = i % 3 === 0 ? "POLYGON" : "CIRCLE";
 
   // 세 번째마다 경찰 한 명이 중도 퇴장한 기록으로 둔다.
-  // 인원 집계(totalPoliceCount)는 BE 처럼 종료 시점 잔존 인원만 센다.
+  // 인원 집계(totalChaserCount)는 BE 처럼 종료 시점 잔존 인원만 센다.
   const leftPolice = policeCount > 1 && seq % 3 === 0 ? 1 : 0;
   const leftPoliceAt = leftPolice ? daysAgo(i, 13 + (i % 8), 25) : null;
   const durationSeconds = 420 + i * 63;
@@ -240,9 +240,9 @@ const histories: MockGameHistory[] = Array.from({ length: HISTORY_COUNT }, (_, i
     gameId: String(1000 + seq),
     winnerTeam: WINNER_BY_REASON[endReason],
     endReason,
-    totalPoliceCount: policeCount - leftPolice,
-    totalRobberCount: robberCount,
-    arrestedRobberCount: arrestedCount,
+    totalChaserCount: policeCount - leftPolice,
+    totalRunnerCount: robberCount,
+    arrestedRunnerCount: arrestedCount,
     totalArrestCount: arrestedCount + (i % 2),
     durationSeconds,
     areaType,
@@ -265,22 +265,22 @@ const histories: MockGameHistory[] = Array.from({ length: HISTORY_COUNT }, (_, i
 });
 
 // 술래잡기, 좀비 판을 서버가 남기는 모양으로 바꾼다(#379). 이벤트 게임은 경찰과 도둑만 켤 수 있다.
-// 좀비는 잡힌 생존자가 감옥에 가지 않고 감염돼 좀비 팀(POLICE)으로 옮긴다. 끝날 때 인원은 옮긴 뒤로 세고, 수감 인원은 늘 0이다
+// 좀비는 잡힌 생존자가 감옥에 가지 않고 감염돼 좀비 팀(CHASER)으로 옮긴다. 끝날 때 인원은 옮긴 뒤로 세고, 수감 인원은 늘 0이다
 for (const h of histories) {
   if (h.gameMode === "COPS_AND_ROBBERS") continue;
   if (h.isEventGame) h.isEventGame = false;
   if (h.gameMode !== "ZOMBIE") continue;
   let k = 0;
   for (const p of h.participants) {
-    if (p.team !== "ROBBER" || p.status !== "JAILED") continue;
+    if (p.team !== "RUNNER" || p.status !== "JAILED") continue;
     k += 1;
-    p.team = "POLICE";
+    p.team = "CHASER";
     p.status = "ALIVE";
     p.infectedAt = new Date(Date.parse(h.createdAt) + k * 97_000).toISOString();
   }
-  h.totalPoliceCount += k;
-  h.totalRobberCount -= k;
-  h.arrestedRobberCount = 0;
+  h.totalChaserCount += k;
+  h.totalRunnerCount -= k;
+  h.arrestedRunnerCount = 0;
 }
 
 /**
@@ -291,7 +291,7 @@ for (const h of histories) {
 export function queryUserGameHistories(userId: string, limit: number) {
   const total = userId === "1" || userId === "6" ? 45 : userId === "2" ? HISTORY_COUNT : userId === "3" ? 0 : 5;
   return histories.slice(0, Math.min(total, limit)).map((h, i) => {
-    const team: Team = i % 2 === 0 ? h.winnerTeam : h.winnerTeam === "POLICE" ? "ROBBER" : "POLICE";
+    const team: Team = i % 2 === 0 ? h.winnerTeam : h.winnerTeam === "CHASER" ? "RUNNER" : "CHASER";
     return {
       gameResultId: h.id,
       gameId: h.gameId,
@@ -301,8 +301,8 @@ export function queryUserGameHistories(userId: string, limit: number) {
       endReason: h.endReason,
       gameMode: h.gameMode,
       durationSeconds: h.durationSeconds,
-      arrestCount: team === "POLICE" ? i % 4 : 0,
-      arrestedCount: team === "ROBBER" ? i % 3 : 0,
+      arrestCount: team === "CHASER" ? i % 4 : 0,
+      arrestedCount: team === "RUNNER" ? i % 3 : 0,
       isMvp: i % 4 === 0,
       isHost: i % 6 === 1,
       isEventGame: h.gameMode === "COPS_AND_ROBBERS" && i % 7 === 1,

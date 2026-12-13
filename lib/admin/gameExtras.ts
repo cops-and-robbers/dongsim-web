@@ -88,7 +88,7 @@ export function attachMvp<T extends ParticipantKey>(
  * 합계는 줄마다 보이는 분(내림)을 더한다. 초를 다 더해 내리면 줄의 합(1분 + 5분)과 합계(7분)가 어긋나 보인다
  */
 export function radioSummary(rows: readonly { readonly team: string; readonly radioSeconds: number | null }[]) {
-  const police = rows.filter((p) => p.team === "POLICE");
+  const police = rows.filter((p) => p.team === "CHASER");
   const used = police.filter((p) => (p.radioSeconds ?? 0) > 0);
   const minutes = used.reduce((sum, p) => sum + Math.floor((p.radioSeconds ?? 0) / 60), 0);
   return {

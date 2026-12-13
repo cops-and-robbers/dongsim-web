@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<817e710688b461fd7f5d1c83275d9299>>
+ * @generated SignedSource<<0be1b801dab99f16935b0d7bfb3a106c>>
  * @lightSyntaxTransform
  */
 
@@ -8,7 +8,7 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type Team = "POLICE" | "ROBBER" | "%future added value";
+export type Team = "CHASER" | "RUNNER" | "%future added value";
 export type AdminGameHistoryRadio$variables = {
   id: string;
 };

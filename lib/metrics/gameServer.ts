@@ -103,8 +103,8 @@ type History = {
   startedAt: string | null;
   createdAt: string;
   durationSeconds?: number;
-  totalPoliceCount: number;
-  totalRobberCount: number;
+  totalChaserCount: number;
+  totalRunnerCount: number;
   area?: Area;
   participants: { userId: string }[];
 };
@@ -125,9 +125,9 @@ export function kindOf(h: Pick<History, "participants">, staff: Set<string>): Ga
 }
 
 /** 운영진이 아닌 참가자 수와 운영진 수. 명단이 없으면 끝까지 남은 인원 */
-export function headcount(h: Pick<History, "participants" | "totalPoliceCount" | "totalRobberCount">, staff: Set<string>): { visitors: number; staff: number } {
+export function headcount(h: Pick<History, "participants" | "totalChaserCount" | "totalRunnerCount">, staff: Set<string>): { visitors: number; staff: number } {
   const ids = idsOf(h);
-  if (!ids.length) return { visitors: h.totalPoliceCount + h.totalRobberCount, staff: 0 };
+  if (!ids.length) return { visitors: h.totalChaserCount + h.totalRunnerCount, staff: 0 };
   const s = ids.filter((id) => staff.has(id)).length;
   return { visitors: ids.length - s, staff: s };
 }
@@ -237,7 +237,7 @@ async function readAll<T>(read: (page: number) => Promise<{ content: T[]; totalP
 }
 
 const USERS = `query ServerUsers($page: Int!) { adminUsers(page: $page, size: ${PAGE}, sortDirection: DESC) { content { id role createdAt } totalPages } }`;
-const GAMES = `query ServerGames($page: Int!) { adminGameHistories(page: $page, size: ${PAGE}, sortDirection: DESC) { content { id gameId isEventGame hostUserId startedAt createdAt durationSeconds totalPoliceCount totalRobberCount area { playgroundCenterLat playgroundCenterLng playgroundPolygon { latitude longitude } } participants { userId } } totalPages } }`;
+const GAMES = `query ServerGames($page: Int!) { adminGameHistories(page: $page, size: ${PAGE}, sortDirection: DESC) { content { id gameId isEventGame hostUserId startedAt createdAt durationSeconds totalChaserCount totalRunnerCount area { playgroundCenterLat playgroundCenterLng playgroundPolygon { latitude longitude } } participants { userId } } totalPages } }`;
 
 /**
  * 계정과 끝난 판을 전부 읽어 날짜별로 센다. 판은 수백 개 규모라 다 읽어도 몇 쪽이다.

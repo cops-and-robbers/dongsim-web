@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<384b8fc396d0460dcb28583058432af3>>
+ * @generated SignedSource<<18b6f4e1759a48258ab9519aaeec3ab0>>
  * @lightSyntaxTransform
  */
 
@@ -9,11 +9,11 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type AreaType = "CIRCLE" | "POLYGON" | "%future added value";
-export type GameEndReason = "ALL_ARRESTED" | "POLICE_FORFEITED" | "ROBBER_FORFEITED" | "TIME_OVER" | "%future added value";
+export type GameEndReason = "ALL_ARRESTED" | "CHASER_FORFEITED" | "RUNNER_FORFEITED" | "TIME_OVER" | "%future added value";
 export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
-export type ParticipantStatus = "ALIVE" | "JAILED" | "POLICE_WAITING" | "WAITING" | "%future added value";
+export type ParticipantStatus = "ALIVE" | "CHASER_WAITING" | "JAILED" | "WAITING" | "%future added value";
 export type SortDirection = "ASC" | "DESC" | "%future added value";
-export type Team = "POLICE" | "ROBBER" | "%future added value";
+export type Team = "CHASER" | "RUNNER" | "%future added value";
 export type AdminGameHistories$variables = {
   endReason?: GameEndReason | null | undefined;
   gameMode?: GameMode | null | undefined;
@@ -25,7 +25,7 @@ export type AdminGameHistories$data = {
   readonly adminGameHistories: {
     readonly content: ReadonlyArray<{
       readonly areaType: AreaType;
-      readonly arrestedRobberCount: number;
+      readonly arrestedRunnerCount: number;
       readonly createdAt: string;
       readonly durationSeconds: number;
       readonly endReason: GameEndReason;
@@ -45,8 +45,8 @@ export type AdminGameHistories$data = {
       readonly roundNumber: number | null | undefined;
       readonly startedAt: string | null | undefined;
       readonly totalArrestCount: number;
-      readonly totalPoliceCount: number;
-      readonly totalRobberCount: number;
+      readonly totalChaserCount: number;
+      readonly totalRunnerCount: number;
       readonly winnerTeam: Team;
     }>;
     readonly page: number;
@@ -168,21 +168,21 @@ v5 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
-            "name": "totalPoliceCount",
+            "name": "totalChaserCount",
             "storageKey": null
           },
           {
             "alias": null,
             "args": null,
             "kind": "ScalarField",
-            "name": "totalRobberCount",
+            "name": "totalRunnerCount",
             "storageKey": null
           },
           {
             "alias": null,
             "args": null,
             "kind": "ScalarField",
-            "name": "arrestedRobberCount",
+            "name": "arrestedRunnerCount",
             "storageKey": null
           },
           {
@@ -359,16 +359,16 @@ return {
     "selections": (v5/*:: as any*/)
   },
   "params": {
-    "cacheID": "d307bf668aff26d1cd900b36bb8fd314",
+    "cacheID": "bd9735501caeeb94925ff9a90753f1f7",
     "id": null,
     "metadata": {},
     "name": "AdminGameHistories",
     "operationKind": "query",
-    "text": "query AdminGameHistories(\n  $page: Int\n  $size: Int\n  $endReason: GameEndReason\n  $gameMode: GameMode\n  $sortDirection: SortDirection\n) {\n  adminGameHistories(page: $page, size: $size, endReason: $endReason, gameMode: $gameMode, sortDirection: $sortDirection) {\n    content {\n      id\n      gameId\n      roundNumber\n      winnerTeam\n      endReason\n      totalPoliceCount\n      totalRobberCount\n      arrestedRobberCount\n      totalArrestCount\n      durationSeconds\n      areaType\n      createdAt\n      startedAt\n      endedAt\n      gameMode\n      isEventGame\n      hostUserId\n      participants {\n        userId\n        nickname\n        team\n        status\n        infectedAt\n      }\n    }\n    totalElements\n    totalPages\n    page\n    size\n  }\n}\n"
+    "text": "query AdminGameHistories(\n  $page: Int\n  $size: Int\n  $endReason: GameEndReason\n  $gameMode: GameMode\n  $sortDirection: SortDirection\n) {\n  adminGameHistories(page: $page, size: $size, endReason: $endReason, gameMode: $gameMode, sortDirection: $sortDirection) {\n    content {\n      id\n      gameId\n      roundNumber\n      winnerTeam\n      endReason\n      totalChaserCount\n      totalRunnerCount\n      arrestedRunnerCount\n      totalArrestCount\n      durationSeconds\n      areaType\n      createdAt\n      startedAt\n      endedAt\n      gameMode\n      isEventGame\n      hostUserId\n      participants {\n        userId\n        nickname\n        team\n        status\n        infectedAt\n      }\n    }\n    totalElements\n    totalPages\n    page\n    size\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "09b34c74831748221cf87cf6159370b8";
+(node as any).hash = "bc5b9494f69b492b68188e3b67da75df";
 
 export default node;

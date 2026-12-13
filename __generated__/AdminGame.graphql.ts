@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<cbe436876a0571e2268d526b66f811b0>>
+ * @generated SignedSource<<1762fb8915af06e8cef0903507154e08>>
  * @lightSyntaxTransform
  */
 
@@ -9,11 +9,11 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type AreaType = "CIRCLE" | "POLYGON" | "%future added value";
-export type GameEndReason = "ALL_ARRESTED" | "POLICE_FORFEITED" | "ROBBER_FORFEITED" | "TIME_OVER" | "%future added value";
+export type GameEndReason = "ALL_ARRESTED" | "CHASER_FORFEITED" | "RUNNER_FORFEITED" | "TIME_OVER" | "%future added value";
 export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
 export type GameStatus = "CANCELED" | "FINISHED" | "IN_PROGRESS" | "WAITING" | "%future added value";
-export type ParticipantStatus = "ALIVE" | "JAILED" | "POLICE_WAITING" | "WAITING" | "%future added value";
-export type Team = "POLICE" | "ROBBER" | "%future added value";
+export type ParticipantStatus = "ALIVE" | "CHASER_WAITING" | "JAILED" | "WAITING" | "%future added value";
+export type Team = "CHASER" | "RUNNER" | "%future added value";
 export type AdminGame$variables = {
   id: string;
 };
@@ -36,6 +36,7 @@ export type AdminGame$data = {
       }> | null | undefined;
       readonly playgroundRadiusInMeters: number | null | undefined;
     } | null | undefined;
+    readonly chaserWaitMinutes: number;
     readonly createdAt: string;
     readonly gameMode: GameMode;
     readonly id: string;
@@ -50,22 +51,21 @@ export type AdminGame$data = {
       readonly team: Team | null | undefined;
       readonly userId: string;
     }>;
-    readonly policeWaitMinutes: number;
     readonly result: {
-      readonly arrestedRobberCount: number;
+      readonly arrestedRunnerCount: number;
       readonly durationSeconds: number;
       readonly endReason: GameEndReason;
-      readonly totalPoliceCount: number;
-      readonly totalRobberCount: number;
+      readonly totalChaserCount: number;
+      readonly totalRunnerCount: number;
       readonly winnerTeam: Team;
     } | null | undefined;
     readonly results: ReadonlyArray<{
-      readonly arrestedRobberCount: number;
+      readonly arrestedRunnerCount: number;
       readonly durationSeconds: number;
       readonly endReason: GameEndReason;
       readonly endedAt: string | null | undefined;
       readonly roundNumber: number | null | undefined;
-      readonly totalRobberCount: number;
+      readonly totalRunnerCount: number;
       readonly winnerTeam: Team;
     }>;
     readonly roundDurationMinutes: number;
@@ -111,14 +111,14 @@ v4 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "totalRobberCount",
+  "name": "totalRunnerCount",
   "storageKey": null
 },
 v5 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
-  "name": "arrestedRobberCount",
+  "name": "arrestedRunnerCount",
   "storageKey": null
 },
 v6 = {
@@ -192,7 +192,7 @@ v8 = [
         "alias": null,
         "args": null,
         "kind": "ScalarField",
-        "name": "policeWaitMinutes",
+        "name": "chaserWaitMinutes",
         "storageKey": null
       },
       {
@@ -284,7 +284,7 @@ v8 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
-            "name": "totalPoliceCount",
+            "name": "totalChaserCount",
             "storageKey": null
           },
           (v4/*:: as any*/),
@@ -425,16 +425,16 @@ return {
     "selections": (v8/*:: as any*/)
   },
   "params": {
-    "cacheID": "536eb5a6d253be6e9a4db43604fd1378",
+    "cacheID": "8b4c4c789aedd51717d17b30c590118a",
     "id": null,
     "metadata": {},
     "name": "AdminGame",
     "operationKind": "query",
-    "text": "query AdminGame(\n  $id: ID!\n) {\n  adminGame(id: $id) {\n    id\n    inviteCode\n    status\n    roundDurationMinutes\n    locationRevealIntervalMinutes\n    policeWaitMinutes\n    maxParticipants\n    gameMode\n    isEventGame\n    createdAt\n    startedAt\n    participants {\n      userId\n      nickname\n      team\n      status\n      isHost\n    }\n    result {\n      winnerTeam\n      endReason\n      totalPoliceCount\n      totalRobberCount\n      arrestedRobberCount\n      durationSeconds\n    }\n    results {\n      roundNumber\n      winnerTeam\n      endReason\n      totalRobberCount\n      arrestedRobberCount\n      durationSeconds\n      endedAt\n    }\n    area {\n      areaType\n      playgroundCenterLat\n      playgroundCenterLng\n      playgroundRadiusInMeters\n      jailCenterLat\n      jailCenterLng\n      jailRadiusInMeters\n      playgroundPolygon {\n        latitude\n        longitude\n      }\n      jailPolygon {\n        latitude\n        longitude\n      }\n    }\n  }\n}\n"
+    "text": "query AdminGame(\n  $id: ID!\n) {\n  adminGame(id: $id) {\n    id\n    inviteCode\n    status\n    roundDurationMinutes\n    locationRevealIntervalMinutes\n    chaserWaitMinutes\n    maxParticipants\n    gameMode\n    isEventGame\n    createdAt\n    startedAt\n    participants {\n      userId\n      nickname\n      team\n      status\n      isHost\n    }\n    result {\n      winnerTeam\n      endReason\n      totalChaserCount\n      totalRunnerCount\n      arrestedRunnerCount\n      durationSeconds\n    }\n    results {\n      roundNumber\n      winnerTeam\n      endReason\n      totalRunnerCount\n      arrestedRunnerCount\n      durationSeconds\n      endedAt\n    }\n    area {\n      areaType\n      playgroundCenterLat\n      playgroundCenterLng\n      playgroundRadiusInMeters\n      jailCenterLat\n      jailCenterLng\n      jailRadiusInMeters\n      playgroundPolygon {\n        latitude\n        longitude\n      }\n      jailPolygon {\n        latitude\n        longitude\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "183dffec90afc19f86fa95e2ce833b52";
+(node as any).hash = "4fcce56e812226f7c0f6fda82ed8512a";
 
 export default node;

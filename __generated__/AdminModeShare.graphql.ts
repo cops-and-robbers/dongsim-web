@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<64d510cd3b26c69fa2207088eff595fe>>
+ * @generated SignedSource<<9d59152213f52e867fdd80185b581b0a>>
  * @lightSyntaxTransform
  */
 
@@ -9,7 +9,7 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type GameMode = "COPS_AND_ROBBERS" | "TAG" | "ZOMBIE" | "%future added value";
-export type Team = "POLICE" | "ROBBER" | "%future added value";
+export type Team = "CHASER" | "RUNNER" | "%future added value";
 export type AdminModeShare$variables = {
   size?: number | null | undefined;
 };

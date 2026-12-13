@@ -267,7 +267,7 @@ function GameLine({ game, href }: { game: Game; href: string }) {
   const outcome = gameOutcome(game);
   const mode = game.gameMode;
   const zombie = mode === "ZOMBIE";
-  const cop = game.team === "POLICE";
+  const cop = game.team === "CHASER";
   const infected = zombie && cop && game.arrestedCount > 0;
   const words = catchWords(mode);
   const record = !recordCounted(game.endedAt)
