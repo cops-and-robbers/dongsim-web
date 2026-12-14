@@ -33,6 +33,9 @@ function failure(message: string): NextResponse {
   // 0033 전에 보낼 곳이나 언어를 넣으면 칸이 없다
   if (/\b(target|locale)\b/i.test(message) && /column|schema cache/i.test(message))
     return NextResponse.json({ error: "보낼 곳과 언어 칸이 아직 없어요. 0033 마이그레이션을 실행해 주세요." }, { status: 503 });
+  // 0034 전에 메뉴 페이지(게임 소개, 체험하기, 이야기, 팀 소개)를 넣으면 0033 의 검사에 걸린다
+  if (/metrics_links_target_check/i.test(message))
+    return NextResponse.json({ error: "이 페이지로 보내려면 0034 마이그레이션을 실행해 주세요." }, { status: 503 });
   if (/metrics_links|does not exist|schema cache/i.test(message))
     return NextResponse.json({ error: "링크 테이블이 아직 없어요. 0012 마이그레이션을 실행해 주세요." }, { status: 503 });
   return NextResponse.json({ error: message }, { status: 500 });

@@ -23,8 +23,11 @@ const CT_MAX = 30;
 const CODE = /^[a-z0-9][a-z0-9-]{0,22}[a-z0-9]$/;
 const MAX_LABEL = 40;
 
-/** 보낼 곳 (#386). 마이그레이션 0033 의 검사와 같다. download 가 기본이라 그 전에 만든 링크는 지금처럼 간다 */
-export const TARGETS = ["download", "home", "online"] as const;
+/**
+ * 보낼 곳 (#386). 마이그레이션 0034 의 검사와 같다. download 가 기본이라 그 전에 만든 링크는 지금처럼 간다.
+ * download 와 홈 말고는 사이트 위쪽 메뉴(lib/i18n/chrome.ts nav)와 같은 페이지다. 세 언어 모두 같은 주소에 있다
+ */
+export const TARGETS = ["download", "home", "game", "demo", "online", "blog", "team"] as const;
 export type LinkTarget = (typeof TARGETS)[number];
 export const LOCALES = ["ko", "en", "ja"] as const;
 export type LinkLocale = (typeof LOCALES)[number];
@@ -35,7 +38,7 @@ const isLocale = (v: string): v is LinkLocale => (LOCALES as readonly string[]).
 export const hasLocale = (target: LinkTarget): boolean => target !== "download";
 /**
  * 이 링크로 와서 Play 로 설치한 기기를 셀 수 있나. /download 만 꼬리표를 Play referrer 로 넘긴다.
- * 홈과 온라인 게임 소개의 스토어 버튼은 꼬리표 없이 스토어로 가서, 그 설치는 이 링크로 잡히지 않는다
+ * 홈과 메뉴 페이지의 스토어 버튼은 꼬리표 없이 스토어로 가서, 그 설치는 이 링크로 잡히지 않는다
  */
 export const countsInstalls = (target: LinkTarget): boolean => target === "download";
 
@@ -165,7 +168,7 @@ export function pagePath(target: LinkTarget, locale: LinkLocale): string {
   if (target === "download") return "/download";
   const prefix = locale === "ko" ? "" : `/${locale}`;
   if (target === "home") return prefix || "/";
-  return `${prefix}/online`;
+  return `${prefix}/${target}`;
 }
 
 /** /q/<코드> 가 보낼 곳. 꼬리표 순서는 campaign.ts 의 UTM_KEYS 와 같다 */
