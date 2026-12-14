@@ -5,7 +5,7 @@ import { LINK_COLUMNS, isCode, linkPath, toLink } from "@/lib/download/links";
 /**
  * 행사 링크 짧은 주소 /q/<코드> (#171).
  *
- * 어드민에서 등록한 꼬리표를 붙여 고른 페이지로 보낸다(기본 /download, 홈과 온라인 게임 소개는 언어별, #386).
+ * 어드민에서 등록한 꼬리표를 붙여 고른 페이지로 보낸다(기본 /download, 홈과 사이트 메뉴 페이지는 언어별, #386).
  * /download 는 기기를 보고 스토어로 넘기면서 꼬리표를 Play referrer 와 App Store 캠페인 토큰으로 이어 준다(#144).
  * GA4 는 어느 페이지든 들어온 방문의 꼬리표를 잡으니 집계는 지금 쓰는 그대로다.
  *
