@@ -996,9 +996,9 @@ html.theme-switching *::after {
   }
 }
 
-/* 앱 게임 시작 장면 제목·카운트다운 서체 S-Core Dream 7 ExtraBold (데모 전용).
-   원본 cops-and-robbers-FE assets/fonts/SCDream7.otf 에서 시작 장면 문구(ko·en·ja)와 숫자만
-   남겨 줄였다(pyftsubset). 문구가 바뀌면 다시 뽑는다. 일본어는 원본에 글자가 없어 기본 서체로 보인다 */
+/* 앱 게임 시작 장면 제목·카운트다운 서체 S-Core Dream 7 ExtraBold (데모와 구성원 페이지 전용).
+   원본 cops-and-robbers-FE assets/fonts/SCDream7.otf 에서 시작 장면 문구(ko·en·ja), 숫자,
+   구성원 이름과 그 페이지 제목만 남겨 줄였다(pyftsubset). 문구나 구성원이 바뀌면 다시 뽑는다. 일본어는 원본에 글자가 없어 기본 서체로 보인다 */
 @font-face {
   font-family: "SCDream";
   src: url("/fonts/scdream/SCDream7-subset.woff2") format("woff2");
@@ -1032,6 +1032,59 @@ html.theme-switching *::after {
   to {
     transform: translateY(-3px);
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-car-bounce {
+    animation: none;
+  }
+}
+
+/* 구성원 페이지의 마을 (MembersTown). 색은 앱 대기 화면(start_wait_day, night)에서 옮겼다 */
+.members-town,
+.members-town-floor {
+  --town-floor: #e9f2f6;
+}
+.members-town-floor {
+  background: var(--town-floor);
+}
+.dark .members-town-floor {
+  background: #121a30;
+}
+.members-town {
+  --town-cloud: #eff9ff;
+  --town-building: #cdeafe;
+  --town-window: #e8f5fd;
+  --town-tree-top: #ceedc7;
+  --town-tree-mid: #c3e7c3;
+  --town-tree-low: #b3e3c1;
+  --town-trunk: #d9bda0;
+  --town-bush: #b7e2b4;
+  --town-bush2: #bde6c8;
+  --town-grass: #d3efba;
+  --town-petal: #fffdf6;
+  --town-curb: #f0f7fa;
+  --town-curb2: #dfe8ee;
+  --town-line: #d8e3ea;
+  background: linear-gradient(180deg, #c9eafd 0%, #d8f1ff 70%);
+}
+.dark .members-town {
+  --town-floor: #4b5c85;
+  --town-cloud: #3d588e;
+  --town-building: #28447a;
+  --town-window: #e5cd7e;
+  --town-tree-top: #42597a;
+  --town-tree-mid: #2c3a68;
+  --town-tree-low: #142a50;
+  --town-trunk: #6b4536;
+  --town-bush: #15264c;
+  --town-bush2: #153656;
+  --town-grass: #324c63;
+  --town-petal: #e8e6dc;
+  --town-curb: #5c7095;
+  --town-curb2: #3f517b;
+  --town-line: #3b4b74;
+  background: linear-gradient(180deg, #0f2049 0%, #213a74 70%);
 }
 
 /* 앱의 도둑 테마 서체 (목업 전용) - 원본: cops-and-robbers-FE assets/fonts */

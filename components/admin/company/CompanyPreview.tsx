@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PreviewPane } from "@/components/admin/ops/PreviewPane";
 import { SegmentedControl } from "@/components/admin/SegmentedControl";
 import { RecordColumn } from "@/components/team/TeamRecordsSection";
-import CreditsCard from "@/components/team/CreditsCard";
+import ThanksCredits from "@/components/team/ThanksCredits";
 import { getMessages } from "@/lib/i18n/messages";
 import { renderCreditsEmbedHtml } from "@/lib/credits/embed-html";
 import {
@@ -166,9 +166,7 @@ export function CompanyPreview({ board, records, people, edit }: { board: Record
                   <RecordColumn heading={recordBoard === "history" ? copy.historyHeading : copy.awardsHeading} items={rows} reveal={false} />
                 </div>
               ) : (
-                <div className="bg-white p-6 dark:bg-app-black">
-                  <CreditsCard helpers={helpers} />
-                </div>
+                <ThanksCredits helpers={helpers} />
               )}
             </Scaled>
           </div>
