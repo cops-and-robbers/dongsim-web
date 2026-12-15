@@ -10,7 +10,7 @@
 | `/game` | 게임 소개 - 규칙·기능·FAQ | 카피는 `lib/i18n/messages.ts`, `/en`·`/ja` 지원 |
 | `/blog`, `/blog/[slug]` | 팀 블로그 "이야기" | 노션 CMS, `docs/blog-system.md` |
 | `/team` | 회사 소개 - 소개·연혁·수상·QA·구성원 미리보기 | 연혁·수상은 어드민 "동심지키미 소개"(`lib/company/`), 나머지 카피는 `lib/i18n/messages.ts`, `/en`·`/ja` 지원(구성원 미리보기는 ko 전용) |
-| `/team/members` | 구성원 상세 - 멤버 그리드 + 도움 주신 분들 | 멤버 데이터는 `lib/constants.ts`, 도움 주신 분들은 어드민 "동심지키미 소개" |
+| `/team/members` | 구성원 상세 - 경찰차가 지나가는 마을의 멤버 사진(`MembersHero`) + 도와주신 분들(`ThanksCredits`) | 멤버 데이터는 `lib/constants.ts`(이름을 바꾸거나 더하면 `SCDream7-subset.woff2` 도 다시 뽑는다), 도와주신 분들은 어드민 "동심지키미 소개" |
 | `/design` | UI 스타일가이드 | 내부용, 내비·sitemap 미노출 |
 | `/download` | 기기 인식 스토어 리다이렉트 | 부스 QR이 가리키는 곳 |
 | `/join/[code]` | 게임 방 초대 딥링크 | `.well-known` 설정은 `next.config.ts` |
