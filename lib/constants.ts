@@ -36,8 +36,12 @@ export type TeamMember = {
   role: "Frontend" | "Backend" | "Design" | "Marketing";
   bio: string;
   photo: string;
+  /** 사진을 좁게 자를 때 얼굴이 남는 자리(object-position). 없으면 가운데 */
+  photoFocus?: string;
   github?: string;
   instagram?: string;
+  /** 개인 블로그 주소 */
+  blog?: string;
 };
 
 export const FOUNDER: TeamMember = {
@@ -45,6 +49,7 @@ export const FOUNDER: TeamMember = {
   role: "Backend",
   bio: "프로필 준비 중이에요.",
   photo: "/team/jeong.jpeg",
+  photoFocus: "62% 38%",
   github: "https://github.com/SANGHEEJEONG",
 };
 
@@ -54,6 +59,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Frontend",
     bio: "프로필 준비 중이에요.",
     photo: "/team/hong.jpeg",
+    photoFocus: "50% 35%",
     github: "https://github.com/EM-H20",
   },
   {
@@ -61,13 +67,16 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Frontend",
     bio: "프로필 준비 중이에요.",
     photo: "/team/park.jpeg",
+    photoFocus: "90% 40%",
     github: "https://github.com/INSANE-P",
+    blog: "https://chanbin.dev",
   },
   {
     name: "이창희",
     role: "Backend",
     bio: "프로필 준비 중이에요.",
     photo: "/team/lee.jpeg",
+    photoFocus: "50% 58%",
     github: "https://github.com/chxghee",
   },
   {
@@ -75,6 +84,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Backend",
     bio: "프로필 준비 중이에요.",
     photo: "/team/hwang.jpg",
+    photoFocus: "55% 52%",
     github: "https://github.com/HyerimH",
   },
   {
@@ -82,6 +92,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Design",
     bio: "프로필 준비 중이에요.",
     photo: "/team/yoon.jpeg",
+    photoFocus: "45% 42%",
     github: "https://github.com/jihee127",
   },
   {
@@ -89,6 +100,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Design",
     bio: "프로필 준비 중이에요.",
     photo: "/team/kim.jpeg",
+    photoFocus: "42% 70%",
     github: "https://github.com/muchaim811",
   },
   {
@@ -96,6 +108,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     role: "Marketing",
     bio: "프로필 준비 중이에요.",
     photo: "/team/choi.jpeg",
+    photoFocus: "50% 62%",
   },
 ];
 

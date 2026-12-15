@@ -3,7 +3,7 @@
  * 캐릭터에 맞춘 모티프로, currentColor 기반이라 부모 텍스트 색상을 따라감.
  *
  * 동일 SVG가 여러 곳(HeroSection, CharactersSection, FeaturesSection, PhoneMockup,
- * TeamGridSection)에서 쓰이므로 path 문자열을 단일 원본으로 export 해 재사용한다.
+ * ThanksCredits)에서 쓰이므로 path 문자열을 단일 원본으로 export 해 재사용한다.
  * 한 화면에서 다수 렌더할 땐 이 문자열을 `<symbol>+<use>`로 정의·참조하면 효율적이다.
  */
 
