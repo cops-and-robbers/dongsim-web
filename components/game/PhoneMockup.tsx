@@ -9,8 +9,6 @@ export { LocationMockup, ShrinkMockup } from "./mockups/LocationMockup";
 export { ResultMockup } from "./mockups/ResultMockup";
 export { QrMockup } from "./mockups/QrMockup";
 export { ChatMockup } from "./mockups/ChatMockup";
-// v3 출시와 함께 배치할 화면들 (#67) - 컴포넌트만 준비, 페이지 배치는 출시 시점에
-export { CreateRoomMockup } from "./mockups/CreateRoomMockup";
 export {
   CommunityChatMockup,
   CommunityListMockup,

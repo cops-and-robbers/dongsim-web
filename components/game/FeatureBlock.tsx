@@ -11,15 +11,23 @@ import {
   CommunityListMockup,
   CommunityChatMockup,
 } from "./PhoneMockup";
-import { LazyMvpMockup } from "./mockups/LazySceneMockups";
+import {
+  LazyModeMockup,
+  LazyMvpMockup,
+  LazyRadioMockup,
+  LazyZombieMockup,
+} from "./mockups/LazySceneMockups";
 import type { GameMockup } from "@/lib/constants";
 import type { Messages } from "@/lib/i18n/messages";
 
 const MOCKUPS = {
+  mode: <LazyModeMockup />,
+  zombie: <LazyZombieMockup />,
   zone: <ZoneMockup />,
   shrink: <ShrinkMockup />,
   location: <LocationMockup />,
   qr: <QrMockup />,
+  radio: <LazyRadioMockup />,
   chat: <ChatMockup />,
   result: <ResultMockup />,
   mvp: <LazyMvpMockup />,

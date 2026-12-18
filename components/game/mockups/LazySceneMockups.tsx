@@ -14,3 +14,18 @@ export const LazyMvpMockup = dynamic(
   () => import("./SceneMockups").then((m) => m.MvpMockup),
   { ssr: false },
 );
+
+export const LazyModeMockup = dynamic(
+  () => import("./ModeMockups").then((m) => m.ModeMockup),
+  { ssr: false },
+);
+
+export const LazyZombieMockup = dynamic(
+  () => import("./ModeMockups").then((m) => m.ZombieMockup),
+  { ssr: false },
+);
+
+export const LazyRadioMockup = dynamic(
+  () => import("./ModeMockups").then((m) => m.RadioMockup),
+  { ssr: false },
+);

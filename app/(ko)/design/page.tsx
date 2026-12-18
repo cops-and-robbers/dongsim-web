@@ -14,12 +14,16 @@ import {
   ChatMockup,
   CommunityChatMockup,
   CommunityListMockup,
-  CreateRoomMockup,
   LocationMockup,
   PhoneFrame,
   QrMockup,
   ZoneMockup,
 } from "@/components/game/PhoneMockup";
+import {
+  LazyModeMockup,
+  LazyRadioMockup,
+  LazyZombieMockup,
+} from "@/components/game/mockups/LazySceneMockups";
 
 // 내부용 스타일가이드 - 디자인 토큰과 UI 프리미티브를 한 페이지에 전시한다.
 // 실제 프로덕션 컴포넌트를 그대로 렌더하므로 코드와 항상 동기화된다.
@@ -252,14 +256,16 @@ export default function DesignPage() {
 
         <Section
           title="폰 목업"
-          hint="game/mockups - 앱 실측값 목업. 위 4종은 /game 게재 중, 아래 3종은 v3 출시 대기(#67). 테마를 바꾸면 경찰/도둑 시점이 전환돼요"
+          hint="game/mockups - 앱 실측값 목업. /game 기능 소개에 쓰는 화면들. 테마를 바꾸면 경찰/도둑 시점이 전환돼요"
         >
           <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-4">
             <PhoneFrame><ZoneMockup /></PhoneFrame>
             <PhoneFrame><LocationMockup /></PhoneFrame>
             <PhoneFrame><QrMockup /></PhoneFrame>
             <PhoneFrame><ChatMockup /></PhoneFrame>
-            <PhoneFrame><CreateRoomMockup /></PhoneFrame>
+            <PhoneFrame><LazyModeMockup /></PhoneFrame>
+            <PhoneFrame><LazyZombieMockup /></PhoneFrame>
+            <PhoneFrame><LazyRadioMockup /></PhoneFrame>
             <PhoneFrame><CommunityListMockup /></PhoneFrame>
             <PhoneFrame><CommunityChatMockup /></PhoneFrame>
           </div>
