@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Container from "@/components/ui/Container";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import { SHOEPRINT_PATH } from "@/components/icons/Footprint";
@@ -107,6 +108,28 @@ function ShoeprintVisual() {
   );
 }
 
+// 모드 세 가지 - 앱의 모드 고르기 카드와 같은 그림. 올려 두면 차례로 떠오른다
+function ModeVisual() {
+  const modes = [
+    { src: "/characters/robber-jailed.svg", delay: "delay-0" },
+    { src: "/demo/start_chase_robber.svg", delay: "delay-75" },
+    { src: "/demo/start_role_zombie.svg", delay: "delay-150" },
+  ];
+  return (
+    <div className="flex h-full w-full items-center justify-center gap-[5%] px-[8%]">
+      {modes.map((mode) => (
+        <span
+          key={mode.src}
+          className={`relative aspect-square w-[28%] rounded-2xl bg-slate-100 transition-transform duration-300 ease-out group-hover:-translate-y-1.5 dark:bg-white/10 ${mode.delay}`}
+        >
+          <Image src={mode.src} alt="" fill sizes="96px" className="object-contain p-[12%]" />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// 팀 채팅과 무전 - 말풍선 아래에 앱의 무전 버튼이 있다
 function ChatVisual() {
   return (
     <svg
@@ -170,12 +193,31 @@ function ChatVisual() {
           className="fill-slate-400 dark:fill-white/40"
         />
       </g>
+      <g transform="translate(150 88)">
+        <rect
+          width="30"
+          height="30"
+          rx="9"
+          style={{ transformBox: "fill-box", transformOrigin: "center" }}
+          className="fill-[#3F63D9] transition-transform duration-300 ease-out group-hover:scale-110 dark:fill-brand-green"
+        />
+        <g
+          fill="none"
+          strokeWidth="2"
+          strokeLinecap="round"
+          className="stroke-white dark:stroke-app-black"
+        >
+          <rect x="12" y="7" width="6" height="10" rx="3" className="fill-white dark:fill-app-black" />
+          <path d="M9 15a6 6 0 0 0 12 0M15 21v3" />
+        </g>
+      </g>
     </svg>
   );
 }
 
-// 비주얼은 언어 무관 - 사전의 items 순서(발자국·좁아지는 구역·채팅)와 맞춘다.
+// 비주얼은 언어 무관 - 사전의 items 순서(모드·발자국·좁아지는 구역·대화)와 맞춘다.
 const VISUALS = [
+  <ModeVisual key="mode" />,
   <ShoeprintVisual key="shoeprint" />,
   <ShrinkVisual key="shrink" />,
   <ChatVisual key="chat" />,
@@ -202,7 +244,7 @@ export default function FeaturesSection({
           </div>
         </ScrollReveal>
 
-        <div className="mt-14 grid gap-6 md:grid-cols-3">
+        <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {copy.items.map((item, i) => (
             <ScrollReveal key={item.title} animation="fadeInUp" delayMs={i * 80}>
               <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-app-black dark:ring-white/10 dark:hover:shadow-2xl dark:hover:ring-white/20">
@@ -211,7 +253,7 @@ export default function FeaturesSection({
                     {VISUALS[i]}
                   </div>
                 </div>
-                <div className="flex flex-1 flex-col gap-3 border-t border-slate-100 p-7 dark:border-white/10">
+                <div className="flex flex-1 flex-col gap-3 border-t border-slate-100 p-6 dark:border-white/10">
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                     {item.title}
                   </h3>

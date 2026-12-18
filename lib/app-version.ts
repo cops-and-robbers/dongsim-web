@@ -7,19 +7,19 @@
 const ITUNES_LOOKUP_URL =
   "https://itunes.apple.com/lookup?bundleId=com.elipair.copsandrobbers&country=kr";
 
-/** 홈 업데이트 안내 모달이 알리는 앱 메이저 버전. 다음 큰 업데이트 때 함께 올린다 */
-const UPDATE_NOTICE_MAJOR = 4;
+/** 홈 업데이트 안내 모달이 알리는 앱 버전(메이저, 마이너). 다음 큰 업데이트 때 함께 올린다 */
+const UPDATE_NOTICE_VERSION = [4, 3] as const;
 
 /**
  * 업데이트 안내 모달 수동 오버라이드.
- * - "auto": 스토어 라이브 버전이 UPDATE_NOTICE_MAJOR 이상이면 노출 (기본)
+ * - "auto": 스토어 라이브 버전이 UPDATE_NOTICE_VERSION 이상이면 노출 (기본)
  * - "on": 스토어와 무관하게 강제 노출
  * - "off": 킬스위치 - 문제가 생기면 이 값만 바꿔 배포한다
  */
 const UPDATE_ANNOUNCEMENT_OVERRIDE: "auto" | "on" | "off" = "auto";
 
-/** 스토어 라이브 버전의 major를 돌려준다. 조회 실패 시 null. */
-async function getLiveAppMajor(): Promise<number | null> {
+/** 스토어 라이브 버전의 [메이저, 마이너]를 돌려준다. 조회 실패 시 null. */
+async function getLiveAppVersion(): Promise<[number, number] | null> {
   try {
     // 한 시간 캐시 - 심사 통과 후 최대 한 시간 안에 자동으로 반영된다.
     const res = await fetch(ITUNES_LOOKUP_URL, { next: { revalidate: 3600 } });
@@ -27,8 +27,8 @@ async function getLiveAppMajor(): Promise<number | null> {
     const data = (await res.json()) as {
       results?: { version?: string }[];
     };
-    const major = Number(data.results?.[0]?.version?.split(".")[0]);
-    return Number.isFinite(major) ? major : null;
+    const [major, minor = 0] = (data.results?.[0]?.version ?? "").split(".").map(Number);
+    return major && Number.isFinite(minor) ? [major, minor] : null;
   } catch {
     return null;
   }
@@ -38,6 +38,8 @@ async function getLiveAppMajor(): Promise<number | null> {
 export async function isUpdateAnnouncementLive(): Promise<boolean> {
   if (UPDATE_ANNOUNCEMENT_OVERRIDE === "on") return true;
   if (UPDATE_ANNOUNCEMENT_OVERRIDE === "off") return false;
-  const major = await getLiveAppMajor();
-  return major !== null && major >= UPDATE_NOTICE_MAJOR;
+  const live = await getLiveAppVersion();
+  if (!live) return false;
+  const [major, minor] = UPDATE_NOTICE_VERSION;
+  return live[0] > major || (live[0] === major && live[1] >= minor);
 }
