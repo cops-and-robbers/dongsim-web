@@ -47,3 +47,58 @@ export function SegmentedToggle({
     </div>
   );
 }
+
+/** 게임 화면의 밝고 어두운 두 벌 색 (game_page.dart 의 isDarkMode 분기) */
+export const gameTone = (dark: boolean) =>
+  dark
+    ? {
+        bar: appColors.black900,
+        title: appColors.white,
+        barIcon: appColors.black200,
+        countdown: appColors.black400,
+        surface: appColors.black,
+        accent: appColors.green,
+        accentSoft: appColors.green500,
+        onAccent: appColors.black,
+        shadow: "1px 1px 8px rgba(8,10,12,0.4)",
+      }
+    : {
+        bar: appColors.white,
+        title: appColors.black,
+        barIcon: appColors.black500,
+        countdown: appColors.red,
+        surface: appColors.white,
+        accent: appColors.blue,
+        accentSoft: appColors.blue500,
+        onAccent: appColors.white,
+        shadow: "1px 1px 8px rgba(8,10,12,0.1)",
+      };
+
+/** 지도 위 정사각 버튼 (svg_icon_button.dart: 56, radius 16, 아이콘 32) */
+export function MapButton({
+  icon,
+  label,
+  dark,
+  active = true,
+  onClick,
+}: {
+  icon: string;
+  label?: string;
+  dark: boolean;
+  active?: boolean;
+  onClick: () => void;
+}) {
+  const tone = gameTone(dark);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={onClick}
+      className="flex size-[56px] items-center justify-center rounded-[16px] transition-transform active:scale-95"
+      style={{ backgroundColor: tone.surface, boxShadow: tone.shadow }}
+    >
+      <TintIcon src={icon} size={32} color={active ? tone.accent : tone.accentSoft} />
+    </button>
+  );
+}

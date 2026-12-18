@@ -3,12 +3,14 @@
 import Image from "next/image";
 import { useState } from "react";
 import { appColors } from "@/lib/app-tokens";
-import { useDemoCopy } from "../demo-copy";
+import { roleIcon } from "@/lib/demo/scenes";
+import { useDemoCopy, useDemoMode } from "../demo-copy";
 
 // 인게임 참가자 목록 (participant_overlay.dart 실측). 팀 섹션 두 개 -
 // 경찰은 접힘, 도둑은 펼침이 기본이고 헤더를 눌러 여닫는다.
 // 도둑 섹션 머리에는 "현재 N명 도주 중!" 배지가 붙는다.
-// [dark] 는 도둑 시점의 다크 화면이다 - 배경 black900, 배지 초록 (실측).
+// [dark] 는 어두운 쪽의 화면이다 - 배경 black900, 배지 초록 (실측).
+// [infected] 는 좀비 모드에서 좀비팀으로 넘어간 사람이다.
 const ME = "민첩한괴도5308";
 
 type Member = { name: string; host?: boolean };
@@ -16,27 +18,43 @@ type Member = { name: string; host?: boolean };
 export function DemoParticipants({
   myTeam,
   dark = false,
+  infected = [],
 }: {
   myTeam: "police" | "robber";
   dark?: boolean;
+  infected?: readonly string[];
 }) {
   const { app } = useDemoCopy();
+  const mode = useDemoMode();
+  const zombie = mode === "zombie";
   const [policeOpen, setPoliceOpen] = useState(false);
   const [robberOpen, setRobberOpen] = useState(true);
 
-  const police: Member[] = [
-    { name: "든든한보안관3402", host: true },
-    ...(myTeam === "police" ? [{ name: ME }] : []),
-  ];
-  const robber: Member[] = [
+  const sheriff: Member = { name: "든든한보안관3402", host: true };
+  const mine: Member = { name: ME };
+  // 좀비 모드에서 내가 좀비로 뽑히면 나머지는 모두 생존자로 시작한다
+  const sheriffRuns = zombie && myTeam === "police";
+  const runners: Member[] = [
+    ...(sheriffRuns ? [sheriff] : []),
     { name: "잽싼그림자7215" },
-    ...(myTeam === "robber" ? [{ name: ME }] : []),
+    ...(myTeam === "robber" ? [mine] : []),
   ];
+  const turned = (m: Member) => zombie && infected.includes(m.name);
+  const police: Member[] = [
+    ...(sheriffRuns ? [] : [sheriff]),
+    ...(myTeam === "police" ? [mine] : []),
+    ...runners.filter(turned),
+  ];
+  const robber: Member[] = runners.filter((m) => !turned(m));
 
   const card = (team: "police" | "robber", member: Member) => {
     const mine = member.name === ME;
     // 경찰은 항상 ready 모습, 도주 중인 도둑은 notready 모습이다
-    const asset = team === "police" ? "police-ready" : "robber-notready";
+    const asset = zombie
+      ? `start_role_${team === "police" ? "zombie" : "survivor"}`
+      : team === "police"
+        ? "police-ready"
+        : "robber-notready";
     return (
       <div key={member.name} className="flex w-[72px] flex-col items-center">
         <div className="h-[84px] w-[72px]">
@@ -120,7 +138,7 @@ export function DemoParticipants({
       {section(
         "police",
         app.teamPolice,
-        "/demo/icon_team_police.svg",
+        zombie ? roleIcon(mode, "police", false) : "/demo/icon_team_police.svg",
         police,
         policeOpen,
         () => setPoliceOpen((v) => !v),
@@ -132,7 +150,7 @@ export function DemoParticipants({
       {section(
         "robber",
         app.teamRobber,
-        "/demo/icon_team_robber.svg",
+        zombie ? roleIcon(mode, "robber", false) : "/demo/icon_team_robber.svg",
         robber,
         robberOpen,
         () => setRobberOpen((v) => !v),

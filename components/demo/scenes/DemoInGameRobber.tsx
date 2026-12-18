@@ -1,87 +1,77 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { appColors } from "@/lib/app-tokens";
 import { FakeMap, ZoneCircle, FakeQr } from "@/components/game/mockups/parts";
 import {
+  FIRST_ZOMBIE,
   ROBBER_PATH,
   ROBBER_REVEAL_INTERVAL_MS,
   ROBBER_ROUND_SECONDS,
+  SURVIVOR_MATE,
+  VISION_ALL_PX,
+  VISION_NARROW_PX,
+  isDarkTeam,
 } from "@/lib/demo/scenes";
 import { DemoParticipants } from "./DemoParticipants";
 import { DemoConfirmDialog } from "./DemoConfirmDialog";
-import { TintIcon } from "./DemoGameParts";
+import { MapButton, gameTone } from "./DemoGameParts";
+import { EventBanner, GameBar, GameButtons, PingLayer, fmtClock, usePings } from "./DemoGameHud";
 import { GameChatButton, GameChatPanel, GameChatPreview, GameZoneGrid, useGameChat } from "./DemoGameChat";
 import { DemoGameStart, demoReleaseAt } from "./DemoGameStart";
-import { DemoFabMenu } from "./DemoGameMenu";
-import { useDemoCopy } from "../demo-copy";
+import { DemoFabMenu, ShrinkNotice, shrinkCircle, useDemoShrink } from "./DemoGameMenu";
+import { RoleMarker, VisionFog } from "./DemoVision";
+import { useDemoCopy, useDemoMode } from "../demo-copy";
 
-const LONG_PRESS_MS = 450;
 const REVEAL_SECONDS = ROBBER_REVEAL_INTERVAL_MS / 1000;
 // 각본 시점(초) - 팀원 채팅과 체포 알림 배너
 const TEAMMATE_CHAT_AT = 3;
 const ARREST_AT = 22;
 const ARREST_BANNER_SECONDS = 8;
-// 함께 도망치는 팀원 - 대기실·참가자 목록과 같은 사람이다
+// 함께 도망치는 팀원과 쫓는 사람 - 대기실·참가자 목록과 같은 사람이다
 const TEAMMATE = "잽싼그림자7215";
+const CHASER = "든든한보안관3402";
 
-const fmt = (s: number) =>
-  `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+// 시작 구역과 축소를 켰을 때의 마지막 구역. 마지막 구역도 내 경로와 감옥을 품는다
+const ZONE_START = { size: 430, left: 50, top: 46 };
+const ZONE_FINAL = { size: 330, left: 50, top: 38 };
 
-type Point = { left: string; top: string };
-type Ping = Point & { kind: "found" | "suspect" };
-
-// 체포 알림 배너 문구 - @icon_police·@icon_robber 토큰 자리에 진영 아이콘을
-// 끼운다 (gameEventArrestNotice가 실제로 이 형식이다).
-function ArrestNotice({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(@icon_police|@icon_robber)/).map((part, i) =>
-        part === "@icon_police" || part === "@icon_robber" ? (
-          <Image
-            key={i}
-            src={`/demo/icon_team_${part === "@icon_police" ? "police" : "robber"}.svg`}
-            alt=""
-            width={20}
-            height={20}
-            className="inline-block align-text-bottom"
-          />
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-// 인게임 도둑 시점 (#88). game_page.dart의 isDarkMode 분기 그대로 다크다.
-// 경찰 위치는 보이지 않는다 - 실제 게임의 비대칭이다. 대신 내 위치가
-// 주기마다 발자국으로 공개되는 긴장감과, 팀 채팅·체포 알림이 눈이 된다.
+// 달아나는 쪽 시점 (#88). 도둑과 도망자는 다크, 생존자는 라이트다.
+// 쫓는 쪽 위치는 보이지 않는다 - 실제 게임의 비대칭이다. 대신 내 위치가 주기마다
+// 발자국으로 공개되는 긴장감과, 팀 채팅·체포 알림이 눈이 된다.
+// 생존자는 안개 속 좁은 시야로 시작하고, 누가 감염되면 시야가 넓어진다.
 // 시간이 다하면 생존 승리다.
 export function DemoInGameRobber({
+  shrink = false,
+  startZombies = 1,
   onTask,
   onSurvive,
   onLeave,
   onIntroEnd,
 }: {
+  /** 방 만들기에서 구역 축소를 켰는지 */
+  shrink?: boolean;
+  startZombies?: number;
   onTask: (taskId: string) => void;
   onSurvive: () => void;
   onLeave: () => void;
   /** 시작 장면(역할 배너·설명)이 끝나 지도가 열렸을 때 */
   onIntroEnd?: () => void;
 }) {
+  const mode = useDemoMode();
+  const zombie = mode === "zombie";
+  const dark = isDarkTeam(mode, "robber");
+  const tone = gameTone(dark);
   // 시작 장면(역할 배너, 설명 장면)이 끝나야 지도 각본이 돈다
   const [started, setStarted] = useState(false);
   const [gridOn, setGridOn] = useState(false);
-  // 경찰 출동 시각 - 시작 장면의 카운트다운과 지도의 "경찰 시작까지"가 같은 값을 센다
-  const [releaseAt] = useState(() => demoReleaseAt("robber"));
+  // 출동 시각 - 시작 장면의 카운트다운과 지도의 "시작까지"가 같은 값을 센다
+  const [releaseAt] = useState(() => demoReleaseAt("robber", mode));
   // 지도가 열린 시각(설명 장면을 닫은 때)
   const [startedAt, setStartedAt] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [tapped, setTapped] = useState<number | null>(null);
-  const [pingSelect, setPingSelect] = useState<Point | null>(null);
-  const [pings, setPings] = useState<Ping[]>([]);
   const [qrOpen, setQrOpen] = useState(false);
   const [locFocused, setLocFocused] = useState(false);
   const [showParticipants, setShowParticipants] = useState(false);
@@ -97,8 +87,7 @@ export function DemoInGameRobber({
     reply: copy.robberChatScript.reply,
     onSent: () => onTask("robber-chat"),
   });
-  const pressTimer = useRef<number | null>(null);
-  const mapRef = useRef<HTMLDivElement>(null);
+  const ping = usePings(() => onTask("robber-ping"));
   const onStarted = useCallback(() => {
     setStartedAt(Date.now());
     setStarted(true);
@@ -112,6 +101,8 @@ export function DemoInGameRobber({
     return () => window.clearInterval(t);
   }, [started]);
 
+  const zoneShrink = useDemoShrink(shrink, elapsed);
+  const zoneNow = shrinkCircle(zoneShrink.stage, ZONE_START, ZONE_FINAL);
   const remaining = Math.max(0, ROBBER_ROUND_SECONDS - elapsed);
   // 위치 공개 횟수 = 남긴 발자국 수. 나는 항상 그 다음 지점에 있다
   const trail = Math.min(
@@ -122,8 +113,11 @@ export function DemoInGameRobber({
   const policeCountdown = started
     ? Math.max(0, Math.ceil((releaseAt - startedAt) / 1000) - elapsed)
     : 0;
+  // 시작 좀비가 둘이면 팀원도 이미 좀비다
+  const mateAlive = startZombies < 2;
+  const mateCaught = !mateAlive || elapsed >= ARREST_AT;
   const arrestBanner =
-    elapsed >= ARREST_AT && elapsed < ARREST_AT + ARREST_BANNER_SECONDS;
+    mateAlive && elapsed >= ARREST_AT && elapsed < ARREST_AT + ARREST_BANNER_SECONDS;
 
   // 시간이 다 되면 잠깐 숨을 고른 뒤 생존 승리로 넘어간다
   useEffect(() => {
@@ -132,257 +126,142 @@ export function DemoInGameRobber({
     return () => window.clearTimeout(t);
   }, [remaining, onSurvive]);
 
-  const startPress = (clientX: number, clientY: number) => {
-    const el = mapRef.current;
-    if (!el) return;
-    pressTimer.current = window.setTimeout(() => {
-      const rect = el.getBoundingClientRect();
-      setPingSelect({
-        left: `${(((clientX - rect.left) / rect.width) * 100).toFixed(1)}%`,
-        top: `${(((clientY - rect.top) / rect.height) * 100).toFixed(1)}%`,
-      });
-    }, LONG_PRESS_MS);
+  const revealLeft = fmtClock(REVEAL_SECONDS - (elapsed % REVEAL_SECONDS));
+  const openQr = () => {
+    setQrOpen(true);
+    onTask("robber-qr");
   };
-  const cancelPress = () => {
-    if (pressTimer.current !== null) {
-      window.clearTimeout(pressTimer.current);
-      pressTimer.current = null;
-    }
-  };
-
-  const dropPing = (kind: Ping["kind"]) => {
-    if (!pingSelect) return;
-    setPings((prev) => [...prev, { ...pingSelect, kind }]);
-    setPingSelect(null);
-    onTask("robber-ping");
-  };
-
-  // 다크 화면의 지도 위 버튼 공통 스타일 (svg_icon_button.dart: 배경 black)
-  const darkButton = {
-    backgroundColor: appColors.black,
-    boxShadow: "1px 1px 8px rgba(8,10,12,0.4)",
-  } as const;
 
   return (
     <>
-      {/* 상단 앱바 - 다크 (game_page.dart: black900, 카운트다운은 black400) */}
-      <div
-        className="relative flex h-[64px] shrink-0 flex-col items-center justify-center"
-        style={{ backgroundColor: appColors.black900 }}
-      >
-        {/* 채팅 중에는 나가기 자리가 지도로 돌아가는 버튼이 된다 */}
-        {chat.open ? (
-          <button
-            type="button"
-            aria-label={app.chatBackToMap}
-            onClick={() => chat.setOpen(false)}
-            className="absolute left-[18px] top-1/2 -translate-y-1/2 transition-transform active:scale-90"
-          >
-            <TintIcon src="/demo/icon_previous.svg" size={24} color={appColors.white} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setLeaveOpen(true)}
-            className="absolute left-[18px] top-1/2 -translate-y-1/2 transition-transform active:scale-90"
-          >
-            <TintIcon src="/demo/icon_gameout.svg" size={24} color={appColors.black200} />
-          </button>
-        )}
-        <p className="text-[20px] font-bold leading-none text-white">{fmt(remaining)}</p>
-        <p className="mt-[6px] text-[12px] leading-none" style={{ color: appColors.black400 }}>
-          {app.revealCountdown(fmt(REVEAL_SECONDS - (elapsed % REVEAL_SECONDS)))}
-        </p>
-        <span className="absolute right-[12px] top-1/2 -translate-y-1/2">
-          <TintIcon src="/demo/icon_info.svg" size={24} color={appColors.black200} />
-        </span>
-      </div>
+      <GameBar
+        dark={dark}
+        remaining={remaining}
+        countdown={
+          shrink && zoneShrink.remaining !== null
+            ? app.revealShrinkCountdown(revealLeft, fmtClock(zoneShrink.remaining))
+            : app.revealCountdown(revealLeft)
+        }
+        // 채팅과 참가자 목록에서는 지도로 돌아가는 화살표가 된다
+        onBack={
+          chat.open
+            ? () => chat.setOpen(false)
+            : showParticipants
+              ? () => setShowParticipants(false)
+              : undefined
+        }
+        onLeave={() => setLeaveOpen(true)}
+      />
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        <div
-          ref={mapRef}
-          className="absolute inset-0 touch-none"
-          onPointerDown={(e) => {
-            // 앱처럼 선택 카드가 떠 있을 때 지도를 누르면 카드부터 닫힌다
-            if (pingSelect) {
-              setPingSelect(null);
-              return;
-            }
-            startPress(e.clientX, e.clientY);
-          }}
-          onPointerUp={cancelPress}
-          onPointerLeave={cancelPress}
-        >
-          <FakeMap night />
-          <ZoneCircle size={430} top="46%" filled={false} />
-          <ZoneCircle size={90} left="38%" top="24%" filled={false} stroke={appColors.red500} />
-          {gridOn && <GameZoneGrid size={430} top="46%" dark />}
+        <div className="absolute inset-0 touch-none" {...ping.mapHandlers}>
+          <FakeMap night={dark} />
+          <ZoneCircle size={zoneNow.size} left={zoneNow.left} top={zoneNow.top} filled={false} smooth />
+          {mode === "classic" && (
+            <ZoneCircle size={90} left="38%" top="24%" filled={false} stroke={appColors.red500} />
+          )}
+          {gridOn && <GameZoneGrid size={430} top="46%" dark={dark} />}
+          {zombie && (
+            <VisionFog
+              zone={{ size: zoneNow.size, left: parseFloat(zoneNow.left), top: parseFloat(zoneNow.top) }}
+              me={myPos}
+              radius={mateCaught ? VISION_ALL_PX : VISION_NARROW_PX}
+              dark={dark}
+            />
+          )}
 
-          {/* 공개된 내 발자국 - 경찰이 쫓는 바로 그 흔적이다 */}
-          {ROBBER_PATH.slice(0, trail).map((print, i) => (
-            <button
-              key={i}
-              type="button"
-              className="demo-footprint absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: print.left, top: print.top }}
-              onClick={() => setTapped(i)}
-            >
-              {tapped === i && (
-                <span
-                  className="absolute -inset-[10px] rounded-full border-2"
-                  style={{ borderColor: appColors.green }}
+          {/* 공개된 내 발자국 - 쫓는 쪽이 따라오는 바로 그 흔적이다 */}
+          {!zombie &&
+            ROBBER_PATH.slice(0, trail).map((print, i) => (
+              <button
+                key={i}
+                type="button"
+                className="demo-footprint absolute -translate-x-1/2 -translate-y-1/2"
+                style={{ left: print.left, top: print.top }}
+                onClick={() => setTapped(i)}
+              >
+                {tapped === i && (
+                  <span
+                    className="absolute -inset-[10px] rounded-full border-2"
+                    style={{ borderColor: tone.accent }}
+                  />
+                )}
+                <Image
+                  src="/app-icons/shoeprint_green.svg"
+                  alt=""
+                  width={54}
+                  height={38}
+                  style={{ transform: `rotate(${print.rotate}deg)` }}
                 />
-              )}
-              <Image
-                src="/app-icons/shoeprint_green.svg"
-                alt=""
-                width={54}
-                height={38}
-                style={{ transform: `rotate(${print.rotate}deg)` }}
-              />
-            </button>
-          ))}
+              </button>
+            ))}
 
-          {pings.map((ping, i) => (
-            <span
-              key={i}
-              className="demo-footprint absolute -translate-x-1/2 -translate-y-full"
-              style={{ left: ping.left, top: ping.top }}
-            >
-              <Image
-                src={`/demo/icon_ping_${ping.kind}_marker_darkmode.svg`}
-                alt=""
-                width={32}
-                height={40}
+          {/* 같은 편은 안개 속에서도 늘 보이고, 좀비는 시야가 넓어진 뒤에야 보인다 */}
+          {zombie && started && (
+            <>
+              <RoleMarker
+                key={mateCaught ? "mate-zombie" : "mate"}
+                team={mateCaught ? "police" : "robber"}
+                left={SURVIVOR_MATE.left}
+                top={SURVIVOR_MATE.top}
               />
-            </span>
-          ))}
+              {mateCaught && <RoleMarker team="police" left={FIRST_ZOMBIE.left} top={FIRST_ZOMBIE.top} />}
+            </>
+          )}
 
-          {/* 내 위치 (도둑 초록) - 공개될 때마다 다음 지점으로 옮겨 간다 */}
+          <PingLayer ping={ping} dark={dark} />
+
+          {/* 내 위치 - 공개될 때마다 다음 지점으로 옮겨 간다 */}
           <span
             className="absolute size-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-white transition-all duration-1000"
-            style={{ left: myPos.left, top: myPos.top, backgroundColor: appColors.green }}
+            style={{ left: myPos.left, top: myPos.top, backgroundColor: tone.accent }}
           />
-
-          {/* 핑 선택 카드 - 다크 (ping_selection_card.dart: 검정 카드, 초록 라벨) */}
-          {pingSelect && (
-            <div
-              className="demo-footprint absolute z-10 flex -translate-x-1/2 -translate-y-full flex-col items-center"
-              style={{ left: pingSelect.left, top: pingSelect.top }}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              <div
-                className="flex items-center rounded-[8px]"
-                style={{ backgroundColor: appColors.black }}
-              >
-                <button
-                  type="button"
-                  onClick={() => dropPing("found")}
-                  className="flex flex-col items-center px-[16px] py-[8px]"
-                >
-                  <Image src="/demo/icon_ping_found_select_darkmode.svg" alt="" width={24} height={24} />
-                  <span
-                    className="mt-[2px] text-[12px] leading-[1.3]"
-                    style={{ color: appColors.green }}
-                  >
-                    {app.pingFound}
-                  </span>
-                </button>
-                <span
-                  className="h-[40px] w-[2px] rounded-[2px]"
-                  style={{ backgroundColor: appColors.black800 }}
-                />
-                <button
-                  type="button"
-                  onClick={() => dropPing("suspect")}
-                  className="flex flex-col items-center px-[16px] py-[8px]"
-                >
-                  <Image src="/demo/icon_ping_suspect_select_darkmode.svg" alt="" width={24} height={24} />
-                  <span
-                    className="mt-[2px] text-[12px] leading-[1.3]"
-                    style={{ color: appColors.green }}
-                  >
-                    {app.pingSuspect}
-                  </span>
-                </button>
-              </div>
-              <Image src="/demo/icon_ping_pin_darkmode.svg" alt="" width={20} height={32} />
-            </div>
-          )}
         </div>
 
-        {/* 경찰 시작 카운트다운 (police_start_countdown.dart: 1분 미만은 빨강) */}
+        {/* 쫓는 쪽 시작 카운트다운 (police_start_countdown.dart: 1분 미만은 빨강) */}
         {policeCountdown > 0 && !showParticipants && (
           <p
             className="pointer-events-none absolute inset-x-0 top-[24px] text-center text-[16px] font-semibold"
             style={{ color: appColors.red }}
           >
-            {app.policeStartCountdown(fmt(policeCountdown))}
+            {app.policeStartCountdown(fmtClock(policeCountdown))}
           </p>
         )}
 
-        {/* 체포 알림 배너 (marquee_alert_banner.dart: 빨강, 흰 글자, 마퀴) */}
-        {arrestBanner && !showParticipants && (
-          <div className="pointer-events-none absolute inset-x-[20px] top-[8px]">
-            <div
-              className="overflow-hidden rounded-[12px] px-[16px] py-[12px]"
-              style={{ backgroundColor: appColors.red }}
-            >
-              <p className="demo-marquee whitespace-nowrap text-[14px] font-semibold text-white">
-                <ArrestNotice text={app.arrestNotice("든든한보안관3402", TEAMMATE)} />
-              </p>
-            </div>
-          </div>
-        )}
+        {arrestBanner && !showParticipants && <EventBanner text={app.arrestNotice(CHASER, TEAMMATE)} />}
 
-        {/* 참가자 목록 - 다크 화면으로 덮는다 (participant_overlay.dart) */}
+        {/* 참가자 목록 (participant_overlay.dart) */}
         {showParticipants && (
           <div className="absolute inset-0 flex flex-col">
-            <DemoParticipants myTeam="robber" dark />
+            <DemoParticipants myTeam="robber" dark={dark} infected={zombie && mateCaught ? [TEAMMATE] : []} />
           </div>
         )}
 
-        {/* 좌하단: 내 위치 - 다크: 검정 배경 + 초록 아이콘. 좌표 격자는 4.0.1 부터 가운데 메뉴에 있다.
-            버튼 bottom 은 앱의 38 + 세이프 영역 34 다 */}
+        {/* 좌하단: 내 위치 */}
         {!showParticipants && (
-          <div className="absolute bottom-[72px] left-[20px] flex flex-col gap-[8px]">
-            <button
-              type="button"
+          <GameButtons side="left">
+            <MapButton
+              icon="/demo/mage_location-fill.svg"
+              label={copy.myLocation}
+              dark={dark}
+              active={locFocused}
               onClick={() => setLocFocused((v) => !v)}
-              onPointerDown={(e) => e.stopPropagation()}
-              className="flex size-[56px] items-center justify-center rounded-[16px] transition-transform active:scale-95"
-              style={darkButton}
-            >
-              <TintIcon
-                src="/demo/mage_location-fill.svg"
-                size={32}
-                color={locFocused ? appColors.green : appColors.green500}
-              />
-            </button>
-          </div>
+            />
+          </GameButtons>
         )}
 
-        {/* 우하단 - 지도에서는 채팅만, 참가자 목록에서는 지도로 돌아가기 + 채팅.
-            참가자와 내 QR 은 가운데 메뉴가 연다 (4.0.1 #656) */}
-        <div className="absolute bottom-[72px] right-[20px] flex flex-col gap-[8px]">
+        {/* 우하단 - 지도에서는 채팅만, 참가자 목록에서는 내 QR 과 채팅. 좀비 모드는 채팅이 없다 */}
+        <GameButtons side="right">
           {showParticipants && (
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => setShowParticipants(false)}
-              className="flex size-[56px] items-center justify-center rounded-[16px] transition-transform active:scale-95"
-              style={darkButton}
-            >
-              <TintIcon src="/demo/icon_map.svg" size={32} color={appColors.green} />
-            </button>
+            <MapButton icon="/demo/icon_qr_code.svg" label={app.menuMyQr} dark={dark} onClick={openQr} />
           )}
-          <GameChatButton chat={chat} dark />
-        </div>
+          {!zombie && <GameChatButton chat={chat} dark={dark} />}
+        </GameButtons>
 
         {/* 가운데 아래 플로팅 메뉴: 좌표, 참가자, 내 QR */}
         {!showParticipants && !chat.open && !qrOpen && (
           <DemoFabMenu
-            dark
+            dark={dark}
             items={[
               {
                 key: "grid",
@@ -400,22 +279,20 @@ export function DemoInGameRobber({
                 key: "myQr",
                 label: app.menuMyQr,
                 icon: "/demo/icon_qr_code.svg",
-                onTap: () => {
-                  setQrOpen(true);
-                  onTask("robber-qr");
-                },
+                onTap: openQr,
               },
             ]}
           />
         )}
-        <GameChatPreview chat={chat} dark />
-        <GameChatPanel chat={chat} dark />
+        <ShrinkNotice text={zoneShrink.notice} dark={dark} />
+        {!zombie && <GameChatPreview chat={chat} dark={dark} />}
+        {!zombie && <GameChatPanel chat={chat} dark={dark} />}
       </div>
 
-      {/* 게임 나가기 확인 - 다크 (gameLeaveConfirm 문구 그대로) */}
+      {/* 게임 나가기 확인 (gameLeaveConfirm 문구 그대로) */}
       {leaveOpen && (
         <DemoConfirmDialog
-          dark
+          dark={dark}
           title={app.leaveGameTitle}
           message={app.leaveGameMessage}
           confirmText={app.leave}
@@ -424,27 +301,30 @@ export function DemoInGameRobber({
         />
       )}
 
-      {/* 수배 QR 다이얼로그 (qr_display_dialog.dart: 검정 카드, 초록 Moneygraphy) */}
+      {/* 내 QR 다이얼로그 (qr_display_dialog.dart). 어두운 쪽은 검정 카드에 초록 글씨다 */}
       {qrOpen && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 px-[36px]">
           <div
             className="flex w-full flex-col items-center rounded-[24px] px-[24px] py-[28px]"
-            style={{ backgroundColor: appColors.black }}
+            style={{ backgroundColor: tone.surface }}
           >
-            <p className="font-moneygraphy text-[20px]" style={{ color: appColors.green }}>
+            <p
+              className={`text-[20px] ${dark ? "font-moneygraphy" : "font-semibold"}`}
+              style={{ color: tone.accent }}
+            >
               {app.qrDisplayTitle}
             </p>
             <div className="mt-[20px] rounded-[16px] bg-white p-[12px]">
               <FakeQr size={176} />
             </div>
-            <p className="mt-[20px] text-[14px]" style={{ color: appColors.black300 }}>
+            <p className="mt-[20px] text-[14px]" style={{ color: dark ? appColors.black300 : appColors.black600 }}>
               {app.qrDisplayMessage}
             </p>
             <button
               type="button"
               onClick={() => setQrOpen(false)}
               className="mt-[20px] flex h-[52px] w-full items-center justify-center rounded-[12px] text-[16px] font-semibold transition-transform active:scale-95"
-              style={{ backgroundColor: appColors.green, color: appColors.black }}
+              style={{ backgroundColor: tone.accent, color: tone.onAccent }}
             >
               {app.close}
             </button>

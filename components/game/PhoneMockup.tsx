@@ -21,6 +21,8 @@ export {
 // [clock] 은 상태바 시각 - 데모처럼 실제 시각을 띄우고 싶을 때 넘긴다.
 // [darkStatus] 는 상태바 뒤가 어두운 화면(도둑 인게임 등)일 때 시각을
 // 밝은 톤으로 뒤집는다 - 검정 위 slate-600은 읽히지 않는다.
+// "auto" 는 뒤 화면의 밝기에 맞춰 저절로 뒤집는다. 게임 결과처럼 배경이 도중에
+// 밝아졌다 어두워지는 장면에 쓴다.
 // [unbounded] 는 기본 폭 상한(300px)을 푼다 - 전체 화면 모드처럼
 // 부모가 폭을 직접 정하는 자리에서 쓴다 (#95).
 export function PhoneFrame({
@@ -33,7 +35,7 @@ export function PhoneFrame({
   children: ReactNode;
   className?: string;
   clock?: string;
-  darkStatus?: boolean;
+  darkStatus?: boolean | "auto";
   unbounded?: boolean;
 }) {
   return (
@@ -44,7 +46,11 @@ export function PhoneFrame({
         <div className="absolute left-1/2 top-2 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-slate-900" />
         <div
           className={`absolute left-0 right-0 top-0 z-10 flex h-9 items-center justify-between px-6 pt-2 text-[10px] font-semibold ${
-            darkStatus ? "text-white/80" : "text-slate-600"
+            darkStatus === "auto"
+              ? "text-white/70 mix-blend-difference"
+              : darkStatus
+                ? "text-white/80"
+                : "text-slate-600"
           }`}
         >
           <span>{clock}</span>

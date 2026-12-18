@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { ReactNode, useId } from "react";
 import { appColors } from "@/lib/app-tokens";
-import { useDemoCopy } from "../demo-copy";
+import { characterKey, isDarkTeam, roleIcon } from "@/lib/demo/scenes";
+import { useDemoCopy, useDemoMode } from "../demo-copy";
 
 type Team = "police" | "robber";
 
@@ -294,7 +295,12 @@ function At({ top, children }: { top: number; children: ReactNode }) {
 // 충분히 큰 값을 넘겨 최종 상태를 바로 그린다.
 export function DemoMvpStage({ team, nickname, ms }: { team: Team; nickname: string; ms: number }) {
   const { app } = useDemoCopy();
+  const mode = useDemoMode();
   const police = team === "police";
+  const light = !isDarkTeam(mode, team);
+  const character = characterKey(mode, team);
+  // 폭은 에셋 원래 크기다
+  const [artW, artH] = character === "zombie" ? [261, 223] : character === "police" ? [217, 223] : [239, 218];
   const t = Math.min(ms, TOTAL_MS);
   const sinceLit = t - MVP_POP_AT_MS;
   const lit = clamp01(sinceLit / LIT_MS);
@@ -303,12 +309,12 @@ export function DemoMvpStage({ team, nickname, ms }: { team: Team; nickname: str
   return (
     <span
       className="absolute inset-0 block overflow-hidden"
-      style={{ backgroundColor: police ? appColors.white : appColors.black }}
+      style={{ backgroundColor: light ? appColors.white : appColors.black }}
     >
       {/* 무대(빛 원 → 색종이 → 글자 순) - 조명이 꺼지는 순간 켜진다 */}
       <At top={GLOW_TOP}>
         <Image
-          src={`/demo/mvp_glow_${team}.svg`}
+          src={`/demo/mvp_glow_${light ? "police" : "robber"}.svg`}
           alt=""
           width={GLOW_SIZE}
           height={GLOW_SIZE}
@@ -332,7 +338,7 @@ export function DemoMvpStage({ team, nickname, ms }: { team: Team; nickname: str
           <span
             className="rounded-full px-[18px] py-[6px] text-[18px] font-semibold leading-none tracking-[-0.32px]"
             style={
-              police
+              light
                 ? { backgroundColor: appColors.blue, color: appColors.white }
                 : { backgroundColor: appColors.green, color: appColors.black }
             }
@@ -345,7 +351,7 @@ export function DemoMvpStage({ team, nickname, ms }: { team: Team; nickname: str
           <span className="flex max-w-full flex-col items-center">
             <span className="flex max-w-full items-center gap-[6px]">
               <Image
-                src={police ? "/demo/icon_role_police_lightmode.svg" : "/demo/icon_role_robber_darkmode.svg"}
+                src={roleIcon(mode, team, !light)}
                 alt=""
                 width={24}
                 height={24}
@@ -354,14 +360,14 @@ export function DemoMvpStage({ team, nickname, ms }: { team: Team; nickname: str
               />
               <span
                 className="truncate text-[24px] font-semibold leading-none tracking-[-0.32px]"
-                style={{ color: police ? appColors.black : appColors.white }}
+                style={{ color: light ? appColors.black : appColors.white }}
               >
                 {nickname}
               </span>
             </span>
             <span
               className="mt-[12px] text-[16px] font-medium leading-none tracking-[-0.32px]"
-              style={{ color: police ? appColors.black600 : appColors.black300 }}
+              style={{ color: light ? appColors.black600 : appColors.black300 }}
             >
               {police ? app.mvpPoliceSubtitle : app.mvpRobberSubtitle}
             </span>
@@ -369,17 +375,16 @@ export function DemoMvpStage({ team, nickname, ms }: { team: Team; nickname: str
         </At>
       </span>
       <At top={CHARACTER_TOP}>
-        {/* 폭은 에셋 원래 크기(도둑 239 · 경찰 217) */}
         <Image
-          src={`/demo/mvp_${team}.svg`}
+          src={`/demo/mvp_${character}.svg`}
           alt=""
-          width={police ? 217 : 239}
-          height={police ? 223 : 218}
+          width={artW}
+          height={artH}
           unoptimized
           className="max-w-none origin-bottom"
           style={{
-            width: police ? 217 : 239,
-            height: police ? 223 : 218,
+            width: artW,
+            height: artH,
             transform: `translateY(${sq.dy}px) scale(${sq.sx}, ${sq.sy})`,
           }}
         />
@@ -388,8 +393,8 @@ export function DemoMvpStage({ team, nickname, ms }: { team: Team; nickname: str
         darkness={1 - lit}
         sweep={clamp01((t - MVP_SWEEP_START_MS) / (MVP_SWEEP_END_MS - MVP_SWEEP_START_MS))}
         beamOn={clamp01((t - MVP_SWEEP_START_MS) / 150)}
-        // 흰 무대(경찰)는 빛이 하얗게 날아가지 않게 낮춘다
-        beamStrength={police ? 0.45 : 1}
+        // 흰 무대는 빛이 하얗게 날아가지 않게 낮춘다
+        beamStrength={light ? 0.45 : 1}
       />
     </span>
   );

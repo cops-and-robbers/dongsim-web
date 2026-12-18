@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
-import type { DemoSceneId, DemoScene, DemoCourse } from "@/lib/demo/scenes";
+import type { DemoSceneId, DemoScene, DemoCourse, DemoMode } from "@/lib/demo/scenes";
 
 // 데모 문구 단일 출처. 클라이언트 트리 전체가 쓰므로 messages.ts와 분리해
 // 번들을 작게 유지한다 (chrome.ts와 같은 이유. 페이지 메타만 messages.ts).
@@ -164,10 +164,9 @@ export type DemoAppStrings = {
   areaLabel: string;
   areaValue: (value: string) => string;
   clearAllPins: string;
-  /** buttonDone / buttonNext / buttonCompleteSetup / buttonConfirm */
+  /** buttonDone / buttonNext / buttonConfirm */
   done: string;
   next: string;
-  completeSetup: string;
   confirm: string;
   /** sessionCreationStep* */
   basicTitle: string;
@@ -276,6 +275,37 @@ export type DemoAppStrings = {
   deleteAccount: string;
   /** settingsSnsPrompt - 공식 SNS 채널 안내 */
   snsPrompt: string;
+  /** modeSelectTitle / modeSelectHint / gameMode* / modeCard*Description / confirmRowMode */
+  modeTitle: string;
+  modeHint: string;
+  modeNameClassic: string;
+  modeNameTag: string;
+  modeNameZombie: string;
+  modeDescClassic: string;
+  modeDescTag: string;
+  modeDescZombie: string;
+  rowMode: string;
+  /** sessionCreateConfirm* - 방을 만들기 전 마지막 확인 */
+  createConfirmTitle: string;
+  createConfirmMessage: string;
+  createConfirmAction: string;
+  /** fieldStartZombieCount / warnStartZombieRange */
+  fieldStartZombies: string;
+  startZombieRange: (max: number) => string;
+  /** lobbyZombieTitle / lobbyZombieRandomCount / lobbyZombieWhoLabel / lobbyParticipantsTitle */
+  lobbyZombieTitle: string;
+  lobbyZombieRandom: (n: number) => string;
+  lobbyZombieWho: string;
+  lobbyParticipants: string;
+  /** startAlarmTapeTopZombie / startAlarmTapeBottomZombie */
+  tapeTop: string;
+  tapeBottom: string;
+  /** radioPttLabel / radioBetaChip / radioCardDesc / radioSpeaking / gameChatTitle */
+  radio: string;
+  radioBeta: string;
+  radioDesc: string;
+  radioSpeaking: (nickname: string) => string;
+  menuChat: string;
 };
 
 // 커뮤니티 코스의 목데이터 (#86). 폰 안에 보이는 내용이라 로케일마다 배경
@@ -317,6 +347,11 @@ export type DemoCommunityData = {
 
 export type DemoCopy = {
   app: DemoAppStrings;
+  /**
+   * 술래잡기와 좀비에서 달라지는 앱 문구. arb 에 *Tag / *Zombie 로 따로 있는 키만 옮긴다.
+   * demo-copy.tsx 가 고른 모드의 값을 app 위에 덮어써서 장면은 app 만 보면 된다.
+   */
+  modes: Record<Exclude<DemoMode, "classic">, Partial<DemoAppStrings>>;
   /** 진영 칩 옆 안내 - 테마가 곧 진영이라는 힌트 (#88) */
   themeHint: string;
   /** 모바일 전체 화면 모드 열기/닫기 (#95) */
@@ -328,8 +363,10 @@ export type DemoCopy = {
   chatScript: { opener: string; reply: string };
   /** 각본 채팅 - 도둑 시점. 경찰이 안 보이는 도둑에게는 팀 채팅이 눈이다 (#88) */
   robberChatScript: { opener: string; reply: string };
-  /** 체포 연출 문구 (데모 전용) */
-  caught: string;
+  /** 지도 왼쪽 아래 버튼을 읽어 주는 이름 */
+  myLocation: string;
+  /** QR 을 읽은 직후의 연출 문구 (데모 전용) */
+  caught: Record<DemoMode, string>;
   /** 커뮤니티 코스 목데이터 (#86) */
   community: DemoCommunityData;
 };
@@ -339,7 +376,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
     app: {
       logo: "/demo/app_logo_ko.svg",
       welcome: "누가 내 치즈\n훔쳐갔어!!!!🧀",
-      createRoom: "방 만들기",
+      createRoom: "방 생성하기",
       joinRoom: "방 참여하기",
       joinTitle: "방 참여하기",
       joinHint: "참여코드를 입력하세요",
@@ -456,12 +493,11 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       clearAllPins: "전체 해제",
       done: "완료",
       next: "다음",
-      completeSetup: "완료하기",
       confirm: "확인",
       basicTitle: "기본 정보를 설정해요",
       basicHint: "게임을 진행할 때, 꼭 필요한 정보들이에요",
       reviewTitle: "최종 설정을 확인해요",
-      reviewHint: "추천값으로 채워 뒀어요. 바꿀 항목만 눌러요",
+      reviewHint: "추천 설정을 적용했어요. 원하는 대로 변경할 수 있어요",
       participantsHint: "최소 2명부터 게임 진행이 가능해요",
       noShareWarning: "도둑의 위치가 공유되지 않아요!",
       policePrefix: "도둑 시작 후",
@@ -536,6 +572,116 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       logout: "로그아웃",
       deleteAccount: "회원 탈퇴",
       snsPrompt: "더 많은 소식이 궁금하다면 👀",
+      modeTitle: "어떤 모드로 할까요?",
+      modeHint: "모드마다 규칙이 달라요",
+      modeNameClassic: "경찰과 도둑",
+      modeNameTag: "술래잡기",
+      modeNameZombie: "좀비",
+      modeDescClassic: "잡히면 감옥에 갇혀요",
+      modeDescTag: "감옥 없이 잡히면 바로 끝나요",
+      modeDescZombie: "잡히면 좀비가 되어 함께 쫓아요",
+      rowMode: "모드",
+      createConfirmTitle: "이대로 방을 만들까요?",
+      createConfirmMessage: "게임 모드와 세부 설정을 확인했나요?\n지금 설정 그대로 방을 만들어요",
+      createConfirmAction: "만들기",
+      fieldStartZombies: "시작 좀비 수",
+      startZombieRange: (max) => `시작 좀비 수는 1명부터 ${max}명까지 설정할 수 있어요`,
+      lobbyZombieTitle: "좀비",
+      lobbyZombieRandom: (n) => `시작할 때 무작위 ${n}명`,
+      lobbyZombieWho: "누가 될까요?",
+      lobbyParticipants: "참가자",
+      tapeTop: "감염자가 생겼어요",
+      tapeBottom: "모두 대피해요",
+      radio: "무전",
+      radioBeta: "Beta",
+      radioDesc: "버튼을 길게 누르는 동안 말해요",
+      radioSpeaking: (nickname) => `${nickname} 무전 중`,
+      menuChat: "채팅",
+    },
+    modes: {
+      tag: {
+        teamPolice: "술래팀",
+        teamRobber: "도망자팀",
+        roleCop: "술래",
+        roleRobber: "도망자",
+        startDialogPolice: (n) => `술래 ${n}명`,
+        startDialogRobber: (n) => `도망자 ${n}명`,
+        revealCountdown: (formatted) => `다음 도망자 위치 공개까지 ${formatted}`,
+        menuArrest: "잡기",
+        startTitlePolice: "도망자를 찾아\n모두 잡아요!",
+        startTitleRobber: "술래를 피해\n끝까지 숨어요!",
+        startTitlePoliceAccent: "잡아요!",
+        startMissionPoliceLabel: "술래 팀 미션",
+        startMissionRobberLabel: "도망자 팀 미션",
+        startMissionPolice: "도망자를 찾아 QR로 모두 잡아요",
+        startWaitCountdownLabel: "술래 출동까지",
+        startWaitPoliceTitle: "도망자가 숨는 중이에요!",
+        startWaitRobberTitle: "술래에게서 멀어지세요!",
+        startRuleQrArrest: "도망자의 QR을 스캔하면 잡아요",
+        startRuleRobberReveal: (minutes) => `도망자 위치는 ${minutes}분마다 술래에게 공개돼요`,
+        startRuleQrCaught: "술래가 내 QR을 스캔하면 잡혀요",
+        startRuleMyReveal: (minutes) => `내 위치는 ${minutes}분마다 술래에게 공개돼요`,
+        gameOverAllArrested: "도망자가 모두 잡혔어요!",
+        mvpPolice: "술래 팀 MVP",
+        mvpRobber: "도망자 팀 MVP",
+        mvpPoliceSubtitle: "술래 팀 최고의 활약",
+        mvpRobberSubtitle: "도망자 팀 최고의 활약",
+        labelMyArrestCount: "내가 잡은 횟수",
+        labelTeamArrestShare: "팀 잡기 기여도",
+        qrScanTitle: "도망자의 QR을 스캔하세요",
+        arrestCount: "잡은 횟수",
+        remainingRobbers: "남은 도망자",
+        noShareWarning: "도망자의 위치가 공유되지 않아요!",
+        policePrefix: "도망자 시작 후",
+        fieldShare: "도망자 위치 공유 간격",
+        fieldPolice: "술래 시작 시간",
+        qrDisplayMessage: "술래에게 QR을 보여주세요",
+        policeStartCountdown: (formatted) => `술래 시작까지 ${formatted}`,
+        arrestNotice: (policeNickname, robberNickname) => `@icon_police [${policeNickname}]님이 @icon_robber [${robberNickname}]님을 잡았어요!`,
+      },
+      zombie: {
+        teamPolice: "좀비팀",
+        teamRobber: "생존자팀",
+        roleCop: "좀비",
+        roleRobber: "생존자",
+        startDialogPolice: (n) => `좀비 ${n}명`,
+        startDialogRobber: (n) => `생존자 ${n}명`,
+        revealCountdown: (formatted) => `다음 위치 공개까지 ${formatted}`,
+        menuArrest: "감염",
+        startTitlePolice: "생존자를 찾아\n모두 감염시켜요!",
+        startTitleRobber: "좀비를 피해\n끝까지 생존해요!",
+        startTitlePoliceAccent: "감염시켜요!",
+        startTitleRobberAccent: "생존해요!",
+        startRoleSentence: (role) => `이번 판은 ${role}예요`,
+        startMissionPoliceLabel: "좀비 팀 미션",
+        startMissionRobberLabel: "생존자 팀 미션",
+        startMissionPolice: "생존자를 찾아 QR로 모두 감염시켜요",
+        startMissionRobber: "게임이 끝날 때까지 좀비를 피해 살아남아요",
+        startWaitCountdownLabel: "좀비 출동까지",
+        startWaitPoliceTitle: "생존자가 달아나는 중이에요!",
+        startWaitRobberTitle: "좀비에게서 멀리 도망가요!",
+        startRuleQrArrest: "생존자의 QR을 스캔하면 감염시켜요",
+        startRuleRobberReveal: (minutes) => `위치는 ${minutes}분마다 공개되고, 생존자는 내 시야에 들어와야 보여요`,
+        startRuleQrCaught: "좀비가 내 QR을 스캔하면 감염돼요",
+        startRuleMyReveal: (minutes) => `위치는 ${minutes}분마다 공개되고, 좀비는 내 시야에 들어와야 보여요`,
+        gameOverAllArrested: "생존자가 모두 감염됐어요!",
+        mvpPolice: "좀비 팀 MVP",
+        mvpRobber: "생존자 팀 MVP",
+        mvpPoliceSubtitle: "좀비 팀 최고의 활약",
+        mvpRobberSubtitle: "생존자 팀 최고의 활약",
+        labelMyArrestCount: "내가 감염시킨 횟수",
+        labelTeamArrestShare: "팀 감염 기여도",
+        qrScanTitle: "생존자의 QR을 스캔해요",
+        arrestCount: "감염 횟수",
+        remainingRobbers: "남은 생존자",
+        noShareWarning: "위치를 공유하지 않아요!",
+        policePrefix: "생존자 시작 후",
+        fieldShare: "위치 공유 간격",
+        fieldPolice: "좀비 시작 시간",
+        qrDisplayMessage: "좀비에게 QR을 보여줘요",
+        policeStartCountdown: (formatted) => `좀비 시작까지 ${formatted}`,
+        arrestNotice: (policeNickname, robberNickname) => `@icon_police [${policeNickname}]님이 @icon_robber [${robberNickname}]님을 감염시켰어요!`,
+      },
     },
     themeHint: "테마를 바꾸면 반대 진영으로 뛰어요",
     fullscreenCta: "전체 화면으로",
@@ -566,9 +712,10 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         title: "추격전",
         intro: "도둑 위치가 주기마다 발자국으로 찍혀요. 이제 쫓으면 돼요.",
         tasks: [
-          { id: "ingame-footprint", label: "발자국을 눌러 흔적을 확인해 보세요" },
+          { id: "ingame-footprint", label: "발자국을 눌러 보세요" },
           { id: "ingame-ping", label: "지도를 길게 눌러 핑을 남겨 보세요" },
-          { id: "ingame-chat", label: "채팅으로 팀에게 작전을 알려 보세요" },
+          { id: "ingame-chat", label: "팀 채팅으로 작전을 알려 보세요" },
+          { id: "ingame-radio", label: "무전 버튼을 꾹 누르고 말해 보세요" },
           { id: "ingame-arrest", label: "도둑이 보이면 눌러서 체포하세요" },
         ],
       },
@@ -597,7 +744,15 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         id: "homeCreate",
         title: "홈",
         intro: "이번엔 내가 방장이 되어 볼 차례예요.",
-        tasks: [{ id: "create-start", label: "방 만들기를 눌러 보세요" }],
+        tasks: [{ id: "create-start", label: "방 생성하기를 눌러 보세요" }],
+      },
+      createMode: {
+        id: "createMode",
+        title: "모드 고르기",
+        intro: "술래잡기와 좀비도 있어요. 고른 모드대로 게임이 달라져요.",
+        tasks: [
+          { id: "create-mode", label: "모드를 고르고 다음을 눌러 보세요" },
+        ],
       },
       createZone: {
         id: "createZone",
@@ -623,13 +778,14 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         intro: "추천값이 이미 들어 있으니 바꾸고 싶은 줄만 누르면 돼요.",
         tasks: [
           { id: "create-shrink", label: "구역 축소를 켜 보세요" },
-          { id: "create-confirm", label: "방 만들기를 눌러 보세요" },
+          { id: "create-radio", label: "무전도 켜 보세요" },
+          { id: "create-confirm", label: "방 생성하기를 눌러 보세요" },
         ],
       },
       hostWaiting: {
         id: "hostWaiting",
         title: "방장 대기실",
-        intro: "친구들이 들어오고 있어요. 경찰과 도둑이 한 명씩만 있으면 바로 시작할 수 있어요.",
+        intro: "친구들이 들어오고 있어요. 다 모이면 바로 시작할 수 있어요.",
         tasks: [{ id: "host-start", label: "게임 시작을 누르고 두 팀 인원을 확인해 보세요" }],
       },
       homeCommunity: {
@@ -669,12 +825,82 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         tasks: [
           { id: "robber-qr", label: "가운데 메뉴에서 내 QR을 열어 보세요" },
           { id: "robber-ping", label: "지도를 길게 눌러 경찰 위치에 핑을 남겨 보세요" },
-          { id: "robber-chat", label: "채팅으로 팀에게 상황을 알려 보세요" },
+          { id: "robber-chat", label: "팀 채팅으로 상황을 알려 보세요" },
         ],
       },
       victoryRobber: {
         id: "victoryRobber",
         title: "생존 승리",
+        intro: "실제 게임에서는 이 순간을 발로 뛰어서 지켜내요.",
+        tasks: [],
+      },
+      ingameTag: {
+        id: "ingameTag",
+        title: "술래잡기",
+        intro: "도망자 위치가 주기마다 발자국으로 찍혀요. 이제 찾으면 돼요.",
+        tasks: [
+          { id: "ingame-footprint", label: "발자국을 눌러 보세요" },
+          { id: "ingame-ping", label: "지도를 길게 눌러 핑을 남겨 보세요" },
+          { id: "ingame-chat", label: "팀 채팅으로 작전을 알려 보세요" },
+          { id: "ingame-radio", label: "무전 버튼을 꾹 누르고 말해 보세요" },
+          { id: "ingame-arrest", label: "도망자를 눌러 잡아 보세요" },
+        ],
+      },
+      ingameHider: {
+        id: "ingameHider",
+        title: "숨어서 버티기",
+        intro: "곧 술래가 출발해요. 내 위치는 주기마다 발자국으로 공개돼요.",
+        tasks: [
+          { id: "robber-qr", label: "가운데 메뉴에서 내 QR을 열어 보세요" },
+          { id: "robber-ping", label: "지도에서 술래가 있는 곳을 길게 눌러 핑을 남겨 보세요" },
+          { id: "robber-chat", label: "팀 채팅으로 상황을 알려 보세요" },
+        ],
+      },
+      victoryTag: {
+        id: "victoryTag",
+        title: "모두 잡았어요",
+        intro: "실제 게임에서는 이 순간을 발로 뛰어서 만들어요.",
+        tasks: [],
+      },
+      victoryHider: {
+        id: "victoryHider",
+        title: "끝까지 숨었어요",
+        intro: "실제 게임에서는 이 순간을 발로 뛰어서 지켜내요.",
+        tasks: [],
+      },
+      waitingZombie: {
+        id: "waitingZombie",
+        title: "대기실",
+        intro: "좀비는 게임이 시작될 때 뽑아요. 누가 될지는 아무도 몰라요.",
+        tasks: [],
+      },
+      ingameZombie: {
+        id: "ingameZombie",
+        title: "감염시키기",
+        intro: "안개가 짙어졌어요. 가까이 있는 생존자를 찾아보세요.",
+        tasks: [
+          { id: "zombie-infect", label: "가까이 있는 생존자를 눌러 감염시켜 보세요" },
+          { id: "zombie-last", label: "안개가 짙어졌어요. 남은 생존자도 찾아 감염시켜 보세요" },
+        ],
+      },
+      ingameSurvivor: {
+        id: "ingameSurvivor",
+        title: "안개 속에서 버티기",
+        intro: "팀원이 감염될수록 안개가 걷혀요. 끝까지 버티면 이겨요.",
+        tasks: [
+          { id: "robber-ping", label: "안개 때문에 가까운 곳만 보여요. 지도를 길게 눌러 핑을 남겨 보세요" },
+          { id: "robber-qr", label: "가운데 메뉴에서 내 QR을 열어 보세요" },
+        ],
+      },
+      victoryZombie: {
+        id: "victoryZombie",
+        title: "모두 감염됐어요",
+        intro: "실제 게임에서는 이 순간을 발로 뛰어서 만들어요.",
+        tasks: [],
+      },
+      victorySurvivor: {
+        id: "victorySurvivor",
+        title: "끝까지 버텼어요",
         intro: "실제 게임에서는 이 순간을 발로 뛰어서 지켜내요.",
         tasks: [],
       },
@@ -711,19 +937,56 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         finish: "victoryRobber",
       },
       {
+        id: "survivor",
+        title: "생존자로 플레이",
+        stage: {
+          h1: ["안개 속에서", "좀비가 다가와요"],
+          lead: "설치 없이 지금 바로 달아나 보세요. 한 명이라도 끝까지 버티면 생존자가 이겨요.",
+        },
+        steps: [
+          { label: "친구 방에 들어가요", short: "방 입장", scenes: ["home", "join"] },
+          { label: "앱이 좀비를 뽑을 때까지 기다려요", short: "대기실", scenes: ["waitingZombie"] },
+          { label: "안개 속에서 좀비를 피해요", short: "도주", scenes: ["ingameSurvivor"] },
+          { label: "끝까지 버텨 승리해요", short: "생존", scenes: ["victorySurvivor"] },
+        ],
+        finish: "victorySurvivor",
+      },
+      {
+        id: "zombie",
+        title: "좀비로 플레이",
+        stage: {
+          h1: ["이번 판 좀비는", "바로 나예요"],
+          lead: "설치 없이 지금 바로 쫓아가 보세요. 감염된 사람은 우리 편이 돼요.",
+        },
+        steps: [
+          { label: "친구 방에 들어가요", short: "방 입장", scenes: ["home", "join"] },
+          { label: "앱이 좀비를 뽑을 때까지 기다려요", short: "대기실", scenes: ["waitingZombie"] },
+          { label: "생존자를 찾아 감염시켜요", short: "추격", scenes: ["ingameZombie"] },
+          { label: "모두 감염시켜 승리해요", short: "승리", scenes: ["victoryZombie"] },
+        ],
+        finish: "victoryZombie",
+      },
+      {
         id: "create",
         title: "방장으로 플레이",
         stage: {
           h1: ["오늘 판은", "내가 깔아요"],
-          lead: "구역도 규칙도 내 마음대로예요. 방을 열면 친구들이 모여요.",
+          lead: "모드와 구역을 정하고 친구들을 초대해 보세요.",
         },
         steps: [
-          { label: "방 만들기를 시작해요", short: "홈", scenes: ["homeCreate"] },
-          { label: "구역과 감옥을 그려요", short: "구역", scenes: ["createZone", "createJail"] },
-          { label: "설정을 확인하고 구역 축소를 켜요", short: "설정", scenes: ["createConfirm", "createBasic"] },
-          { label: "두 팀이 모이면 게임을 시작해요", short: "시작", scenes: ["hostWaiting"] },
+          { label: "어떤 모드로 놀지 골라요", short: "모드", scenes: ["homeCreate", "createMode"] },
+          { label: "뛰어놀 구역을 그려요", short: "구역", scenes: ["createZone", "createJail"] },
+          { label: "구역 축소와 무전을 켜요", short: "설정", scenes: ["createConfirm", "createBasic"] },
+          { label: "친구들이 모이면 시작해요", short: "시작", scenes: ["hostWaiting"] },
         ],
-        finish: "ingame",
+        finish: [
+          "ingame",
+          "ingameRobber",
+          "ingameTag",
+          "ingameHider",
+          "ingameZombie",
+          "ingameSurvivor",
+        ],
       },
       {
         id: "community",
@@ -753,7 +1016,8 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       opener: "경찰 두 명이 북문 쪽으로 올라갔어요!",
       reply: "좋아요, 저는 공원 쪽으로 돌게요!",
     },
-    caught: "체포 성공!",
+    myLocation: "내 위치",
+    caught: { classic: "체포 성공!", tag: "잡았어요!", zombie: "감염 성공!" },
     community: {
       posts: [
         {
@@ -931,12 +1195,11 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       clearAllPins: "Clear all",
       done: "Confirm",
       next: "Next",
-      completeSetup: "Done",
       confirm: "Confirm",
       basicTitle: "Set up basic information",
       basicHint: "This information is essential for running the game",
       reviewTitle: "Verify final settings",
-      reviewHint: "Filled in with recommended values. Tap only what you want to change",
+      reviewHint: "Recommended settings applied. Change anything you like",
       participantsHint: "A minimum of 2 players is required to play the game",
       noShareWarning: "The Robbers' locations will not be shared!",
       policePrefix: "After Robbers start,",
@@ -1012,6 +1275,116 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       logout: "Sign out",
       deleteAccount: "Delete account",
       snsPrompt: "Curious about more updates? 👀",
+      modeTitle: "Which mode do you want to play?",
+      modeHint: "Each mode has different rules",
+      modeNameClassic: "Cops and Robbers",
+      modeNameTag: "Hide and Seek",
+      modeNameZombie: "Zombie",
+      modeDescClassic: "Caught players are locked in jail",
+      modeDescTag: "No jail, getting caught ends it right away",
+      modeDescZombie: "Get caught and you join the Zombies",
+      rowMode: "Mode",
+      createConfirmTitle: "Create this room?",
+      createConfirmMessage: "Did you check the mode and details?\nThe room will use the current settings",
+      createConfirmAction: "Create",
+      fieldStartZombies: "Starting zombies",
+      startZombieRange: (max) => `Starting zombies can be set from 1 to ${max}`,
+      lobbyZombieTitle: "Zombies",
+      lobbyZombieRandom: (n) => `${n} picked at random at start`,
+      lobbyZombieWho: "Who will it be?",
+      lobbyParticipants: "Players",
+      tapeTop: "Someone's infected",
+      tapeBottom: "Everyone, take cover",
+      radio: "Radio",
+      radioBeta: "Beta",
+      radioDesc: "Hold the button to talk",
+      radioSpeaking: (nickname) => `${nickname} on radio`,
+      menuChat: "Chat",
+    },
+    modes: {
+      tag: {
+        teamPolice: "Seeker team",
+        teamRobber: "Hider team",
+        roleCop: "Seeker",
+        roleRobber: "Hider",
+        startDialogPolice: (n) => `Seekers: ${n}`,
+        startDialogRobber: (n) => `Hiders: ${n}`,
+        revealCountdown: (formatted) => `Until next Hider location reveal: ${formatted}`,
+        menuArrest: "Catch",
+        startTitlePolice: "Find the Hiders,\ncatch them all!",
+        startTitleRobber: "Dodge the Seekers,\nhide until the end!",
+        startTitlePoliceAccent: "catch them all!",
+        startMissionPoliceLabel: "Seeker team mission",
+        startMissionRobberLabel: "Hider team mission",
+        startMissionPolice: "Find the Hiders and catch them all with QR",
+        startWaitCountdownLabel: "Seekers move out in",
+        startWaitPoliceTitle: "The Hiders are hiding!",
+        startWaitRobberTitle: "Get away from the Seekers!",
+        startRuleQrArrest: "Scan a Hider's QR to catch them",
+        startRuleRobberReveal: (minutes) => `Hider locations are revealed to the Seekers every ${minutes} min`,
+        startRuleQrCaught: "You're caught when the Seekers scan your QR",
+        startRuleMyReveal: (minutes) => `Your location is revealed to the Seekers every ${minutes} min`,
+        gameOverAllArrested: "All Hiders have been caught!",
+        mvpPolice: "Seeker team MVP",
+        mvpRobber: "Hider team MVP",
+        mvpPoliceSubtitle: "Top player on the Seeker team",
+        mvpRobberSubtitle: "Top player on the Hider team",
+        labelMyArrestCount: "My catches",
+        labelTeamArrestShare: "Team catch contribution",
+        qrScanTitle: "Scan the Hider's QR code",
+        arrestCount: "Catch count",
+        remainingRobbers: "Remaining Hiders",
+        noShareWarning: "The Hiders' locations will not be shared!",
+        policePrefix: "After Hiders start,",
+        fieldShare: "Hider location share interval",
+        fieldPolice: "Seeker start time",
+        qrDisplayMessage: "Please show the QR code to the Seeker",
+        policeStartCountdown: (formatted) => `Until Seekers start: ${formatted}`,
+        arrestNotice: (policeNickname, robberNickname) => `@icon_police [${policeNickname}] caught @icon_robber [${robberNickname}]!`,
+      },
+      zombie: {
+        teamPolice: "Zombie team",
+        teamRobber: "Survivor team",
+        roleCop: "Zombie",
+        roleRobber: "Survivor",
+        startDialogPolice: (n) => `Zombies: ${n}`,
+        startDialogRobber: (n) => `Survivors: ${n}`,
+        revealCountdown: (formatted) => `Until next location reveal: ${formatted}`,
+        menuArrest: "Infect",
+        startTitlePolice: "Find the Survivors,\ninfect them all!",
+        startTitleRobber: "Dodge the Zombies,\nsurvive until the end!",
+        startTitlePoliceAccent: "infect them all!",
+        startTitleRobberAccent: "survive until the end!",
+        startRoleSentence: (role) => `You're a ${role} this round`,
+        startMissionPoliceLabel: "Zombie team mission",
+        startMissionRobberLabel: "Survivor team mission",
+        startMissionPolice: "Find the Survivors and infect them all with QR",
+        startMissionRobber: "Dodge the Zombies and survive until the game ends",
+        startWaitCountdownLabel: "Zombies move out in",
+        startWaitPoliceTitle: "The Survivors are getting away!",
+        startWaitRobberTitle: "Get away from the Zombies!",
+        startRuleQrArrest: "Scan a Survivor's QR to infect them",
+        startRuleRobberReveal: (minutes) => `Locations are revealed every ${minutes} min, and Survivors appear once they're in your vision`,
+        startRuleQrCaught: "You're infected when a Zombie scans your QR",
+        startRuleMyReveal: (minutes) => `Locations are revealed every ${minutes} min, and Zombies appear once they're in your vision`,
+        gameOverAllArrested: "All Survivors have been infected!",
+        mvpPolice: "Zombie team MVP",
+        mvpRobber: "Survivor team MVP",
+        mvpPoliceSubtitle: "Top player on the Zombie team",
+        mvpRobberSubtitle: "Top player on the Survivor team",
+        labelMyArrestCount: "My infections",
+        labelTeamArrestShare: "Team infection contribution",
+        qrScanTitle: "Scan the Survivor's QR code",
+        arrestCount: "Infection count",
+        remainingRobbers: "Remaining Survivors",
+        noShareWarning: "Locations will not be shared!",
+        policePrefix: "After Survivors start,",
+        fieldShare: "Location share interval",
+        fieldPolice: "Zombie start time",
+        qrDisplayMessage: "Show your QR code to the Zombie",
+        policeStartCountdown: (formatted) => `Until Zombies start: ${formatted}`,
+        arrestNotice: (policeNickname, robberNickname) => `@icon_police [${policeNickname}] infected @icon_robber [${robberNickname}]!`,
+      },
     },
     themeHint: "Switch the theme to play the other side",
     fullscreenCta: "Go fullscreen",
@@ -1045,6 +1418,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
           { id: "ingame-footprint", label: "Tap a footprint to check the trail" },
           { id: "ingame-ping", label: "Long-press the map to drop a ping" },
           { id: "ingame-chat", label: "Share your plan in team chat" },
+          { id: "ingame-radio", label: "Hold the radio button and talk" },
           { id: "ingame-arrest", label: "Tap the robber to make the arrest" },
         ],
       },
@@ -1075,6 +1449,14 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         intro: "This time, you're the host.",
         tasks: [{ id: "create-start", label: "Tap Create room" }],
       },
+      createMode: {
+        id: "createMode",
+        title: "Pick a mode",
+        intro: "Hide and Seek and Zombie are here, too. Each one plays differently.",
+        tasks: [
+          { id: "create-mode", label: "Pick a mode, then tap Next" },
+        ],
+      },
       createZone: {
         id: "createZone",
         title: "Playground",
@@ -1099,13 +1481,14 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         intro: "Recommended values are already in. Tap only the rows you want to change.",
         tasks: [
           { id: "create-shrink", label: "Turn on Shrinking area" },
+          { id: "create-radio", label: "Turn on Radio, too" },
           { id: "create-confirm", label: "Tap Create room" },
         ],
       },
       hostWaiting: {
         id: "hostWaiting",
         title: "Host's room",
-        intro: "Friends are joining. Once there's a cop and a robber, you can start.",
+        intro: "Friends are joining. Start as soon as everyone's in.",
         tasks: [{ id: "host-start", label: "Tap Game start and check both teams" }],
       },
       homeCommunity: {
@@ -1154,6 +1537,76 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         intro: "In the real game, you defend this moment on foot.",
         tasks: [],
       },
+      ingameTag: {
+        id: "ingameTag",
+        title: "Hide and Seek",
+        intro: "The Hiders' location drops as footprints. Time to find them.",
+        tasks: [
+          { id: "ingame-footprint", label: "Tap a footprint to check the trail" },
+          { id: "ingame-ping", label: "Long-press the map to drop a ping" },
+          { id: "ingame-chat", label: "Share your plan in team chat" },
+          { id: "ingame-radio", label: "Hold the radio button and talk" },
+          { id: "ingame-arrest", label: "Tap the Hider to catch them" },
+        ],
+      },
+      ingameHider: {
+        id: "ingameHider",
+        title: "Stay hidden",
+        intro: "The Seekers start soon. Your location drops as footprints at intervals.",
+        tasks: [
+          { id: "robber-qr", label: "Open My QR from the center menu" },
+          { id: "robber-ping", label: "Press and hold a spot on the map to mark a Seeker's location" },
+          { id: "robber-chat", label: "Tell your team what's happening in chat" },
+        ],
+      },
+      victoryTag: {
+        id: "victoryTag",
+        title: "You caught all the Hiders",
+        intro: "In the real game, you earn this moment on foot.",
+        tasks: [],
+      },
+      victoryHider: {
+        id: "victoryHider",
+        title: "You stayed hidden",
+        intro: "In the real game, you defend this moment on foot.",
+        tasks: [],
+      },
+      waitingZombie: {
+        id: "waitingZombie",
+        title: "Waiting room",
+        intro: "The Zombie is drawn when the game starts. It could be anyone.",
+        tasks: [],
+      },
+      ingameZombie: {
+        id: "ingameZombie",
+        title: "Infect the Survivors",
+        intro: "The fog has closed in. Look for a Survivor nearby.",
+        tasks: [
+          { id: "zombie-infect", label: "Tap a Survivor who gets close to infect them" },
+          { id: "zombie-last", label: "The fog has closed in. Find and infect the last Survivor" },
+        ],
+      },
+      ingameSurvivor: {
+        id: "ingameSurvivor",
+        title: "Hold out in the fog",
+        intro: "The fog lifts as teammates get infected. Last to the end and you win.",
+        tasks: [
+          { id: "robber-ping", label: "The fog hides everything far away. Long-press the map to drop a ping" },
+          { id: "robber-qr", label: "Open My QR from the center menu" },
+        ],
+      },
+      victoryZombie: {
+        id: "victoryZombie",
+        title: "Everyone infected",
+        intro: "In the real game, you earn this moment on foot.",
+        tasks: [],
+      },
+      victorySurvivor: {
+        id: "victorySurvivor",
+        title: "You made it",
+        intro: "In the real game, you defend this moment on foot.",
+        tasks: [],
+      },
     },
     courses: [
       {
@@ -1187,19 +1640,56 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         finish: "victoryRobber",
       },
       {
+        id: "survivor",
+        title: "Play as a Survivor",
+        stage: {
+          h1: ["Zombies are out", "there in the fog"],
+          lead: "Try escaping the Zombies without downloading the app. If even one Survivor makes it to the end, the Survivors win.",
+        },
+        steps: [
+          { label: "Join a friend's room", short: "Join", scenes: ["home", "join"] },
+          { label: "Wait to see who starts out as a Zombie", short: "Lobby", scenes: ["waitingZombie"] },
+          { label: "Dodge Zombies in the fog", short: "Run", scenes: ["ingameSurvivor"] },
+          { label: "Survive until time runs out", short: "Survive", scenes: ["victorySurvivor"] },
+        ],
+        finish: "victorySurvivor",
+      },
+      {
+        id: "zombie",
+        title: "Play as a Zombie",
+        stage: {
+          h1: ["This round,", "you're the Zombie"],
+          lead: "Try chasing Survivors without downloading the app. Everyone you infect joins your team.",
+        },
+        steps: [
+          { label: "Join a friend's room", short: "Join", scenes: ["home", "join"] },
+          { label: "Wait to see who starts out as a Zombie", short: "Lobby", scenes: ["waitingZombie"] },
+          { label: "Find and infect Survivors", short: "Chase", scenes: ["ingameZombie"] },
+          { label: "Infect everyone and win", short: "Win", scenes: ["victoryZombie"] },
+        ],
+        finish: "victoryZombie",
+      },
+      {
         id: "create",
         title: "Play as Host",
         stage: {
           h1: ["Tonight's game", "starts with you"],
-          lead: "The zone, the rules - all yours to set. Open a room and friends will come.",
+          lead: "Choose a mode, set the play area, and invite your friends.",
         },
         steps: [
-          { label: "Start creating a room", short: "Home", scenes: ["homeCreate"] },
-          { label: "Draw the playground and jail", short: "Zone", scenes: ["createZone", "createJail"] },
-          { label: "Check the settings and turn on shrinking", short: "Rules", scenes: ["createConfirm", "createBasic"] },
-          { label: "Start once both teams are in", short: "Start", scenes: ["hostWaiting"] },
+          { label: "Pick a game mode", short: "Mode", scenes: ["homeCreate", "createMode"] },
+          { label: "Set the play area", short: "Zone", scenes: ["createZone", "createJail"] },
+          { label: "Turn on the shrinking zone and the radio", short: "Rules", scenes: ["createConfirm", "createBasic"] },
+          { label: "Start once everyone's in", short: "Start", scenes: ["hostWaiting"] },
         ],
-        finish: "ingame",
+        finish: [
+          "ingame",
+          "ingameRobber",
+          "ingameTag",
+          "ingameHider",
+          "ingameZombie",
+          "ingameSurvivor",
+        ],
       },
       {
         id: "community",
@@ -1229,7 +1719,8 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       opener: "Two cops just headed for the north gate!",
       reply: "Got it, I'll loop around the park!",
     },
-    caught: "Arrested!",
+    myLocation: "My location",
+    caught: { classic: "Arrested!", tag: "Caught!", zombie: "Infected!" },
     community: {
       posts: [
         {
@@ -1290,7 +1781,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
     app: {
       logo: "/demo/app_logo_ja.svg",
       welcome: "誰がぼくのチーズを\n盗んだの!!!!🧀",
-      createRoom: "待機室を作る",
+      createRoom: "ルーム作成",
       joinRoom: "待機室に参加する",
       joinTitle: "待機室に参加する",
       joinHint: "招待コードを入力してください",
@@ -1407,12 +1898,11 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       clearAllPins: "すべて解除",
       done: "完了",
       next: "次へ",
-      completeSetup: "完了する",
       confirm: "確認",
       basicTitle: "基本情報を設定します",
       basicHint: "ゲームを進行する際、必ず必要な情報です",
       reviewTitle: "最終設定を確認します",
-      reviewHint: "おすすめの値を入れました。変えたい項目だけタップしてください",
+      reviewHint: "おすすめの設定を適用しました。自由に変更できます",
       participantsHint: "最低2人からゲームの進行が可能です",
       noShareWarning: "泥棒の位置が公開されません！",
       policePrefix: "泥棒スタートから",
@@ -1488,6 +1978,116 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       logout: "ログアウト",
       deleteAccount: "退会",
       snsPrompt: "もっと最新情報が気になるなら 👀",
+      modeTitle: "どのモードで遊びますか？",
+      modeHint: "モードごとにルールが違います",
+      modeNameClassic: "警察と泥棒",
+      modeNameTag: "かくれんぼ",
+      modeNameZombie: "ゾンビ",
+      modeDescClassic: "捕まると牢屋に入れられます",
+      modeDescTag: "牢屋なし、捕まったらすぐ終わりです",
+      modeDescZombie: "捕まるとゾンビになって一緒に追いかけます",
+      rowMode: "モード",
+      createConfirmTitle: "このルームを作りますか？",
+      createConfirmMessage: "ゲームモードと詳細設定を確認しましたか？\n今の設定のままルームを作ります",
+      createConfirmAction: "作る",
+      fieldStartZombies: "最初のゾンビ数",
+      startZombieRange: (max) => `最初のゾンビ数は1人から${max}人まで設定できます`,
+      lobbyZombieTitle: "ゾンビ",
+      lobbyZombieRandom: (n) => `開始時にランダムで${n}人`,
+      lobbyZombieWho: "誰になる？",
+      lobbyParticipants: "参加者",
+      tapeTop: "感染者が出ました",
+      tapeBottom: "すぐに避難して",
+      radio: "無線",
+      radioBeta: "Beta",
+      radioDesc: "ボタンを長押ししている間話せます",
+      radioSpeaking: (nickname) => `${nickname} 無線中`,
+      menuChat: "チャット",
+    },
+    modes: {
+      tag: {
+        teamPolice: "鬼チーム",
+        teamRobber: "隠れる人チーム",
+        roleCop: "鬼",
+        roleRobber: "隠れる人",
+        startDialogPolice: (n) => `鬼${n}人`,
+        startDialogRobber: (n) => `隠れる人${n}人`,
+        revealCountdown: (formatted) => `次の隠れる人の位置公開まで ${formatted}`,
+        menuArrest: "捕まえる",
+        startTitlePolice: "隠れる人を見つけて\n全員捕まえよう!",
+        startTitleRobber: "鬼をかわして\n最後まで逃げ切ろう!",
+        startTitlePoliceAccent: "全員捕まえよう!",
+        startMissionPoliceLabel: "鬼チームのミッション",
+        startMissionRobberLabel: "隠れる人チームのミッション",
+        startMissionPolice: "隠れる人を見つけてQRで全員捕まえましょう",
+        startWaitCountdownLabel: "鬼の出動まで",
+        startWaitPoliceTitle: "隠れる人が隠れています！",
+        startWaitRobberTitle: "鬼から離れましょう！",
+        startRuleQrArrest: "隠れる人のQRをスキャンすると捕まえられます",
+        startRuleRobberReveal: (minutes) => `隠れる人の位置は${minutes}分ごとに鬼に公開されます`,
+        startRuleQrCaught: "鬼にQRをスキャンされると捕まります",
+        startRuleMyReveal: (minutes) => `あなたの位置は${minutes}分ごとに鬼に公開されます`,
+        gameOverAllArrested: "隠れる人が全員捕まりました！",
+        mvpPolice: "鬼チームMVP",
+        mvpRobber: "隠れる人チームMVP",
+        mvpPoliceSubtitle: "鬼チームで一番の活躍",
+        mvpRobberSubtitle: "隠れる人チームで一番の活躍",
+        labelMyArrestCount: "私が捕まえた回数",
+        labelTeamArrestShare: "チーム捕獲貢献度",
+        qrScanTitle: "隠れる人のQRをスキャンしてください",
+        arrestCount: "捕まえた回数",
+        remainingRobbers: "残りの隠れる人",
+        noShareWarning: "隠れる人の位置が公開されません！",
+        policePrefix: "隠れる人のスタートから",
+        fieldShare: "隠れる人の位置公開間隔",
+        fieldPolice: "鬼のスタート時間",
+        qrDisplayMessage: "鬼にQRコードを見せてください",
+        policeStartCountdown: (formatted) => `鬼の開始まで ${formatted}`,
+        arrestNotice: (policeNickname, robberNickname) => `@icon_police [${policeNickname}]が@icon_robber [${robberNickname}]を捕まえました!`,
+      },
+      zombie: {
+        teamPolice: "ゾンビチーム",
+        teamRobber: "生存者チーム",
+        roleCop: "ゾンビ",
+        roleRobber: "生存者",
+        startDialogPolice: (n) => `ゾンビ${n}人`,
+        startDialogRobber: (n) => `生存者${n}人`,
+        revealCountdown: (formatted) => `次の位置公開まで ${formatted}`,
+        menuArrest: "感染させる",
+        startTitlePolice: "生存者を見つけて\n全員感染させよう!",
+        startTitleRobber: "ゾンビをかわして\n最後まで生き残ろう!",
+        startTitlePoliceAccent: "全員感染させよう!",
+        startTitleRobberAccent: "最後まで生き残ろう!",
+        startRoleSentence: (role) => `このラウンドは${role}です`,
+        startMissionPoliceLabel: "ゾンビチームのミッション",
+        startMissionRobberLabel: "生存者チームのミッション",
+        startMissionPolice: "生存者を見つけてQRで全員感染させましょう",
+        startMissionRobber: "ゲームが終わるまでゾンビから逃げ切りましょう",
+        startWaitCountdownLabel: "ゾンビの出動まで",
+        startWaitPoliceTitle: "生存者が逃げています！",
+        startWaitRobberTitle: "ゾンビから離れましょう！",
+        startRuleQrArrest: "生存者のQRをスキャンすると感染させられます",
+        startRuleRobberReveal: (minutes) => `位置は${minutes}分ごとに公開され、生存者は視界に入ると見えます`,
+        startRuleQrCaught: "ゾンビにQRをスキャンされると感染します",
+        startRuleMyReveal: (minutes) => `位置は${minutes}分ごとに公開され、ゾンビは視界に入ると見えます`,
+        gameOverAllArrested: "生存者が全員感染しました！",
+        mvpPolice: "ゾンビチームMVP",
+        mvpRobber: "生存者チームMVP",
+        mvpPoliceSubtitle: "ゾンビチームで一番の活躍",
+        mvpRobberSubtitle: "生存者チームで一番の活躍",
+        labelMyArrestCount: "私が感染させた回数",
+        labelTeamArrestShare: "チーム感染貢献度",
+        qrScanTitle: "生存者のQRをスキャンしてください",
+        arrestCount: "感染させた回数",
+        remainingRobbers: "残りの生存者",
+        noShareWarning: "位置が公開されません！",
+        policePrefix: "生存者のスタートから",
+        fieldShare: "位置公開間隔",
+        fieldPolice: "ゾンビのスタート時間",
+        qrDisplayMessage: "ゾンビにQRコードを見せてください",
+        policeStartCountdown: (formatted) => `ゾンビの開始まで ${formatted}`,
+        arrestNotice: (policeNickname, robberNickname) => `@icon_police [${policeNickname}]が@icon_robber [${robberNickname}]を感染させました!`,
+      },
     },
     themeHint: "テーマを切り替えると反対チームでプレイできます",
     fullscreenCta: "全画面で遊ぶ",
@@ -1521,6 +2121,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
           { id: "ingame-footprint", label: "足あとをタップして確認" },
           { id: "ingame-ping", label: "地図を長押ししてピンを残す" },
           { id: "ingame-chat", label: "チャットで作戦を共有" },
+          { id: "ingame-radio", label: "無線ボタンを長押しして話す" },
           { id: "ingame-arrest", label: "泥棒が見えたらタップして逮捕" },
         ],
       },
@@ -1549,7 +2150,15 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         id: "homeCreate",
         title: "ホーム",
         intro: "今度は自分がホストになる番です。",
-        tasks: [{ id: "create-start", label: "「待機室を作る」をタップ" }],
+        tasks: [{ id: "create-start", label: "「ルーム作成」をタップ" }],
+      },
+      createMode: {
+        id: "createMode",
+        title: "モードを選ぶ",
+        intro: "かくれんぼとゾンビもあります。モードごとに遊び方が変わります。",
+        tasks: [
+          { id: "create-mode", label: "遊びたいモードを選んで「次へ」をタップ" },
+        ],
       },
       createZone: {
         id: "createZone",
@@ -1575,13 +2184,14 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         intro: "おすすめの値が入っています。変えたい行だけタップすればOKです。",
         tasks: [
           { id: "create-shrink", label: "「エリア縮小」をオンにする" },
-          { id: "create-confirm", label: "「待機室を作る」をタップ" },
+          { id: "create-radio", label: "「無線」もオンにする" },
+          { id: "create-confirm", label: "「ルーム作成」をタップ" },
         ],
       },
       hostWaiting: {
         id: "hostWaiting",
         title: "ホストの待機室",
-        intro: "友だちが入ってきています。警察と泥棒が1人ずついれば始められます。",
+        intro: "友だちが入ってきています。全員そろったら始められます。",
         tasks: [{ id: "host-start", label: "「ゲーム開始」をタップして両チームの人数を確認" }],
       },
       homeCommunity: {
@@ -1630,6 +2240,76 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         intro: "実際のゲームでは、この瞬間を自分の足で守り抜きます。",
         tasks: [],
       },
+      ingameTag: {
+        id: "ingameTag",
+        title: "かくれんぼ",
+        intro: "隠れる人の位置が定期的に足あとで公開されます。さあ、探しましょう。",
+        tasks: [
+          { id: "ingame-footprint", label: "足あとをタップして確認" },
+          { id: "ingame-ping", label: "地図を長押ししてピンを残す" },
+          { id: "ingame-chat", label: "チャットで作戦を共有" },
+          { id: "ingame-radio", label: "無線ボタンを長押しして話す" },
+          { id: "ingame-arrest", label: "隠れる人が見えたらタップして捕まえる" },
+        ],
+      },
+      ingameHider: {
+        id: "ingameHider",
+        title: "隠れきる",
+        intro: "まもなく鬼が出発します。自分の位置は定期的に足あとで公開されます。",
+        tasks: [
+          { id: "robber-qr", label: "真ん中のメニューから「マイQR」を開く" },
+          { id: "robber-ping", label: "地図を長押しして鬼の位置にピンを残す" },
+          { id: "robber-chat", label: "チャットでチームに状況を共有" },
+        ],
+      },
+      victoryTag: {
+        id: "victoryTag",
+        title: "全員見つけた",
+        intro: "実際のゲームでは、この瞬間を自分の足で作ります。",
+        tasks: [],
+      },
+      victoryHider: {
+        id: "victoryHider",
+        title: "隠れきった",
+        intro: "実際のゲームでは、この瞬間を自分の足で守り抜きます。",
+        tasks: [],
+      },
+      waitingZombie: {
+        id: "waitingZombie",
+        title: "待機室",
+        intro: "ゾンビはゲーム開始のときに決まります。誰になるかはわかりません。",
+        tasks: [],
+      },
+      ingameZombie: {
+        id: "ingameZombie",
+        title: "感染させる",
+        intro: "霧が濃くなりました。近くの生存者を探しましょう。",
+        tasks: [
+          { id: "zombie-infect", label: "近づいてきた生存者をタップして感染させる" },
+          { id: "zombie-last", label: "霧が濃くなりました。残りの生存者も見つけて感染させる" },
+        ],
+      },
+      ingameSurvivor: {
+        id: "ingameSurvivor",
+        title: "霧の中で生き残る",
+        intro: "仲間が感染するほど霧が晴れます。最後まで生き残れば勝ちです。",
+        tasks: [
+          { id: "robber-ping", label: "霧で近くしか見えません。地図を長押ししてピンを残す" },
+          { id: "robber-qr", label: "真ん中のメニューから「マイQR」を開く" },
+        ],
+      },
+      victoryZombie: {
+        id: "victoryZombie",
+        title: "全員感染",
+        intro: "実際のゲームでは、この瞬間を自分の足で作ります。",
+        tasks: [],
+      },
+      victorySurvivor: {
+        id: "victorySurvivor",
+        title: "最後まで生き残った",
+        intro: "実際のゲームでは、この瞬間を自分の足で守り抜きます。",
+        tasks: [],
+      },
     },
     courses: [
       {
@@ -1663,19 +2343,56 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         finish: "victoryRobber",
       },
       {
+        id: "survivor",
+        title: "生存者でプレイ",
+        stage: {
+          h1: ["霧の中から", "ゾンビが迫る"],
+          lead: "インストール不要で、ここでそのまま逃げられます。1人でも最後まで残れば生存者の勝ちです。",
+        },
+        steps: [
+          { label: "友だちの部屋に入る", short: "入室", scenes: ["home", "join"] },
+          { label: "アプリがゾンビを選ぶのを待つ", short: "待機室", scenes: ["waitingZombie"] },
+          { label: "霧の中でゾンビから逃げる", short: "逃走", scenes: ["ingameSurvivor"] },
+          { label: "最後まで生き残って勝利", short: "生存", scenes: ["victorySurvivor"] },
+        ],
+        finish: "victorySurvivor",
+      },
+      {
+        id: "zombie",
+        title: "ゾンビでプレイ",
+        stage: {
+          h1: ["今回のゾンビは", "あなたです"],
+          lead: "インストール不要で、ここでそのまま追いかけられます。感染した人は仲間になります。",
+        },
+        steps: [
+          { label: "友だちの部屋に入る", short: "入室", scenes: ["home", "join"] },
+          { label: "アプリがゾンビを選ぶのを待つ", short: "待機室", scenes: ["waitingZombie"] },
+          { label: "生存者を見つけて感染させる", short: "追跡", scenes: ["ingameZombie"] },
+          { label: "全員を感染させて勝利", short: "勝利", scenes: ["victoryZombie"] },
+        ],
+        finish: "victoryZombie",
+      },
+      {
         id: "create",
         title: "ホストでプレイ",
         stage: {
           h1: ["今日の勝負は", "自分が仕切る"],
-          lead: "エリアもルールも思いのまま。部屋を開けば友だちが集まります。",
+          lead: "モードとエリアを決めて、友だちをルームに招待してみましょう。",
         },
         steps: [
-          { label: "部屋づくりを始める", short: "ホーム", scenes: ["homeCreate"] },
-          { label: "エリアと牢屋を描く", short: "エリア", scenes: ["createZone", "createJail"] },
-          { label: "設定を確かめてエリア縮小をオン", short: "設定", scenes: ["createConfirm", "createBasic"] },
-          { label: "両チームがそろったらスタート", short: "開始", scenes: ["hostWaiting"] },
+          { label: "遊ぶモードを選ぶ", short: "モード", scenes: ["homeCreate", "createMode"] },
+          { label: "遊ぶエリアを決める", short: "エリア", scenes: ["createZone", "createJail"] },
+          { label: "エリア縮小と無線をオン", short: "設定", scenes: ["createConfirm", "createBasic"] },
+          { label: "友だちがそろったらスタート", short: "開始", scenes: ["hostWaiting"] },
         ],
-        finish: "ingame",
+        finish: [
+          "ingame",
+          "ingameRobber",
+          "ingameTag",
+          "ingameHider",
+          "ingameZombie",
+          "ingameSurvivor",
+        ],
       },
       {
         id: "community",
@@ -1705,7 +2422,8 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       opener: "警察2人が北門の方に向かいました！",
       reply: "了解、私は公園側に回ります！",
     },
-    caught: "逮捕成功！",
+    myLocation: "現在地",
+    caught: { classic: "逮捕成功！", tag: "つかまえた！", zombie: "感染成功！" },
     community: {
       posts: [
         {

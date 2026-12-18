@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PhoneFrame } from "@/components/game/PhoneMockup";
 import { AppScreen } from "@/components/game/mockups/AppScreen";
-import type {
-  DemoCourseId,
-  DemoSceneId,
-  DemoSettingFieldId,
-  DemoTab,
+import {
+  isDarkTeam,
+  type DemoCourseId,
+  type DemoMode,
+  type DemoSceneId,
+  type DemoSettingFieldId,
+  type DemoTab,
+  type DemoTeam,
 } from "@/lib/demo/scenes";
-import { useDemoCopy } from "./demo-copy";
+import { DemoModeProvider, useDemoCopy } from "./demo-copy";
 import { DemoGuide } from "./DemoGuide";
 import { DemoTabBar } from "./DemoTabBar";
 import { DemoHome } from "./scenes/DemoHome";
@@ -19,6 +22,7 @@ import { DemoInGame } from "./scenes/DemoInGame";
 import { DemoInGameRobber } from "./scenes/DemoInGameRobber";
 import { DemoMyPage } from "./scenes/DemoMyPage";
 import { DemoVictory } from "./scenes/DemoVictory";
+import { DemoModeSelect } from "./scenes/DemoModeSelect";
 import { DemoZoneSetup, defaultZone, type ZoneDraft } from "./scenes/DemoZoneSetup";
 import { DemoCreateBasic, defaultSettings, type SettingValues } from "./scenes/DemoCreateBasic";
 import { DemoCreateConfirm, shrinkLockOf } from "./scenes/DemoCreateConfirm";
@@ -43,12 +47,13 @@ function useLiveClock() {
   return clock;
 }
 
-// 홈 탭 안의 게임 흐름. 방 참여(경찰 코스)와 방 만들기 코스가 갈라진다
+// 홈 탭 안의 게임 흐름. 방 참여 코스와 방 만들기 코스가 갈라진다
 type DemoFlow =
   | "home"
   | "waiting"
   | "ingame"
   | "victory"
+  | "createMode"
   | "createZone"
   | "createJail"
   | "createBasic"
@@ -63,6 +68,25 @@ const COMMUNITY_SCENE: Record<CommunityFlow, DemoSceneId> = {
   detail: "communityDetail",
   chat: "communityChat",
 };
+
+// 게임과 결과 장면은 모드와 팀이 정한다
+const GAME_SCENE: Record<DemoMode, Record<DemoTeam, { ingame: DemoSceneId; victory: DemoSceneId }>> = {
+  classic: {
+    police: { ingame: "ingame", victory: "victory" },
+    robber: { ingame: "ingameRobber", victory: "victoryRobber" },
+  },
+  tag: {
+    police: { ingame: "ingameTag", victory: "victoryTag" },
+    robber: { ingame: "ingameHider", victory: "victoryHider" },
+  },
+  zombie: {
+    police: { ingame: "ingameZombie", victory: "victoryZombie" },
+    robber: { ingame: "ingameSurvivor", victory: "victorySurvivor" },
+  },
+};
+
+// 데모 방에는 나까지 셋이 모인다. 좀비를 이보다 많이 뽑으면 생존자가 남지 않아 시작할 수 없다
+const ROOM_PEOPLE = 3;
 
 // 만져보는 앱 데모 (#77). 장면은 데이터(copy.scenes)로 정의하고
 // 여기서는 어느 장면인지와 해볼 것의 완료만 들고 있는다.
@@ -88,7 +112,11 @@ export function DemoApp({
   const [joinOpen, setJoinOpen] = useState(false);
   // 대기실에서 정한 팀. 인게임과 결과는 코스가 아니라 이 팀을 따라간다 -
   // 어느 코스에서든 도둑팀으로 시작하면 도둑 시점이 나온다 (#88)
-  const [myTeam, setMyTeam] = useState<"police" | "robber">("robber");
+  const [myTeam, setMyTeam] = useState<DemoTeam>("robber");
+  // 지금 방의 모드. 좀비 코스는 좀비 방에 들어가고, 방 만들기 코스는 첫 단계에서 고른다
+  const [mode, setMode] = useState<DemoMode>(
+    course === "survivor" || course === "zombie" ? "zombie" : "classic",
+  );
   // 마이페이지에서 고른 프로필 - 홈 프로필 카드와 같은 값이다
   const [profileIcon, setProfileIcon] = useState<1 | 2>(1);
   const [done, setDone] = useState<Set<string>>(new Set());
@@ -104,7 +132,11 @@ export function DemoApp({
   const [editField, setEditField] = useState<DemoSettingFieldId>("participants");
   // 구역 축소 (#668). 앱은 기본 꺼짐이다. 원형이 아니거나 작은 구역이면 인게임에서도 끈다
   const [shrink, setShrink] = useState(false);
-  const shrinkOn = shrink && shrinkLockOf(zone, jail) === null;
+  const jailNow = mode === "classic" ? jail : null;
+  const shrinkOn = course === "create" && shrink && shrinkLockOf(zone, jailNow) === null;
+  // 무전은 방장이 켜야 쓴다. 경찰 코스의 친구 방은 켜져 있다
+  const [radio, setRadio] = useState(course === "police");
+  const startZombies = Math.min(settings.startZombies, ROOM_PEOPLE - 1);
   const screenRef = useRef<HTMLDivElement>(null);
   const clock = useLiveClock();
   const copy = useDemoCopy();
@@ -122,21 +154,26 @@ export function DemoApp({
               : course === "community"
                 ? "homeCommunity"
                 : "home"
-            : flow === "waiting" && course === "robber"
-              ? "waitingRobber"
-              : (flow === "ingame" || flow === "victory") && myTeam === "robber"
-                ? flow === "ingame"
-                  ? "ingameRobber"
-                  : "victoryRobber"
+            : flow === "waiting" && (mode === "zombie" || course === "robber")
+              ? mode === "zombie"
+                ? "waitingZombie"
+                : "waitingRobber"
+              : flow === "ingame" || flow === "victory"
+                ? GAME_SCENE[mode][myTeam][flow]
                 : flow;
-  const scene = copy.scenes[sceneId];
+  // 무전이 켜진 방은 채팅 자리를 무전이 쓴다. 해볼 것도 둘 중 하나만 안내한다
+  const rawScene = copy.scenes[sceneId];
+  const scene = {
+    ...rawScene,
+    tasks: rawScene.tasks.filter((t) => t.id !== (radio ? "ingame-chat" : "ingame-radio")),
+  };
 
   useEffect(() => {
     onSceneChange?.(sceneId);
   }, [sceneId, onSceneChange]);
 
   // 대기실의 "잠시 뒤 시작" 타이머가 리렌더마다 리셋되지 않게 참조를 고정한다
-  const startGame = useCallback((team: "police" | "robber") => {
+  const startGame = useCallback((team: DemoTeam) => {
     setMyTeam(team);
     setIntroOver(false);
     setFlow("ingame");
@@ -163,8 +200,9 @@ export function DemoApp({
   const teamView =
     tab === "home" &&
     (flow === "ingame" || flow === "victory" || flow === "waiting" || flow === "hostWaiting");
-  // 도둑 시점은 상태바 뒤가 어두워 시계를 밝은 톤으로 뒤집는다
-  const darkStatus = teamView && myTeam === "robber";
+  // 어두운 화면에서는 시계를 밝은 톤으로 뒤집는다. 좀비 모드의 대기실은 늘 밝다
+  const inLobby = flow === "waiting" || flow === "hostWaiting";
+  const darkStatus = teamView && isDarkTeam(mode, myTeam) && !(mode === "zombie" && inLobby);
   const statusBar =
     flow === "victory" && tab === "home"
       ? undefined
@@ -229,13 +267,14 @@ export function DemoApp({
       {!(tab === "home" && flow === "ingame" && !introOver) && (
         <DemoGuide scene={scene} done={done} overlay={fullscreen} />
       )}
-      <PhoneFrame clock={clock} darkStatus={darkStatus} unbounded={fullscreen}>
+      <PhoneFrame clock={clock} darkStatus={flow === "victory" && tab === "home" ? "auto" : darkStatus} unbounded={fullscreen}>
         <AppScreen
           playing
           scrollRef={screenRef}
           statusBar={statusBar}
-          className="bg-white"
+          className={darkStatus ? "bg-[#1E232A]" : "bg-white"}
         >
+          <DemoModeProvider mode={mode}>
           {tab === "home" && flow === "home" && (
             <>
               <DemoHome
@@ -245,7 +284,7 @@ export function DemoApp({
                 profileIcon={profileIcon}
                 onCreate={() => {
                   markDone("create-start");
-                  setFlow("createZone");
+                  setFlow("createMode");
                 }}
                 onJoin={() => {
                   markDone("home-join");
@@ -259,7 +298,8 @@ export function DemoApp({
                   onJoin={() => {
                     markDone("join-code");
                     setJoinOpen(false);
-                    setMyTeam("robber");
+                    // 좀비 모드의 팀은 시작할 때 뽑힌다. 데모는 고른 코스의 편이 나오게 한다
+                    setMyTeam(course === "zombie" ? "police" : "robber");
                     setFlow("waiting");
                   }}
                 />
@@ -277,15 +317,27 @@ export function DemoApp({
               onLeave={leaveToHome}
             />
           )}
+          {tab === "home" && flow === "createMode" && (
+            <DemoModeSelect
+              selected={mode}
+              onSelect={setMode}
+              onBack={leaveToHome}
+              onNext={() => {
+                markDone("create-mode");
+                setFlow("createZone");
+              }}
+            />
+          )}
           {tab === "home" && flow === "createZone" && (
             <DemoZoneSetup
               variant="playground"
               initial={zone}
-              onBack={leaveToHome}
+              onBack={() => setFlow("createMode")}
               onDone={(next) => {
                 setZone(next);
                 markDone("create-zone");
-                setFlow("createJail");
+                // 감옥은 경찰과 도둑에만 있다
+                setFlow(mode === "classic" ? "createJail" : "createConfirm");
               }}
             />
           )}
@@ -316,14 +368,20 @@ export function DemoApp({
           {tab === "home" && flow === "createConfirm" && (
             <DemoCreateConfirm
               zone={zone}
-              jail={jail}
+              jail={jailNow}
               settings={settings}
               shrink={shrink}
               onShrinkChange={(on) => {
                 setShrink(on);
                 if (on) markDone("create-shrink");
               }}
-              onBack={() => setFlow("createJail")}
+              radio={radio}
+              onRadioChange={(on) => {
+                setRadio(on);
+                if (on) markDone("create-radio");
+              }}
+              onBack={() => setFlow(mode === "classic" ? "createJail" : "createZone")}
+              onEditMode={() => setFlow("createMode")}
               onEditZone={() => setFlow("createZone")}
               onEditSetting={(field) => {
                 setEditField(field);
@@ -339,12 +397,15 @@ export function DemoApp({
           {tab === "home" && flow === "hostWaiting" && (
             <DemoWaitingRoom
               host
+              startZombies={startZombies}
               myTeam={myTeam}
               onTeamChange={setMyTeam}
               onTeamMoved={() => {}}
               onStart={(team) => {
                 markDone("host-start");
-                startGame(team);
+                // 좀비 모드는 시작할 때 전원 가운데서 좀비를 뽑는다
+                const drawn = Math.random() < startZombies / ROOM_PEOPLE ? "police" : "robber";
+                startGame(mode === "zombie" ? drawn : team);
               }}
               onLeave={leaveToHome}
             />
@@ -353,6 +414,8 @@ export function DemoApp({
             flow === "ingame" &&
             (myTeam === "robber" ? (
               <DemoInGameRobber
+                shrink={shrinkOn}
+                startZombies={startZombies}
                 onTask={markDone}
                 onSurvive={() => setFlow("victory")}
                 onLeave={leaveToHome}
@@ -360,8 +423,9 @@ export function DemoApp({
               />
             ) : (
               <DemoInGame
-                myTeam={myTeam}
-                shrink={course === "create" && shrinkOn}
+                shrink={shrinkOn}
+                radio={radio}
+                startZombies={startZombies}
                 onTask={markDone}
                 onVictory={() => setFlow("victory")}
                 onLeave={leaveToHome}
@@ -371,6 +435,7 @@ export function DemoApp({
           {tab === "home" && flow === "victory" && (
             <DemoVictory
               team={myTeam}
+              startZombies={startZombies}
               onReplay={() => {
                 setIntroOver(false);
                 setFlow("ingame");
@@ -402,6 +467,7 @@ export function DemoApp({
               onJoinRoom={() => {
                 // 초대 코드가 곧 경찰 코스의 그 방이다 - 대기실로 합류한다
                 setTab("home");
+                setMode("classic");
                 setMyTeam("robber");
                 setFlow("waiting");
               }}
@@ -418,6 +484,7 @@ export function DemoApp({
               <DemoTabBar active={tab} onSelect={selectTab} />
             </>
           )}
+          </DemoModeProvider>
         </AppScreen>
       </PhoneFrame>
       </div>

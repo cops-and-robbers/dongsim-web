@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { appColors } from "@/lib/app-tokens";
-import { DEMO_MY_NAME } from "@/lib/demo/scenes";
-import { useDemoCopy } from "../demo-copy";
+import { DEMO_MY_NAME, isDarkTeam } from "@/lib/demo/scenes";
+import { useDemoCopy, useDemoMode } from "../demo-copy";
 import { DemoMvpStage, MVP_POP_AT_MS, MVP_STAGE_SETTLED_MS } from "./DemoMvpStage";
 
 type Team = "police" | "robber";
@@ -82,7 +82,8 @@ function useFrameClock(until: number) {
 export function DemoGameOver({ team, onDone }: { team: Team; onDone: () => void }) {
   const { app } = useDemoCopy();
   const reduced = useReducedMotion();
-  const dark = team === "robber";
+  const mode = useDemoMode();
+  const dark = isDarkTeam(mode, team);
   const loserTeam: Team = team === "police" ? "robber" : "police";
 
   const [step, setStep] = useState<Step>(() => ({ phase: "over", at: performance.now() }));
@@ -157,7 +158,7 @@ export function DemoGameOver({ team, onDone }: { team: Team; onDone: () => void 
                 className={`mt-[8px] text-[14px] font-medium tracking-[-0.32px] ${dark ? "leading-none" : "leading-[1.4]"}`}
                 style={{ color: dark ? appColors.black400 : appColors.black600 }}
               >
-                {dark ? app.gameOverTimeUp : app.gameOverAllArrested}
+                {team === "robber" ? app.gameOverTimeUp : app.gameOverAllArrested}
               </span>
             </span>
           )}
@@ -188,7 +189,7 @@ export function DemoGameOver({ team, onDone }: { team: Team; onDone: () => void 
     );
   };
 
-  const onLightStage = stage && (step.phase === "winner" ? team : loserTeam) === "police";
+  const onLightStage = stage && !isDarkTeam(mode, step.phase === "winner" ? team : loserTeam);
   // 하단 안내 바 - 탭을 받을 수 있게 되면 나타나고, 넘기면 같은 시간 동안 사라진다
   const barOpacity = tapReady
     ? clamp01((ms - TAP_READY_MS) / BAR_FADE_MS)

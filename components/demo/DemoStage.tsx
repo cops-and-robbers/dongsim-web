@@ -12,9 +12,9 @@ import {
 } from "@/lib/demo/scenes";
 import type { Locale } from "@/lib/i18n/config";
 
-// 코스 선택 칩의 세 자리. 첫 자리(진영)는 사이트 테마가 정한다 -
-// 라이트=경찰, 다크=도둑 (#88). 사이트의 세계관이 데모까지 이어진다.
-type DemoSlot = "chase" | "create" | "community";
+// 코스 선택 칩의 네 자리. 앞의 두 자리(진영)는 사이트 테마가 정한다 -
+// 라이트는 경찰과 생존자, 다크는 도둑과 좀비다. 앱 화면의 밝기도 이 짝을 따른다 (#88).
+type DemoSlot = "chase" | "zombie" | "create" | "community";
 
 // 데모 무대 - 왼쪽 소개 글·코스 선택·여정 목록, 오른쪽 폰.
 // 코스를 고르면 헤드라인·여정·폰 흐름이 통째로 갈아끼워지고,
@@ -23,10 +23,11 @@ export function DemoStage({ locale = "ko" }: { locale?: Locale }) {
   const copy = DEMO_COPY[locale];
   const { team } = useTheme();
   const chaseId: DemoCourseId = team === "robber" ? "robber" : "police";
+  const zombieId: DemoCourseId = team === "robber" ? "zombie" : "survivor";
   const [slot, setSlot] = useState<DemoSlot>("chase");
   // 모바일 전체 화면 모드 - 폰이 화면을 덮는다. 코스 상태는 그대로 유지된다
   const [fullscreen, setFullscreen] = useState(false);
-  const courseId = slot === "chase" ? chaseId : slot;
+  const courseId = slot === "chase" ? chaseId : slot === "zombie" ? zombieId : slot;
   const [progress, setProgress] = useState({ step: 0, finished: false });
   const course = useMemo(
     () => copy.courses.find((c) => c.id === courseId) ?? copy.courses[0],
@@ -57,13 +58,21 @@ export function DemoStage({ locale = "ko" }: { locale?: Locale }) {
     [course],
   );
 
-  // 화면에 늘어놓는 칩 세 개 - 첫 자리만 테마를 따라 내용이 바뀐다
+  // 화면에 늘어놓는 칩 네 개 - 앞의 두 자리만 테마를 따라 내용이 바뀐다
   const chips = useMemo(
     () =>
-      ([chaseId, "create", "community"] as const).map(
-        (id) => copy.courses.find((c) => c.id === id) ?? copy.courses[0],
-      ),
-    [copy, chaseId],
+      (
+        [
+          ["chase", chaseId],
+          ["zombie", zombieId],
+          ["create", "create"],
+          ["community", "community"],
+        ] as const
+      ).map(([slotId, id]) => ({
+        slot: slotId,
+        course: copy.courses.find((c) => c.id === id) ?? copy.courses[0],
+      })),
+    [copy, chaseId, zombieId],
   );
 
   const stepState = (i: number) => {
@@ -106,14 +115,14 @@ export function DemoStage({ locale = "ko" }: { locale?: Locale }) {
         </p>
 
         {/* 코스 선택 - 고르면 여정과 폰이 그 경험으로 바뀐다 */}
-        <div className="mt-5 flex justify-center gap-2 lg:justify-start">
-          {chips.map((c) => {
+        <div className="mx-auto mt-5 grid w-fit grid-cols-2 gap-2 lg:mx-0">
+          {chips.map(({ slot: chipSlot, course: c }) => {
             const selected = c.id === courseId;
             return (
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setSlot(c.id === chaseId ? "chase" : (c.id as DemoSlot))}
+                onClick={() => setSlot(chipSlot)}
                 className={`rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-colors ${
                   selected
                     ? "border-brand-blue bg-brand-blue text-white dark:border-brand-green dark:bg-brand-green dark:text-slate-900"
