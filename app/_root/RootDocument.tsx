@@ -117,7 +117,7 @@ const organizationSchema = {
   alternateName: "팀 동심지키미",
   url: SITE_URL,
   logo: `${SITE_URL}/brand/app-icon.png`,
-  email: "copsnro66ers@gmail.com",
+  email: "help@copsandrobbers.app",
   sameAs: [
     "https://www.instagram.com/dongsim_protector",
     "https://github.com/cops-and-robbers",

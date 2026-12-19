@@ -16,7 +16,7 @@ export const APP_STORE_PROVIDER_TOKEN = "128766908";
 export const BRAND = {
   fullName: "동심지키미",
   tagline: "추억의 게임에서 가치를 찾습니다",
-  email: "copsnro66ers@gmail.com",
+  email: "help@copsandrobbers.app",
   game: "경찰과 도둑",
   instagram: "https://www.instagram.com/dongsim_protector",
   github: "https://github.com/cops-and-robbers",
