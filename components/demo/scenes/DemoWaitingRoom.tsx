@@ -3,17 +3,23 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { appColors } from "@/lib/app-tokens";
-import { DEMO_MY_NAME as ME, DEMO_ROOM_CODE } from "@/lib/demo/scenes";
+import {
+  DEMO_MY_NAME as ME,
+  DEMO_ROOM_CODE,
+  isDarkTeam,
+  roleIcon,
+  type DemoTeam,
+} from "@/lib/demo/scenes";
 import { DemoConfirmDialog } from "./DemoConfirmDialog";
 import { TintIcon } from "./DemoGameParts";
-import { useDemoCopy } from "../demo-copy";
+import { useDemoCopy, useDemoMode } from "../demo-copy";
 
 // 대기실 (waiting_room_page.dart 실측). 앱바 초대코드(밑줄 2px),
 // 팀 섹션 = 아이콘 28 + 팀명 + n명, 카드 Wrap(간격 16, 좌30 우24 하20),
 // 첫 칸이 + 슬롯(black100, icon_change)이고 카드는 팀 캐릭터 SVG 72x84 다.
 // 팀 이동은 앱과 같이 상대 팀의 + 슬롯을 탭해서 한다.
 //
-// 4.0.1 부터 준비 단계가 없다(#661). 참가자 하단은 빈자리이고, 방장이
+// 준비 단계가 없다(#661). 참가자 하단은 빈자리이고, 방장이
 // 게임 시작을 누르면 두 팀 인원을 보여 주는 확인창을 거쳐 바로 시작한다.
 // [host] 모드(방 만들기 코스)에서는 내가 방장이다. 참가자들이 각본대로
 // 들어오고, 경찰과 도둑이 한 명씩 생기면 게임 시작 버튼이 켜진다.
@@ -22,6 +28,9 @@ import { useDemoCopy } from "../demo-copy";
 //
 // 도둑 팀이면 화면 전체가 다크다 (waiting_room_page.dart, team_section, participant_card).
 // 팀은 상태바 색도 함께 바꾸므로 DemoApp 이 들고 있다.
+//
+// 좀비 모드는 팀을 시작할 때 무작위로 뽑는다(zombie_lobby_sections.dart). 전원이 참가자
+// 칸에 모이고 좀비 칸에는 누가 될지 모른다는 그림 하나만 있으며, 늘 밝은 화면이다.
 
 type Member = { name: string; host?: boolean };
 type Guest = { name: string; team: "police" | "robber" };
@@ -38,6 +47,7 @@ const HOST_START_AFTER_MOVE_MS = 2400;
 
 export function DemoWaitingRoom({
   host = false,
+  startZombies = 1,
   waitForTeamMove = false,
   myTeam,
   onTeamChange,
@@ -46,6 +56,8 @@ export function DemoWaitingRoom({
   onLeave,
 }: {
   host?: boolean;
+  /** 좀비 모드에서 시작할 때 뽑는 좀비 수 */
+  startZombies?: number;
   waitForTeamMove?: boolean;
   myTeam: "police" | "robber";
   onTeamChange: (team: "police" | "robber") => void;
@@ -54,7 +66,9 @@ export function DemoWaitingRoom({
   onLeave: () => void;
 }) {
   const { app } = useDemoCopy();
-  const dark = myTeam === "robber";
+  const mode = useDemoMode();
+  const zombie = mode === "zombie";
+  const dark = !zombie && isDarkTeam(mode, myTeam);
   const [moved, setMoved] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
@@ -99,11 +113,26 @@ export function DemoWaitingRoom({
     ...(myTeam === "robber" ? [me] : []),
   ];
 
-  // 서버와 같은 시작 조건 - 경찰과 도둑 각 1명 이상 (waiting_room_page.dart canStart)
-  const canStart = police.length > 0 && robber.length > 0;
+  // 좀비 모드는 로비의 팀 값을 쓰지 않고 전원을 한 칸에 모은다
+  const everyone: Member[] = [me, ...scripted("police"), ...scripted("robber")];
 
-  // 대기방 캐릭터는 모두 ready.svg 다 (participant_card.dart, 준비 단계 제거 뒤)
-  const charSrc = (team: "police" | "robber") => `/demo/${team}-ready.svg`;
+  // 서버와 같은 시작 조건 - 경찰과 도둑 각 1명 이상, 좀비 모드는 좀비를 뽑고도
+  // 생존자가 남는 인원 (waiting_room_page.dart canStart)
+  const canStart = zombie
+    ? everyone.length > startZombies
+    : police.length > 0 && robber.length > 0;
+
+  // 시작 확인창의 두 팀 인원
+  const counts: Record<DemoTeam, number> = zombie
+    ? { police: startZombies, robber: Math.max(0, everyone.length - startZombies) }
+    : { police: police.length, robber: robber.length };
+
+  // 대기방 캐릭터는 모두 ready.svg 다 (participant_card.dart, 준비 단계 제거 뒤).
+  // 좀비 모드는 그림이 시작 화면용 하나뿐이다 (modeCharacterAssetPath)
+  const charSrc = (team: DemoTeam) =>
+    zombie
+      ? `/demo/start_role_${team === "police" ? "zombie" : "survivor"}.svg`
+      : `/demo/${team}-ready.svg`;
 
   const card = (team: "police" | "robber", member: Member) => {
     const mine = member.name === ME;
@@ -190,6 +219,19 @@ export function DemoWaitingRoom({
     </div>
   );
 
+  // 좀비 모드 칸 머리글 - 접기 화살표와 + 슬롯이 없다
+  const zombieHeader = (team: DemoTeam, title: string, trailing: string) => (
+    <div className="flex items-center px-[24px] py-[16px]">
+      <Image src={roleIcon(mode, team, false)} alt="" width={28} height={28} />
+      <span className="ml-[8px] text-[16px] font-semibold" style={{ color: appColors.black }}>
+        {title}
+      </span>
+      <span className="ml-[4px] min-w-0 truncate text-[12px]" style={{ color: appColors.black600 }}>
+        {trailing}
+      </span>
+    </div>
+  );
+
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
@@ -223,9 +265,39 @@ export function DemoWaitingRoom({
       </div>
 
       <div className="min-h-0 flex-1 overflow-hidden">
-        {section("police", app.teamPolice, police)}
-        <div className="mx-[20px] h-px" style={{ backgroundColor: dark ? appColors.black800 : appColors.black100 }} />
-        {section("robber", app.teamRobber, robber)}
+        {zombie ? (
+          <>
+            {zombieHeader("police", app.lobbyZombieTitle, app.lobbyZombieRandom(startZombies))}
+            <div className="pb-[20px] pl-[30px]">
+              <div className="flex w-[72px] flex-col items-center">
+                <Image
+                  src={charSrc("police")}
+                  alt=""
+                  width={72}
+                  height={84}
+                  className="h-[84px] w-[72px] object-contain"
+                />
+                <span
+                  className="mt-[4px] w-full truncate text-center text-[10px]"
+                  style={{ color: appColors.black800 }}
+                >
+                  {app.lobbyZombieWho}
+                </span>
+              </div>
+            </div>
+            <div className="mx-[20px] h-px" style={{ backgroundColor: appColors.black100 }} />
+            {zombieHeader("robber", app.lobbyParticipants, app.personCount(everyone.length))}
+            <div className="flex flex-wrap gap-[16px] pb-[20px] pl-[30px] pr-[24px]">
+              {everyone.map((member) => card("robber", member))}
+            </div>
+          </>
+        ) : (
+          <>
+            {section("police", app.teamPolice, police)}
+            <div className="mx-[20px] h-px" style={{ backgroundColor: dark ? appColors.black800 : appColors.black100 }} />
+            {section("robber", app.teamRobber, robber)}
+          </>
+        )}
       </div>
 
       {/* 하단 자리 (waiting_room_page.dart _buildBottomButton): 방장은 게임 시작,
@@ -271,8 +343,8 @@ export function DemoWaitingRoom({
           <div className="flex items-center">
             {(
               [
-                ["police", app.startDialogPolice(police.length), police.length],
-                ["robber", app.startDialogRobber(robber.length), robber.length],
+                ["police", app.startDialogPolice(counts.police), counts.police],
+                ["robber", app.startDialogRobber(counts.robber), counts.robber],
               ] as const
             ).map(([team, label, count], i) => (
               <div key={team} className="flex flex-1 items-center">

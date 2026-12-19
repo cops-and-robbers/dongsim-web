@@ -9,14 +9,14 @@ import { useLocale } from "@/components/i18n/LocaleProvider";
 import { getMessages } from "@/lib/i18n/messages";
 import { localizedPath } from "@/lib/i18n/config";
 
-// 앱 큰 업데이트를 알리는 홈 전용 모달 (v3 #99 에서 시작, 지금은 v4).
+// 앱 큰 업데이트를 알리는 홈 전용 모달 (v3 #99 에서 시작, 지금은 4.3).
 // [enabled] 는 서버에서 스토어 라이브 버전을 보고 판단해 내려준다
 // (lib/app-version.ts) - 심사 통과 전에는 렌더 자체가 없다.
 // 노출 정책: 방문자당 버전마다 1회(localStorage). 닫은 뒤에는 좌하단
 // "새 소식" 배지로 언제든 다시 열 수 있다. 다음 큰 업데이트 때는 문구와
-// SEEN_KEY 의 버전, lib/app-version.ts 의 UPDATE_NOTICE_MAJOR 를 함께 올린다.
+// SEEN_KEY 의 버전, lib/app-version.ts 의 UPDATE_NOTICE_VERSION 을 함께 올린다.
 
-const SEEN_KEY = "v4-notice:seen";
+const SEEN_KEY = "v4.3-notice:seen";
 
 export default function UpdateAnnouncementModal({ enabled }: { enabled: boolean }) {
   const locale = useLocale();
@@ -91,7 +91,7 @@ export default function UpdateAnnouncementModal({ enabled }: { enabled: boolean 
               {copy.highlights.map((item) => (
                 <li
                   key={item.title}
-                  className="rounded-2xl bg-brand-blue-bg px-5 py-4 dark:bg-app-black"
+                  className="rounded-2xl bg-brand-blue-bg px-5 py-4 first:sm:col-span-2 dark:bg-app-black"
                 >
                   <p className="break-keep font-bold text-brand-ink dark:text-white">
                     {item.title}
@@ -104,7 +104,7 @@ export default function UpdateAnnouncementModal({ enabled }: { enabled: boolean 
             </ul>
 
             <div className="mt-6 flex flex-col items-center gap-4">
-              <DownloadButtons placement="v4_notice" />
+              <DownloadButtons placement="v4_3_notice" />
               {/* 모바일 엄지가 닿는 우하단에 닫기를 둔다 - 우상단 X만으로는 멀다 */}
               <div className="flex w-full items-center justify-between">
                 <Link

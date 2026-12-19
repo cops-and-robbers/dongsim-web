@@ -44,7 +44,7 @@ export function DemoConfirmDialog({
         </p>
         {message && (
           <p
-            className="mt-[12px] text-center text-[14px]"
+            className="mt-[12px] whitespace-pre-line text-center text-[14px] leading-[1.4]"
             style={{ color: dark ? appColors.black300 : appColors.black600 }}
           >
             {message}

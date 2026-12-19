@@ -15,7 +15,6 @@ type Copy = Messages["accountDeletion"]["app"];
 // 앱의 기준 화면 폭(main.dart designSize). 이 폭으로 그려 줄이면 앱과 비율이 같다.
 const DESIGN_WIDTH = 393;
 const KEYWORD = "delete";
-const APP_VERSION = "4.0.2";
 const noop = () => {};
 
 function prefersReducedMotion() {
@@ -184,7 +183,6 @@ function GuideScreen({ step, copy }: { step: number; copy: Copy }) {
           profileIcon={1}
           onSelectIcon={noop}
           onTask={noop}
-          appVersion={APP_VERSION}
           deleteAccountRef={rowRef}
           deleteAccountMark={
             step === 1 && (

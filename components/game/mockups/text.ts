@@ -41,16 +41,6 @@ export type MockupText = {
     bubbles: ChatBubbleData[];
   };
   v3: {
-    create: {
-      title: string;
-      sub: string;
-      label: string;
-      value: string;
-      valueStep: string;
-      hint: string;
-      next: string;
-      chips: [string, string, string];
-    };
     nav: { home: string; community: string; my: string };
     communityList: {
       pageTitle: string;
@@ -105,16 +95,6 @@ export const MOCKUP_TEXT: Record<Locale, MockupText> = {
       close: "닫기",
     },
     v3: {
-      create: {
-        title: "기본 정보를 설정해요",
-        sub: "게임을 진행할 때, 꼭 필요한 정보들이에요",
-        label: "참여 인원",
-        value: "50명",
-        valueStep: "5명",
-        hint: "최소 2명부터 게임 진행이 가능해요",
-        next: "다음",
-        chips: ["+ 5명", "+ 10명", "+ 20명"],
-      },
       nav: { home: "홈", community: "커뮤니티", my: "마이페이지" },
       communityList: {
         pageTitle: "커뮤니티",
@@ -193,16 +173,6 @@ export const MOCKUP_TEXT: Record<Locale, MockupText> = {
       close: "Close",
     },
     v3: {
-      create: {
-        title: "Set up basic information",
-        sub: "This information is essential for running the game",
-        label: "Player count",
-        value: "50 people",
-        valueStep: "5 people",
-        hint: "A minimum of 2 players is required to play the game",
-        next: "Next",
-        chips: ["+ 5", "+ 10", "+ 20"],
-      },
       nav: { home: "Home", community: "Community", my: "My Page" },
       communityList: {
         pageTitle: "Community",
@@ -281,16 +251,6 @@ export const MOCKUP_TEXT: Record<Locale, MockupText> = {
       close: "閉じる",
     },
     v3: {
-      create: {
-        title: "基本情報を設定します",
-        sub: "ゲームを進行する際、必ず必要な情報です",
-        label: "参加人数",
-        value: "50人",
-        valueStep: "5人",
-        hint: "最低2人からゲームの進行が可能です",
-        next: "次へ",
-        chips: ["+ 5人", "+ 10人", "+ 20人"],
-      },
       nav: { home: "ホーム", community: "コミュニティ", my: "マイページ" },
       communityList: {
         pageTitle: "コミュニティ",

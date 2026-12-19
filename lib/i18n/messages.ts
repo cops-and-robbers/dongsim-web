@@ -28,7 +28,7 @@ const ko = {
       lead: "스마트폰 하나면 준비 끝이에요.",
       leadExtra: "진행은 앱이 알아서 해요.",
       free: "무료",
-      players: "최대 150명까지 함께 플레이",
+      players: "최대 50명까지 함께 놀아요",
       timeLeft: "남은 시간",
     },
     characters: {
@@ -69,28 +69,33 @@ const ko = {
       steps: [
         {
           title: "방 만들기",
-          description: "방을 만들면 6자리 초대 코드와 QR이 자동으로 생성돼요.",
+          description: "모드를 고르고 방을 만들면 6자리 초대 코드와 QR 코드가 나와요.",
         },
         {
           title: "구역 그리기",
-          description: "지도 위에 원이나 핀으로 플레이 구역과 감옥을 그려요.",
+          description: "지도에 원을 그리거나 핀을 찍어 구역을 정해요. 경찰과 도둑에서는 감옥 자리도 골라요.",
         },
         {
           title: "팀 정하기",
-          description: "방에 들어오면 팀이 정해지고, 대기실에서 언제든 바꿀 수 있어요.",
+          description: "대기실에서 팀을 바꿀 수 있어요. 좀비 모드에서는 게임을 시작할 때 앱이 무작위로 좀비를 뽑아요.",
         },
         {
           title: "이제 뛰면 돼요",
           description:
-            "제한 시간 안에 도둑을 모두 잡으면 경찰 승, 한 명이라도 살아남으면 도둑 승.",
+            "제한 시간 안에 모두 잡으면 쫓는 팀이 이겨요. 한 명이라도 끝까지 버티면 도망치는 팀이 이겨요.",
         },
       ],
     },
     features: {
       title1: "복잡한 건 앱에 맡기고",
       title2: "즐기기만 하세요",
-      sub: "위치 공개와 구역 확인, 팀 채팅은 앱이 맡으니 뛰는 데만 집중하면 돼요.",
+      sub: "앱에서 위치와 구역을 확인하고 팀원과 이야기할 수 있어요.",
       items: [
+        {
+          title: "세 가지 게임 모드",
+          description:
+            "경찰과 도둑, 술래잡기, 좀비 중에서 골라요.",
+        },
         {
           title: "주기적으로 남는 발자국",
           description:
@@ -104,7 +109,7 @@ const ko = {
         {
           title: "팀원에게만 닿는 대화",
           description:
-            "경찰은 경찰끼리, 도둑은 도둑끼리. 전략이 상대팀으로 새어나가지 않아요.",
+            "경찰과 도둑, 술래잡기 모드에서는 팀 채팅을 쓸 수 있어요. 쫓는 팀은 무전도 쓸 수 있어요.",
         },
       ],
     },
@@ -123,17 +128,21 @@ const ko = {
       bounty: "현상금 🧀 듬뿍",
     },
     updateNotice: {
-      badge: "v4 새 소식",
-      tag: "v4 업데이트",
-      title: "경찰과 도둑이 한 번 더 달라졌어요",
+      badge: "앱 새 소식",
+      tag: "4.3 업데이트",
+      title: "이제 모드를 골라서 놀아요",
       highlights: [
         {
-          title: "구역이 점점 좁아져요",
-          description: "방장이 켜면 게임 중에 구역이 네 번에 걸쳐 좁아져요.",
+          title: "좀비 모드",
+          description: "잡히면 좀비가 돼요. 한 명이라도 끝까지 버티면 생존자가 이겨요.",
         },
         {
-          title: "방장이 누르면 바로 시작해요",
-          description: "준비 버튼 없이, 두 팀 인원만 확인하면 바로 출발해요.",
+          title: "술래잡기",
+          description: "감옥은 없어요. 잡히면 바로 탈락해요.",
+        },
+        {
+          title: "무전(베타)",
+          description: "쫓는 팀만 쓸 수 있어요. 버튼을 누른 채로 말해요.",
         },
       ],
       demoCta: "웹에서 미리 해 보기",
@@ -144,14 +153,14 @@ const ko = {
     meta: {
       title: "설치 없이 한 판 해보기",
       description:
-        "경찰과 도둑을 웹에서 바로 한 판 해봐요. 방에 들어가고, 발자국을 쫓고, QR로 체포까지 실제 앱 화면 그대로.",
+        "웹에서 경찰과 도둑을 체험해 보세요. 실제 앱 화면에서 발자국을 따라가 QR 코드로 체포하고, 좀비 모드도 해 볼 수 있어요.",
     },
   },
   game: {
     meta: {
       title: "게임 소개",
       description:
-        "경찰과 도둑(경도) 하는 법을 정리하고, 좁아지는 구역과 발자국, QR 체포 같은 앱 기능을 실제 화면으로 보여 줘요.",
+        "경찰과 도둑(경도) 하는 법을 정리하고, 좀비 모드와 무전, 좁아지는 구역, QR 체포 같은 앱 기능을 실제 화면으로 보여 줘요.",
     },
     hero: {
       title1: "경찰과 도둑,",
@@ -199,9 +208,29 @@ const ko = {
     },
     features: [
       {
+        title: "세 가지 모드 중에 골라요",
+        description:
+          "방을 만들 때 모드를 골라요. 잡히면 어떻게 되는지는 모드마다 달라요.",
+        checks: [
+          "경찰과 도둑: 감옥에 갇혀도 동료가 구해 줄 수 있어요",
+          "술래잡기: 감옥은 없고 잡히면 바로 탈락해요",
+          "좀비: 잡히면 좀비가 되어 함께 쫓아요",
+        ],
+      },
+      {
+        title: "좀비 모드에서는 시야 밖이 안개로 덮여요",
+        description:
+          "좀비 모드에서는 같은 편이 늘 보이고, 상대는 내 시야 안에 있을 때만 보여요. 시야 밖은 안개에 가려져요.",
+        checks: [
+          "게임을 시작할 때 앱이 무작위로 좀비를 뽑아요",
+          "감염된 사람이 늘수록 생존자 시야는 넓어지고 좀비 시야는 좁아져요",
+          "한 명이라도 끝까지 버티면 생존자가 이겨요",
+        ],
+      },
+      {
         title: "지도에 구역을 그려요",
         description:
-          "방장이 지도에 원을 그리거나 핀을 찍어 구역을 정하고, 그 안에 감옥 자리도 함께 골라요.",
+          "방장이 지도에 원을 그리거나 핀을 찍어 구역을 정하고, 경찰과 도둑 모드라면 그 안에 감옥 자리도 골라요.",
         checks: [
           "원이나 핀으로 구역 설정",
           "구역 안에 감옥 지정",
@@ -232,6 +261,16 @@ const ko = {
         description:
           "도둑을 터치한 뒤 QR을 찍으면 바로 체포돼요. QR은 30초만 유효해서 미리 캡처해 둘 수 없어요.",
         checks: ["스캔 한 번이면 바로 체포", "도둑은 메뉴에서 내 QR 열기"],
+      },
+      {
+        title: "뛰면서 무전으로 말해요",
+        description:
+          "방장이 무전을 켜면 쫓는 팀은 팀원끼리 목소리로 이야기할 수 있어요. 버튼을 누르고 있는 동안만 내 목소리가 팀원에게 들려요.",
+        checks: [
+          "경찰, 술래, 좀비가 각각 자기 팀 안에서만 써요",
+          "한 번에 한 명씩 말하기",
+          "지금은 베타 기능이에요",
+        ],
       },
       {
         title: "우리 팀끼리만 작전을 짜요",
@@ -269,7 +308,12 @@ const ko = {
       {
         question: "몇 명이서 할 수 있나요?",
         answer:
-          "2명부터 최대 150명까지 할 수 있고, 경찰과 도둑이 한 명씩은 있어야 시작돼요.",
+          "2명부터 최대 50명까지 할 수 있고, 양 팀에 한 명씩은 있어야 시작돼요.",
+      },
+      {
+        question: "어떤 게임 모드가 있나요?",
+        answer:
+          "경찰과 도둑, 술래잡기, 좀비 세 가지예요. 잡히면 경찰과 도둑에서는 감옥에 갇히고, 술래잡기에서는 탈락해요. 좀비 모드에서는 좀비가 돼요.",
       },
       {
         question: "한 판에 얼마나 걸리나요?",
@@ -278,7 +322,7 @@ const ko = {
       {
         question: "도둑 위치는 경찰한테 어떻게 공개되나요?",
         answer:
-          "실시간으로 계속 보이지는 않고, 방장이 정한 주기마다 경찰 지도에 발자국으로 찍혀요.",
+          "실시간으로 계속 보이지는 않고, 방장이 정한 주기마다 경찰 지도에 발자국으로 찍혀요. 좀비 모드에서는 같은 편이 늘 보이고, 상대는 내 시야 안에 있을 때만 보여요.",
       },
       {
         question: "경찰은 도둑을 어떻게 잡나요?",
@@ -286,7 +330,7 @@ const ko = {
       },
       {
         question: "감옥에 갇히면 끝인가요?",
-        answer: "아니에요. 동료가 터치해 주면 감옥 밖으로 나가 다시 도망칠 수 있어요.",
+        answer: "아니에요. 동료가 터치해 주면 감옥 밖으로 나가 다시 도망칠 수 있어요. 감옥은 경찰과 도둑 모드에만 있어요.",
       },
       {
         question: "구역이 줄어들기도 하나요?",
@@ -296,12 +340,17 @@ const ko = {
       {
         question: "MVP는 어떻게 정해지나요?",
         answer:
-          "경찰은 가장 많이 잡은 사람, 도둑은 가장 덜 잡힌 사람이 MVP가 되고, 같으면 더 많이 뛴 사람이 뽑혀요.",
+          "쫓는 팀에서는 가장 많이 잡은 사람이, 도망치는 팀에서는 잡힌 횟수가 가장 적은 사람이 MVP가 돼요. 좀비 모드에서는 끝까지 살아남은 사람이나 가장 늦게 감염된 사람이 뽑혀요.",
       },
       {
         question: "같은 팀끼리만 대화할 수 있나요?",
         answer:
-          "팀 채팅은 우리 팀만 볼 수 있고, 모두와 이야기할 땐 전체 채팅을 쓰면 돼요.",
+          "팀 채팅은 우리 팀만 볼 수 있고, 모두와 이야기할 땐 전체 채팅을 쓰면 돼요. 좀비 모드에는 채팅이 없어요.",
+      },
+      {
+        question: "무전은 어떻게 쓰나요?",
+        answer:
+          "방장이 방 설정에서 무전을 켜면 쫓는 팀에만 무전 버튼이 보여요. 버튼을 누른 채로 말하면 팀원에게 들려요. 쫓는 팀이 두 명 이상일 때 쓸 수 있고, 한 번에 한 명만 말할 수 있어요.",
       },
       {
         question: "아이폰과 안드로이드가 같이 할 수 있나요?",
@@ -562,7 +611,7 @@ const en: Messages = {
     meta: {
       title: "Cops and Robbers - Real-Life GPS Tag",
       description:
-        "The cops-and-robbers chase you grew up with, now powered by live GPS. Grab your friends, set your zone, and play with up to 150 people, all on your phone.",
+        "The cops-and-robbers chase you grew up with, now powered by live GPS. Grab your friends, set your zone, and play with up to 50 people, all on your phone.",
     },
     hero: {
       title1: "Cops and Robbers,",
@@ -570,7 +619,7 @@ const en: Messages = {
       lead: "No gear needed. Just your phone.",
       leadExtra: "The app handles the rest.",
       free: "Free",
-      players: "Up to 150 players per game",
+      players: "Up to 50 players per game",
       timeLeft: "Time left",
     },
     characters: {
@@ -612,28 +661,33 @@ const en: Messages = {
         {
           title: "Create a room",
           description:
-            "Create a room and get a 6-digit invite code and QR instantly.",
+            "Pick a mode and create a room. You'll get a 6-digit invite code and a QR code.",
         },
         {
           title: "Draw the zone",
-          description: "Set your play area and the jail on the map with a circle or pins.",
+          description: "Draw a circle or drop pins on the map to set the play area. In Cops and Robbers, choose a spot for the jail, too.",
         },
         {
           title: "Pick teams",
-          description: "You get a team when you join, and you can switch anytime in the waiting room.",
+          description: "You can switch teams in the waiting room. In Zombie mode, the app randomly picks the first Zombies when the game starts.",
         },
         {
           title: "Now just run",
           description:
-            "Catch every robber before time runs out and the cops win. If even one escapes, the robbers win.",
+            "The chasers win if they catch everyone before time runs out. If even one runner makes it to the end, the runners win.",
         },
       ],
     },
     features: {
       title1: "Let the app do the work,",
       title2: "you just play",
-      sub: "Location reveals, zone checks, and team chat are on the app, so you can focus on running.",
+      sub: "Use the app to check locations, see the play area, and talk to your team.",
       items: [
+        {
+          title: "Three modes to pick from",
+          description:
+            "Choose from Cops and Robbers, Hide and Seek, and Zombie.",
+        },
         {
           title: "Footprints on a timer",
           description:
@@ -645,9 +699,9 @@ const en: Messages = {
             "When the host turns it on, the zone closes in as time goes by, leaving fewer places to hide.",
         },
         {
-          title: "Team-only chat",
+          title: "Talk to your team",
           description:
-            "Cops to cops, robbers to robbers. Your plan never leaks to the other side.",
+            "Use team chat in Cops and Robbers and Hide and Seek. Chasers can also use the radio.",
         },
       ],
     },
@@ -666,17 +720,21 @@ const en: Messages = {
       bounty: "Reward: 🧀 loads",
     },
     updateNotice: {
-      badge: "What's new in v4",
-      tag: "v4 update",
-      title: "Cops and Robbers got another upgrade",
+      badge: "What's new",
+      tag: "4.3 update",
+      title: "Now you can pick your mode",
       highlights: [
         {
-          title: "The zone keeps shrinking",
-          description: "When the host turns it on, the zone closes in four times during the game.",
+          title: "Zombie mode",
+          description: "Get caught and you become a Zombie. If even one Survivor makes it to the end, the Survivors win.",
         },
         {
-          title: "The host starts with one tap",
-          description: "No more Ready button. Check both teams and you're off.",
+          title: "Hide and Seek",
+          description: "No jail, no jailbreak. Once you're caught, you're out.",
+        },
+        {
+          title: "Radio (beta)",
+          description: "If you're chasing, hold the button and talk to your team.",
         },
       ],
       demoCta: "Try it on the web first",
@@ -687,14 +745,14 @@ const en: Messages = {
     meta: {
       title: "Play a Round in Your Browser - No Install",
       description:
-        "Try Cops and Robbers right in your browser. Join a room, follow the footprints, and make a QR arrest - the real app screens, no download needed.",
+        "Try Cops and Robbers in your browser. Follow footprints, scan a QR code to make an arrest, or try Zombie mode on actual app screens. No download needed.",
     },
   },
   game: {
     meta: {
       title: "How to Play Cops and Robbers - Rules & Game Guide",
       description:
-        "Learn the cops and robbers rules - teams, the zone, jail breaks, and how to win. Then see the app in action: a shrinking zone, footprints, QR arrests, and team MVPs.",
+        "Learn the cops and robbers rules - teams, the zone, jail breaks, and how to win. Then see the app in action: Zombie mode, team radio, a shrinking zone, and QR arrests.",
     },
     hero: {
       title1: "Cops and Robbers,",
@@ -741,9 +799,29 @@ const en: Messages = {
     },
     features: [
       {
+        title: "Pick from three modes",
+        description:
+          "Choose a mode when you create a room. Each mode has different rules for what happens when you're caught.",
+        checks: [
+          "Cops and Robbers: go to jail until a teammate frees you",
+          "Hide and Seek: no jail. Get caught and you're out",
+          "Zombie: get caught and you join the Zombies",
+        ],
+      },
+      {
+        title: "Fog limits what you can see in Zombie mode",
+        description:
+          "In Zombie mode, you can always see your teammates. Fog hides opponents outside your field of view.",
+        checks: [
+          "The app picks the first Zombies at random",
+          "Survivors see farther as infections spread",
+          "If even one Survivor makes it to the end, the Survivors win",
+        ],
+      },
+      {
         title: "Draw your zone on the map",
         description:
-          "The host sets the zone by drawing a circle or dropping pins on the map, then picks a jail spot inside it.",
+          "The host sets the zone by drawing a circle or dropping pins on the map. In Cops and Robbers, you pick a jail spot inside it too.",
         checks: [
           "Set the zone with a circle or pins",
           "Mark a jail inside the zone",
@@ -774,6 +852,16 @@ const en: Messages = {
         description:
           "Tag a robber and scan their QR to make the arrest on the spot. Each QR only works for 30 seconds, so a screenshot won't cut it.",
         checks: ["One scan and they're caught", "Robbers open My QR from the menu"],
+      },
+      {
+        title: "Talk over the radio as you run",
+        description:
+          "When the host turns on the radio, chasers can talk to their teammates. Hold the button while you speak.",
+        checks: [
+          "Cops, Seekers, and Zombies can only talk to their own teammates",
+          "One person talks at a time",
+          "Still in beta",
+        ],
       },
       {
         title: "Plan with your own team",
@@ -811,7 +899,12 @@ const en: Messages = {
       {
         question: "How many people can play?",
         answer:
-          "Anywhere from 2 to 150 players, as long as there's at least one cop and one robber to start.",
+          "Anywhere from 2 to 50 players, as long as each team has at least one.",
+      },
+      {
+        question: "What game modes are there?",
+        answer:
+          "Three: Cops and Robbers, Hide and Seek, and Zombie. If you're caught in Cops and Robbers, you go to jail. In Hide and Seek, you're out. In Zombie mode, you become a Zombie.",
       },
       {
         question: "How long is one game?",
@@ -821,7 +914,7 @@ const en: Messages = {
       {
         question: "How is a robber's location shown to the cops?",
         answer:
-          "It isn't live. At the interval the host sets, each robber's location drops as a footprint on the cops' map.",
+          "It isn't live. At the interval the host sets, each robber's location drops as a footprint on the cops' map. In Zombie mode, you can always see teammates, but you only see opponents within your field of view.",
       },
       {
         question: "How do cops catch a robber?",
@@ -831,7 +924,7 @@ const en: Messages = {
       {
         question: "Is it over once you're in jail?",
         answer:
-          "No. When a teammate tags you, step out of the jail and you're back on the run.",
+          "No. When a teammate tags you, step out of the jail and you're back on the run. Only Cops and Robbers mode has a jail.",
       },
       {
         question: "Does the zone get smaller?",
@@ -841,12 +934,17 @@ const en: Messages = {
       {
         question: "How is the MVP chosen?",
         answer:
-          "The cop with the most arrests and the robber caught the fewest times are the MVPs, and ties go to whoever ran farther.",
+          "The chaser with the most catches and the runner caught the fewest times are the MVPs. In Zombie mode, the MVP is someone who survived to the end or was the last to get infected.",
       },
       {
         question: "Can only teammates chat with each other?",
         answer:
-          "Team chat is just for your team, and global chat is there when you want to talk to everyone.",
+          "Team chat is just for your team, and global chat is there when you want to talk to everyone. Zombie mode has no chat.",
+      },
+      {
+        question: "How does the radio work?",
+        answer:
+          "When the host turns on the radio in the room settings, only chasers see the radio button. Hold it while you talk to your team. You need at least two chasers, and only one person can speak at a time.",
       },
       {
         question: "Can iPhone and Android play together?",
@@ -1104,7 +1202,7 @@ const ja: Messages = {
     meta: {
       title: "ケイドロ - GPSリアル鬼ごっこ",
       description:
-        "子どもの頃に遊んだケイドロが、リアルタイムGPSで進化。スマホひとつで友達を集めて、最大150人でワイワイ遊ぼう。",
+        "子どもの頃に遊んだケイドロが、リアルタイムGPSで進化。スマホひとつで友達を集めて、最大50人でワイワイ遊ぼう。",
     },
     hero: {
       title1: "ケイドロが、",
@@ -1112,7 +1210,7 @@ const ja: Messages = {
       lead: "スマホひとつで準備OK。",
       leadExtra: "進行はアプリにおまかせ。",
       free: "無料",
-      players: "最大150人で一緒にプレイ",
+      players: "最大50人で一緒にプレイ",
       timeLeft: "残り時間",
     },
     characters: {
@@ -1154,28 +1252,33 @@ const ja: Messages = {
         {
           title: "ルームを作る",
           description:
-            "ルームを作れば、6桁の招待コードとQRがすぐに発行される。",
+            "モードを選んでルームを作れば、6桁の招待コードとQRがすぐに発行される。",
         },
         {
           title: "エリアを描く",
-          description: "地図に円かピンで、プレイエリアと牢屋を描く。",
+          description: "地図に円を描くか、ピンを立ててエリアを決める。警察と泥棒では、牢屋の場所も決める。",
         },
         {
           title: "チームを決める",
-          description: "部屋に入るとチームが決まり、待機室でいつでも変えられる。",
+          description: "待機室でチームを変更できる。ゾンビモードでは、ゲーム開始時にアプリが最初のゾンビをランダムに選ぶ。",
         },
         {
           title: "あとは走るだけ",
           description:
-            "制限時間内に全員つかまえれば警察の勝ち。一人でも逃げ切れば泥棒の勝ち。",
+            "制限時間内に全員つかまえれば追う側の勝ち。一人でも逃げ切れば逃げる側の勝ち。",
         },
       ],
     },
     features: {
       title1: "面倒なことはアプリに任せて、",
       title2: "遊ぶだけ",
-      sub: "位置の公開もエリア判定もチームチャットもアプリにおまかせ。走ることに集中できます。",
+      sub: "位置やエリアの確認も、仲間とのやりとりもアプリでできる。",
       items: [
+        {
+          title: "選べる3つのモード",
+          description:
+            "警察と泥棒、かくれんぼ、ゾンビから選べる。",
+        },
         {
           title: "一定間隔で残る足跡",
           description:
@@ -1187,9 +1290,9 @@ const ja: Messages = {
             "ホストがオンにすると時間とともにエリアが狭まり、終盤ほど隠れる場所が減っていく。",
         },
         {
-          title: "仲間だけのチームチャット",
+          title: "仲間だけに届く会話",
           description:
-            "警察は警察同士、泥棒は泥棒同士。作戦が相手チームに漏れない。",
+            "警察と泥棒・かくれんぼではチームチャットが使える。追う側は無線も使える。",
         },
       ],
     },
@@ -1208,17 +1311,21 @@ const ja: Messages = {
       bounty: "賞金 🧀 たっぷり",
     },
     updateNotice: {
-      badge: "v4の新機能",
-      tag: "v4アップデート",
-      title: "ケイドロがまた新しくなりました",
+      badge: "アプリの新機能",
+      tag: "4.3アップデート",
+      title: "モードを選んで遊べるようになりました",
       highlights: [
         {
-          title: "エリアがだんだん狭まる",
-          description: "ホストがオンにすると、ゲーム中にエリアが4回に分けて狭まります。",
+          title: "ゾンビモード",
+          description: "捕まるとゾンビになって一緒に追いかけます。1人でも最後まで生き残れば生存者の勝ちです。",
         },
         {
-          title: "ホストのワンタップでスタート",
-          description: "準備ボタンはなくなりました。両チームの人数を確認したらすぐ出発です。",
+          title: "かくれんぼ",
+          description: "牢屋も脱獄もありません。捕まった人はその時点で脱落です。",
+        },
+        {
+          title: "無線（ベータ版）",
+          description: "追う側だけが使えます。ボタンを押しながら仲間と話せます。",
         },
       ],
       demoCta: "まずウェブで体験する",
@@ -1229,14 +1336,14 @@ const ja: Messages = {
     meta: {
       title: "インストール不要で1プレイ体験",
       description:
-        "ケイドロをブラウザでそのまま1プレイ。部屋に入って足あとを追い、QRで逮捕まで、実際のアプリ画面のまま遊べます。",
+        "ブラウザでケイドロを体験できます。実際のアプリ画面で、足あとを追ったり、QRコードを読み取って逮捕したりできます。ゾンビモードも試せます。",
     },
   },
   game: {
     meta: {
       title: "ケイドロ（警泥）の遊び方 - ルールとゲーム紹介",
       description:
-        "ケイドロのルールをチーム分けから牢屋・脱獄、勝敗まで整理。狭まるエリアや足跡、QR逮捕、チームMVPなど、アプリの機能も実際の画面で紹介します。",
+        "ケイドロのルールをチーム分けから牢屋・脱獄、勝敗まで整理。ゾンビモードや無線、狭まるエリア、QR逮捕など、アプリの機能も実際の画面で紹介します。",
     },
     hero: {
       title1: "ケイドロは、",
@@ -1283,9 +1390,29 @@ const ja: Messages = {
     },
     features: [
       {
+        title: "3つのモードから選ぶ",
+        description:
+          "ルームを作るときにモードを選びます。捕まったあとにどうなるかは、モードによって違います。",
+        checks: [
+          "警察と泥棒：牢屋に入っても、仲間に助けてもらえる",
+          "かくれんぼ：牢屋はなく、捕まったら脱落",
+          "ゾンビ：捕まるとゾンビになり、生存者を追いかける",
+        ],
+      },
+      {
+        title: "ゾンビモードでは視界の外が霧に覆われる",
+        description:
+          "ゾンビモードでは、仲間の位置はいつでも見えます。相手は視界に入ったときだけ見え、視界の外では霧に隠れます。",
+        checks: [
+          "最初のゾンビはアプリがランダムに選ぶ",
+          "感染が広がるほど生存者の視界が広がる",
+          "一人でも最後まで生き残れば生存者の勝ち",
+        ],
+      },
+      {
         title: "地図にエリアを描く",
         description:
-          "ホストが地図に円を描くかピンを打ってエリアを決め、その中に牢屋の場所も選びます。",
+          "ホストが地図に円を描くか、ピンを立ててエリアを決めます。警察と泥棒では、エリア内に牢屋を置く場所も決めます。",
         checks: [
           "円かピンでエリアを設定",
           "エリア内に牢屋を指定",
@@ -1316,6 +1443,16 @@ const ja: Messages = {
         description:
           "泥棒にタッチしてQRをスキャンすれば、その場で逮捕です。QRは30秒しか使えないので、スクショしておくことはできません。",
         checks: ["スキャン一回ですぐ逮捕", "泥棒はメニューからマイQRを開く"],
+      },
+      {
+        title: "走りながら無線で話す",
+        description:
+          "ホストが無線をオンにすると、追う側だけが仲間と話せます。ボタンを押している間だけ声が届きます。",
+        checks: [
+          "警察、鬼、ゾンビはそれぞれ自分のチーム内でのみ使える",
+          "話せるのは一度にひとり",
+          "現在はベータ版",
+        ],
       },
       {
         title: "仲間だけで作戦会議",
@@ -1353,7 +1490,12 @@ const ja: Messages = {
       {
         question: "何人で遊べますか？",
         answer:
-          "2人から最大150人まで遊べて、警察と泥棒が1人ずついればスタートできます。",
+          "2人から最大50人まで遊べて、両チームに1人ずついればスタートできます。",
+      },
+      {
+        question: "どんなゲームモードがありますか？",
+        answer:
+          "警察と泥棒、かくれんぼ、ゾンビの3つです。捕まると、警察と泥棒では牢屋に入り、かくれんぼでは脱落します。ゾンビモードでは、ゾンビになって生存者を追いかけます。",
       },
       {
         question: "1試合どれくらいかかりますか？",
@@ -1362,7 +1504,7 @@ const ja: Messages = {
       {
         question: "泥棒の位置はどうやって警察に公開されますか？",
         answer:
-          "リアルタイムでずっと見えるわけではなく、ホストが決めた間隔ごとに警察の地図に足跡として表示されます。",
+          "泥棒の位置は、ホストが設定した間隔で警察の地図に足あとで表示されます。ゾンビモードでは、仲間の位置は常に見えますが、相手の位置は視界に入ったときだけ見えます。",
       },
       {
         question: "警察は泥棒をどうやってつかまえますか？",
@@ -1371,7 +1513,7 @@ const ja: Messages = {
       },
       {
         question: "牢屋に入ったら終わりですか？",
-        answer: "いいえ。仲間にタッチしてもらえば、牢屋の外に出てまた逃げられます。",
+        answer: "いいえ。仲間にタッチしてもらえば、牢屋の外に出てまた逃げられます。牢屋があるのは警察と泥棒モードだけです。",
       },
       {
         question: "エリアが狭くなることもありますか？",
@@ -1381,12 +1523,17 @@ const ja: Messages = {
       {
         question: "MVPはどうやって決まりますか？",
         answer:
-          "警察はいちばん多く逮捕した人、泥棒はいちばんつかまらなかった人がMVPになり、同じ場合はより多く走った人が選ばれます。",
+          "追う側はいちばん多く捕まえた人、逃げる側はいちばん捕まらなかった人がMVPになります。ゾンビモードでは、最後まで生き残った人か、最後に感染した生存者が選ばれます。",
       },
       {
         question: "味方同士だけでチャットできますか？",
         answer:
-          "チームチャットは自分のチームだけが見られて、みんなと話したいときは全体チャットを使えます。",
+          "チームチャットは自分のチームだけが見られて、みんなと話したいときは全体チャットを使えます。ゾンビモードにはチャットがありません。",
+      },
+      {
+        question: "無線はどう使いますか？",
+        answer:
+          "ホストがルーム設定で無線をオンにすると、追う側の画面にボタンが出ます。押している間に話せば、同じチームに聞こえます。追う側が2人以上いるときに使えます。",
       },
       {
         question: "iPhoneとAndroidは一緒に遊べますか？",

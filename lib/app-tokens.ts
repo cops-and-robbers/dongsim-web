@@ -4,6 +4,7 @@
 export const appColors = {
   white: "#FFFFFF",
   black: "#080A0C",
+  pureBlack: "#000000",
   background: "#F4FAFF",
   black900: "#1E232A",
   black800: "#333D48",
@@ -31,8 +32,9 @@ export const appColors = {
   blue800: "#6582E1",
   blue500: "#9FB1EC",
   blue100: "#ECF0FC",
+  zombie: "#73C9A6",
   red: "#FF383C",
-  red900: "#E64C4F",
+  red900: "#F64C4F",
   red800: "#E76062",
   red500: "#FA9C9E",
   red100: "#FEECEC",

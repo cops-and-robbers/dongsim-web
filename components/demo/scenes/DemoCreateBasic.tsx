@@ -6,7 +6,7 @@ import {
   DEMO_SETTING_FIELDS,
   type DemoSettingFieldId,
 } from "@/lib/demo/scenes";
-import { useDemoCopy } from "../demo-copy";
+import { useDemoCopy, useDemoMode } from "../demo-copy";
 import { DemoStepBar, DemoCreateHeader, BackspaceIcon } from "./DemoCreateParts";
 
 export type SettingValues = Record<DemoSettingFieldId, number>;
@@ -17,9 +17,9 @@ export const defaultSettings = (): SettingValues =>
   ) as SettingValues;
 
 // 설정 항목 고치기 (basic_settings_form.dart + number_pad.dart 실측).
-// 4.0.1 부터 기본 정보를 따로 묻지 않고, 최종 확인에서 행을 누르면 이 화면이
-// 열린다. 네 항목이 모두 펼쳐진 채 [editTarget]만 키패드가 겨냥하고,
-// 확인 한 번으로 돌아간다. 다른 카드를 탭하면 키패드가 그 항목을 겨냥한다.
+// 기본 정보를 따로 묻지 않고, 최종 확인에서 행을 누르면 이 화면이 열린다.
+// 모든 항목이 펼쳐진 채 [editTarget]만 키패드가 겨냥하고, 확인 한 번으로 돌아간다.
+// 다른 카드를 탭하면 키패드가 그 항목을 겨냥한다. 시작 좀비 수는 좀비 모드에만 있다.
 export function DemoCreateBasic({
   initial,
   editTarget,
@@ -32,8 +32,11 @@ export function DemoCreateBasic({
   onDone: (values: SettingValues) => void;
 }) {
   const { app } = useDemoCopy();
+  const mode = useDemoMode();
+  const fields = DEMO_SETTING_FIELDS.filter(
+    (f) => f.id !== "startZombies" || mode === "zombie",
+  );
   const [values, setValues] = useState(initial);
-  const revealed = DEMO_SETTING_FIELDS.length;
   const [activeId, setActiveId] = useState<DemoSettingFieldId>(editTarget);
   // 키패드로 건드린 항목 - 안 건드린 활성 항목은 값이 흐리게 보인다.
   // ref 미러는 빠른 연타에서도 직전 입력을 정확히 보기 위한 것
@@ -43,16 +46,20 @@ export function DemoCreateBasic({
   const fieldOf = (id: DemoSettingFieldId) =>
     DEMO_SETTING_FIELDS.find((f) => f.id === id)!;
   const active = fieldOf(activeId);
+  // 시작 좀비 수의 상한은 참여 인원보다 한 명 적다 (effectiveMax)
+  const maxOf = (id: DemoSettingFieldId) =>
+    id === "startZombies" ? Math.max(1, values.participants - 1) : fieldOf(id).max;
 
   const labelOf = (id: DemoSettingFieldId) =>
     ({
       participants: app.fieldParticipants,
+      startZombies: app.fieldStartZombies,
       roundDuration: app.fieldRound,
       locationShare: app.fieldShare,
       policeWait: app.fieldPolice,
     })[id];
   const unitOf = (id: DemoSettingFieldId) =>
-    id === "participants" ? app.unitPerson : app.unitMinutes;
+    id === "participants" || id === "startZombies" ? app.unitPerson : app.unitMinutes;
 
   const markTouched = (id: DemoSettingFieldId) => {
     touchedRef.current.add(id);
@@ -60,20 +67,20 @@ export function DemoCreateBasic({
   };
 
   const onDigit = (d: number) => {
-    const f = fieldOf(activeId);
+    const max = maxOf(activeId);
     // 처음 누르면 그 숫자부터 새로 쓴다 (앱 키패드 동작)
     const wasTouched = touchedRef.current.has(activeId);
     setValues((prev) => ({
       ...prev,
-      [activeId]: Math.min(f.max, wasTouched ? prev[activeId] * 10 + d : d),
+      [activeId]: Math.min(max, wasTouched ? prev[activeId] * 10 + d : d),
     }));
     markTouched(activeId);
   };
   const onQuickAdd = (amount: number) => {
-    const f = fieldOf(activeId);
+    const max = maxOf(activeId);
     setValues((prev) => ({
       ...prev,
-      [activeId]: Math.min(f.max, prev[activeId] + amount),
+      [activeId]: Math.min(max, prev[activeId] + amount),
     }));
     markTouched(activeId);
   };
@@ -82,8 +89,8 @@ export function DemoCreateBasic({
     markTouched(activeId);
   };
 
-  const ctaEnabled = DEMO_SETTING_FIELDS.every(
-    (f) => values[f.id] >= f.min && values[f.id] <= f.max,
+  const ctaEnabled = fields.every(
+    (f) => values[f.id] >= f.min && values[f.id] <= maxOf(f.id),
   );
 
   const onCta = () => onDone(values);
@@ -92,6 +99,8 @@ export function DemoCreateBasic({
   const hintOf = (id: DemoSettingFieldId): { text: string; warning: boolean } | null => {
     const f = fieldOf(id);
     const v = values[id];
+    if (id === "startZombies")
+      return { text: app.startZombieRange(maxOf(id)), warning: v < f.min || v > maxOf(id) };
     if (v < f.min || v > f.max)
       return { text: id === "participants" ? app.participantsHint : "", warning: true };
     if (id === "participants") return { text: app.participantsHint, warning: false };
@@ -107,7 +116,7 @@ export function DemoCreateBasic({
 
       {/* 답한 카드들 - 새 질문이 위에 온다 (setting_field_card.dart) */}
       <div className="flex min-h-0 flex-1 flex-col gap-[8px] overflow-y-auto px-[20px] py-[4px]">
-        {DEMO_SETTING_FIELDS.slice(0, revealed)
+        {fields
           .slice()
           .reverse()
           .map((f) => {

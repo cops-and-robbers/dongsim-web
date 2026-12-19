@@ -8,8 +8,14 @@ import {
   DEMO_REVEAL_MINUTES,
   DEMO_ROBBER_RELEASE_SECONDS,
   DEMO_RULE_INTERVAL_MS,
+  characterKey,
+  isDarkTeam,
+  roleIcon,
+  type DemoMode,
+  type DemoTeam as Team,
 } from "@/lib/demo/scenes";
-import { useDemoCopy } from "../demo-copy";
+import { useDemoCopy, useDemoMode } from "../demo-copy";
+import { INFECTION_MS, InfectionOverlay, infectionJolt, infectionReach } from "./DemoInfection";
 import {
   Accented,
   SPEED_LINES,
@@ -23,7 +29,7 @@ import {
   stripeExitPose,
 } from "@/lib/demo/start-motion";
 
-// 게임 시작 흐름 (앱 4.0.1, FE #674 · #678 · #691).
+// 게임 시작 흐름 (앱 start/*.dart, FE #674 · #678 · #691).
 //   ① 역할 배너(start_banners.dart, stripe_banner.dart) - 흰/검정 사선 띠, 미션 제목, 튀어 오르는 캐릭터
 //   ② 경찰 대기 / ③ 도둑 설명(chase_scene.dart) - 역할 띠 자리에서 펼쳐지는 장면(band_transition.dart)
 //   ④ 출동 카운팅(dispatch_countdown.dart) - 출동 6초 전에 화면을 덮고 5~1, "출동!" 뒤 원형으로 열린다
@@ -32,14 +38,15 @@ import {
 // 데모에서 앱과 다르게 둔 것: 경찰 대기 시간을 몇 초로 줄였고, 사이렌 소리는 틀지 않는다
 // (웹은 소리 자동 재생이 막히고 갑자기 울리면 놀란다).
 
-type Team = "police" | "robber";
+// 그림, 문구, 밝기는 게임 모드를 따른다. 좀비로 뽑히면 먼저 모두와 같은 생존자 공개를 보고,
+// 감염 경보가 울리는 동안 좀비 공개가 스며든다.
 
 const W = 393;
 const BAND_S = W / 300;
 const PURE_BLACK = "#000000";
 
 /** 마운트 뒤 흐른 시간(ms). 화면이 그려질 때마다 갱신한다. [running] 이 거짓이면 멈춘다 */
-function useClock(running = true) {
+export function useClock(running = true) {
   const [ms, setMs] = useState(0);
   useEffect(() => {
     if (!running) return;
@@ -75,7 +82,7 @@ function useNow(stepMs: number) {
   return now;
 }
 
-function useReducedMotion() {
+export function useReducedMotion() {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -114,34 +121,88 @@ const ROLE_EXIT_MS = 700;
 /** 첫 줄이 빠지기 시작할 때 다음 장면을 띠 자리로 비춘다 (StripeBanner.revealNextAfter) */
 const REVEAL_NEXT_AFTER_MS = 120;
 export const ROLE_BANNER_MS = ROLE_ENTER_MS + ROLE_HOLD_MS + ROLE_EXIT_MS;
-const ROLE_REVEAL_AT_MS = ROLE_ENTER_MS + ROLE_HOLD_MS + REVEAL_NEXT_AFTER_MS;
+/** 좀비로 뽑힌 사람: 생존자 공개 1초 + 감염 경보 + 다른 사람과 같은 머묾 */
+const SURVIVOR_FIRST_MS = 1000;
+const ZOMBIE_HOLD_MS = SURVIVOR_FIRST_MS + INFECTION_MS + ROLE_HOLD_MS;
+
+const holdMs = (mode: DemoMode, team: Team) =>
+  mode === "zombie" && team === "police" ? ZOMBIE_HOLD_MS : ROLE_HOLD_MS;
+
+/** 역할 공개가 다 끝나는 시각 */
+const roleBannerMs = (mode: DemoMode, team: Team) =>
+  ROLE_ENTER_MS + holdMs(mode, team) + ROLE_EXIT_MS;
 
 const BAND_HEIGHT = 224.4;
 const BAND_ANGLE = -9.5;
 const BAND_OFFSET_Y = -48.1;
 
 /** 데모의 출동 시각. 역할 배너가 끝난 뒤 경찰은 대기 장면만큼, 도둑은 설명과 지도에서 기다린다 */
-export function demoReleaseAt(team: Team) {
+export function demoReleaseAt(team: Team, mode: DemoMode = "classic") {
   return (
     Date.now() +
-    ROLE_BANNER_MS +
+    roleBannerMs(mode, team) +
     (team === "police" ? DEMO_POLICE_WAIT_SECONDS : DEMO_ROBBER_RELEASE_SECONDS) * 1000
   );
 }
 
-function RoleBanner({ team, reduce }: { team: Team; reduce: boolean }) {
+/** 역할 공개. 좀비로 뽑힌 사람만 생존자 공개가 경보 속에서 좀비 공개로 바뀐다 */
+function RoleReveal({ team, reduce }: { team: Team; reduce: boolean }) {
+  const mode = useDemoMode();
+  const drawnZombie = mode === "zombie" && team === "police";
+  const ms = useClock(drawnZombie);
+  if (!drawnZombie) return <RoleBanner team={team} hold={ROLE_HOLD_MS} reduce={reduce} />;
+
+  const alarm = ms - ROLE_ENTER_MS - SURVIVOR_FIRST_MS;
+  const over = alarm >= INFECTION_MS;
+  // 번쩍임을 줄이는 설정이면 경보 한가운데에 한 번에 바꾼다
+  const clip = reduce
+    ? alarm < INFECTION_MS / 2
+      ? "inset(100%)"
+      : undefined
+    : infectionReach(Math.floor(alarm / 60) * 60, W, 900);
+  const jolt = reduce ? 0 : infectionJolt(alarm);
+  return (
+    <div className="fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
+      <div
+        className="absolute inset-0"
+        style={{
+          transform: jolt ? `translateX(${jolt}px)` : undefined,
+          backgroundColor: jolt ? PURE_BLACK : undefined,
+        }}
+      >
+        {!over && (
+          <div
+            className="absolute inset-0"
+            style={{ filter: alarm > 0 ? `saturate(${1 - 0.7 * Math.min(1, alarm / 400)})` : undefined }}
+          >
+            <RoleBanner team="robber" hold={ZOMBIE_HOLD_MS} reduce={reduce} />
+          </div>
+        )}
+        <div className="absolute inset-0" style={{ clipPath: clip }}>
+          <RoleBanner team="police" hold={ZOMBIE_HOLD_MS} reduce={reduce} />
+        </div>
+      </div>
+      <InfectionOverlay ms={alarm} reduce={reduce} />
+    </div>
+  );
+}
+
+function RoleBanner({ team, hold, reduce }: { team: Team; hold: number; reduce: boolean }) {
   const { app } = useDemoCopy();
+  const mode = useDemoMode();
   const ms = useClock();
   const { ref, height } = useBoxHeight();
   const police = team === "police";
-  const band = police ? appColors.white : PURE_BLACK;
-  const edge = police ? appColors.black100 : appColors.black800;
-  const accent = police ? appColors.blue : appColors.green;
-  const onBand = police ? appColors.black800 : appColors.white;
+  const light = !isDarkTeam(mode, team);
+  const isZombie = mode === "zombie" && police;
+  const band = light ? appColors.white : PURE_BLACK;
+  const edge = light ? appColors.black100 : appColors.black800;
+  const accent = light ? appColors.blue : isZombie ? appColors.zombie : appColors.green;
+  const onBand = light ? appColors.black800 : appColors.white;
 
   // 움직임 줄이기면 짧게 나타났다 사라지기만 한다
   const enter = reduce ? Math.min(1, ms / 220) : Math.min(1, ms / ROLE_ENTER_MS);
-  const exitStart = ROLE_ENTER_MS + ROLE_HOLD_MS;
+  const exitStart = ROLE_ENTER_MS + hold;
   const exit = Math.min(1, Math.max(0, (ms - exitStart) / (reduce ? 200 : ROLE_EXIT_MS)));
   const leaving = ms >= exitStart;
 
@@ -173,7 +234,9 @@ function RoleBanner({ team, reduce }: { team: Team; reduce: boolean }) {
     );
   };
 
-  const visibleHeight = police ? 317 : 305;
+  // 좀비 그림은 시안 크기와 자리에 맞춰 따로 둔다 (start_banners.dart _character)
+  const visibleHeight = isZombie ? 278 : police ? 317 : 305;
+  const characterWidth = isZombie ? 510 : police ? 427 : 493;
   const pose = reduce
     ? { y: 0, sx: 1, sy: 1 }
     : exit > 0
@@ -245,18 +308,18 @@ function RoleBanner({ team, reduce }: { team: Team; reduce: boolean }) {
       <div
         className="absolute"
         style={{
-          left: police ? 29 : 23,
+          left: isZombie ? 2 : police ? 29 : 23,
           top: characterTop,
           transform: `translateY(${pose.y * visibleHeight}px) scale(${pose.sx}, ${pose.sy})`,
           transformOrigin: "50% 62.5%",
         }}
       >
         <Image
-          src={`/demo/start_role_${team}.svg`}
+          src={`/demo/start_role_${characterKey(mode, team)}.svg`}
           alt=""
-          width={police ? 427 : 493}
-          height={police ? 470 : 500}
-          style={{ width: police ? 427 : 493, height: "auto", maxWidth: "none" }}
+          width={characterWidth}
+          height={470}
+          style={{ width: characterWidth, height: "auto", maxWidth: "none" }}
           priority
         />
       </div>
@@ -272,7 +335,7 @@ function RoleBanner({ team, reduce }: { team: Team; reduce: boolean }) {
           transform: `translateX(${contentShift}px)`,
         }}
       >
-        <p className="text-[16px] font-medium leading-none" style={{ color: police ? appColors.black600 : appColors.black200 }}>
+        <p className="text-[16px] font-medium leading-none" style={{ color: light ? appColors.black600 : appColors.black200 }}>
           {app.startRoleLabel}
         </p>
         <div className="font-scdream mt-[22px]" style={{ marginLeft: -5, color: onBand }}>
@@ -354,7 +417,9 @@ function ChaseScene({
   reduce: boolean;
 }) {
   const { app } = useDemoCopy();
+  const mode = useDemoMode();
   const police = team === "police";
+  const light = !isDarkTeam(mode, team);
   const now = useNow(250);
   const reveal = useClock(!reduce);
   const { ref, height } = useBoxHeight();
@@ -364,7 +429,9 @@ function ChaseScene({
 
   const rules = police
     ? [app.startRuleQrArrest, app.startRulePing, app.startRuleRobberReveal(DEMO_REVEAL_MINUTES), app.startRuleZoneLock]
-    : [app.startRuleQrCaught, app.startRuleMyReveal(DEMO_REVEAL_MINUTES), app.startRulePing, app.startRuleJailbreak];
+    : [app.startRuleQrCaught, app.startRuleMyReveal(DEMO_REVEAL_MINUTES), app.startRulePing,
+        // 감옥이 없는 모드에는 탈옥 규칙도 없다
+        ...(mode === "classic" ? [app.startRuleJailbreak] : [])];
   // 규칙을 펼쳐 읽는 동안은 넘기지 않는다
   const [pausedIndex, setPausedIndex] = useState<number | null>(null);
   const readClock = Math.max(0, (now || openedAt) - openedAt);
@@ -372,8 +439,9 @@ function ChaseScene({
 
   const left = now ? Math.max(0, Math.ceil((releaseAt - now) / 1000)) : Math.ceil((releaseAt - openedAt) / 1000);
   const finalCount = left <= 10;
-  const accent = police ? appColors.blue : appColors.green;
-  const teamName = police ? appColors.blueVer2Rich : appColors.green800;
+  const accent = light ? appColors.blue : appColors.green;
+  const teamName = light ? appColors.blueVer2Rich : mode === "zombie" ? appColors.zombie : appColors.green800;
+  const icon = roleIcon(mode, team, !light);
   const open = reduce ? 1 : interval(reveal, 380, BAND_REVEAL_MS, bandOpenCurve);
 
   const card = (
@@ -391,16 +459,16 @@ function ChaseScene({
         toggle();
       }}
       className="flex w-full items-start gap-[6px] rounded-[16px] px-[16px] py-[18px] text-left shadow-[0_4px_16px_rgba(8,10,12,0.06)]"
-      style={{ backgroundColor: police ? appColors.blueVer2_50 : appColors.black900 }}
+      style={{ backgroundColor: light ? appColors.blueVer2_50 : appColors.black900 }}
     >
       <span className="mt-0 shrink-0">{icon}</span>
       <span key={keyId} className={`min-w-0 flex-1 ${keyId ? "demo-fade-in" : ""}`}>
-        <span className="block text-[14px] leading-[1.4]" style={{ color: police ? appColors.black600 : appColors.black200 }}>
+        <span className="block text-[14px] leading-[1.4]" style={{ color: light ? appColors.black600 : appColors.black200 }}>
           {label}
         </span>
         <span
           className={`mt-[4px] block text-[14px] font-semibold leading-[1.16] ${expanded ? "" : "truncate"}`}
-          style={{ color: police ? appColors.black : appColors.white }}
+          style={{ color: light ? appColors.black : appColors.white }}
         >
           {body}
         </span>
@@ -416,20 +484,20 @@ function ChaseScene({
       onClick={onClose}
       className="fixed inset-0 z-30 overflow-hidden text-left"
       style={{
-        backgroundColor: police ? appColors.blueVer2_50 : appColors.black900,
+        backgroundColor: light ? appColors.blueVer2_50 : appColors.black900,
         clipPath: open < 1 ? bandClip(open, W, height) : undefined,
       }}
     >
       {/* 땅이 아래에 붙도록 아래 기준으로 채운다. 긴 화면은 하늘 위쪽이 잘린다 */}
       <Image
-        src={`/demo/start_wait_${police ? "day" : "night"}.webp`}
+        src={`/demo/start_wait_${light ? "day" : "night"}.webp`}
         alt=""
         fill
         sizes="393px"
         className="object-cover object-bottom"
         priority
       />
-      <PoliceCarDrive reduce={reduce} />
+      {mode !== "zombie" && <PoliceCarDrive reduce={reduce} />}
 
       <div className="absolute inset-x-0 bottom-0 overflow-y-auto" style={{ top: 118 }}>
         {/* 팀 이름 → 라벨 → 큰 숫자 → 한 줄 안내 */}
@@ -438,8 +506,8 @@ function ChaseScene({
             className="block size-[24px]"
             style={{
               backgroundColor: teamName,
-              WebkitMask: `url(/demo/icon_role_${team}_${police ? "lightmode" : "darkmode"}.svg) center / contain no-repeat`,
-              mask: `url(/demo/icon_role_${team}_${police ? "lightmode" : "darkmode"}.svg) center / contain no-repeat`,
+              WebkitMask: `url(${icon}) center / contain no-repeat`,
+              mask: `url(${icon}) center / contain no-repeat`,
             }}
           />
           <span className="text-[20px] font-bold leading-none" style={{ color: teamName }}>
@@ -448,7 +516,7 @@ function ChaseScene({
         </div>
         <p
           className="mt-[48px] flex h-[16px] items-center justify-center text-[16px] font-semibold"
-          style={{ color: police ? appColors.black500 : appColors.black200 }}
+          style={{ color: light ? appColors.black500 : appColors.black200 }}
         >
           {app.startWaitCountdownLabel}
         </p>
@@ -462,17 +530,17 @@ function ChaseScene({
         </p>
         <p
           className="mt-[14px] text-center text-[18px] font-semibold"
-          style={{ color: police ? appColors.black700 : appColors.white }}
+          style={{ color: light ? appColors.black700 : appColors.white }}
         >
           {police ? app.startWaitPoliceTitle : app.startWaitRobberTitle}
         </p>
 
         <div className="mt-[50px] flex flex-col gap-[18px] px-[16px] pb-[60px]">
           {card(
-            police ? (
+            light ? (
               <Image src="/demo/icon_flag.svg" alt="" width={20} height={20} />
             ) : (
-              // 도둑 깃발은 같은 그림의 색만 초록으로 바꾼다
+              // 어두운 화면의 깃발은 같은 그림의 색만 초록으로 바꾼다
               <span
                 className="block size-[20px]"
                 style={{
@@ -505,7 +573,7 @@ function ChaseScene({
       {onClose && (
         <p
           className="absolute inset-x-[16px] text-center text-[14px] leading-[1.4]"
-          style={{ bottom: 14, color: police ? appColors.black500 : appColors.black200 }}
+          style={{ bottom: 14, color: light ? appColors.black500 : appColors.black200 }}
         >
           {app.startExplainerTapHint}
         </p>
@@ -698,7 +766,9 @@ export function DemoGameStart({
   releaseAt: number;
   onStarted: () => void;
 }) {
+  const mode = useDemoMode();
   const reduce = useReducedMotion();
+  const roleMs = roleBannerMs(mode, team);
   const [finished, setFinished] = useState(false);
   const ms = useClock(!finished);
   const [mountedAt] = useState(() => Date.now());
@@ -706,8 +776,9 @@ export function DemoGameStart({
   const startedRef = useRef(false);
   const now = mountedAt + ms;
 
-  const roleOn = ms < ROLE_BANNER_MS;
-  const sceneShown = ms >= ROLE_REVEAL_AT_MS;
+  const roleOn = ms < roleMs;
+  // 첫 줄이 빠지기 시작할 때 다음 장면을 띠 자리로 비춘다
+  const sceneShown = ms >= roleMs - ROLE_EXIT_MS + REVEAL_NEXT_AFTER_MS;
   const overlayOn = now >= releaseAt - DISPATCH_OVERLAY_LEAD_MS && now < releaseAt + DISPATCH_DONE_AFTER_MS;
   const irisStarted = now >= releaseAt + GO_HOLD_MS;
   // 장면은 카운팅이 열리기 시작하면 걷는다 - 그 아래는 지도다
@@ -740,7 +811,7 @@ export function DemoGameStart({
           onClose={team === "robber" ? () => setSceneClosed(true) : undefined}
         />
       )}
-      {roleOn && <RoleBanner team={team} reduce={reduce} />}
+      {roleOn && <RoleReveal team={team} reduce={reduce} />}
       {overlayOn && <DispatchCountdown releaseAt={releaseAt} reduce={reduce} />}
     </>
   );

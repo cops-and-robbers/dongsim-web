@@ -18,7 +18,6 @@ export const BRAND = {
   tagline: "추억의 게임에서 가치를 찾습니다",
   email: "copsnro66ers@gmail.com",
   game: "경찰과 도둑",
-  appVersion: "v1.7.4",
   instagram: "https://www.instagram.com/dongsim_protector",
   github: "https://github.com/cops-and-robbers",
   youtube: "https://www.youtube.com/channel/UCUmCD4Lg4jc95ShNBPxSdDA",
@@ -112,52 +111,14 @@ export const TEAM_MEMBERS: TeamMember[] = [
   },
 ];
 
-export const HOW_STEPS = [
-  {
-    title: "방 만들기",
-    description: "방을 만들면 6자리 초대 코드와 QR이 자동으로 생성돼요.",
-  },
-  {
-    title: "구역 그리기",
-    description: "지도 위에 플레이 구역과 감옥을 드래그로 그려요.",
-  },
-  {
-    title: "팀 정하기",
-    description: "닉네임을 정하고 경찰이나 도둑을 자유롭게 선택해요.",
-  },
-  {
-    title: "이제 뛰면 돼요",
-    description:
-      "제한 시간 안에 도둑을 모두 잡으면 경찰 승, 한 명이라도 살아남으면 도둑 승.",
-  },
-];
-
-export const HOME_FEATURES = [
-  {
-    title: "5분마다 남는 발자국",
-    description:
-      "도둑의 위치가 지도 위에 자동으로 공개돼요. 지워지지 않는 단서로 추격이 시작됩니다.",
-    icon: "map",
-  },
-  {
-    title: "구역과 감옥, 손끝으로",
-    description:
-      "원하는 크기로 플레이 구역을 그리고 내부에 감옥까지 한 번에 지정하세요.",
-    icon: "zone",
-  },
-  {
-    title: "팀원에게만 닿는 대화",
-    description:
-      "경찰과 도둑 채널이 완전히 나뉘어 있어요. 상대 팀에는 절대 보이지 않아요.",
-    icon: "chat",
-  },
-] as const;
-
 export type GameMockup =
+  | "mode"
+  | "zombie"
   | "zone"
   | "shrink"
   | "location"
   | "qr"
+  | "radio"
   | "chat"
   | "result"
   | "mvp"
@@ -165,12 +126,15 @@ export type GameMockup =
   | "communityChat";
 
 // 게임 기능 블록의 목업 순서(언어 무관). 카피는 messages.ts의 game.features와 같은 순서로 대응.
-// 4.0.1 기준: 구역 축소(#668)와 팀 MVP(공개 무대 → 결과 카드로 재생)가 들어가고, 커뮤니티는 한 블록으로 합쳤다.
+// 앱 4.3.8 기준: 모드 고르기와 좀비 모드의 시야, 쫓는 팀 무전이 더해졌다.
 export const GAME_FEATURE_MOCKUPS: GameMockup[] = [
+  "mode",
+  "zombie",
   "zone",
   "shrink",
   "location",
   "qr",
+  "radio",
   "chat",
   "mvp",
   "communityList",

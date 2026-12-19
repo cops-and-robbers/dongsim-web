@@ -128,7 +128,8 @@ export function ChatInputField({ hint, dark }: { hint: string; dark: boolean }) 
 // (game_fab_menu.dart: 원 56, 경찰 파랑 원 + 흰 + / 도둑 검정 원 + 초록 +),
 // 오른쪽 채팅. 좌우 버튼은 56 둥근 사각(radius 16, 아이콘 32)이고 bottom 은 38 + 세이프 34.
 // 지도 위에 겹쳐 그리므로 부모는 relative 여야 한다.
-export function MapBottomBar({ dark }: { dark: boolean }) {
+// [right] 을 "none" 으로 주면 오른쪽 자리를 비운다 - 좀비 모드(채팅 없음)와 무전 화면.
+export function MapBottomBar({ dark, right = "chat" }: { dark: boolean; right?: "chat" | "none" }) {
   const accent = dark ? appColors.green : appColors.blue;
   const square = dark
     ? { backgroundColor: appColors.black, boxShadow: "1px 1px 8px rgba(8,10,12,0.4)" }
@@ -161,9 +162,13 @@ export function MapBottomBar({ dark }: { dark: boolean }) {
           />
         </svg>
       </span>
-      <span className="flex size-[56px] items-center justify-center rounded-[16px]" style={square}>
-        {icon("/demo/icon_comment.svg", accent)}
-      </span>
+      {right === "chat" ? (
+        <span className="flex size-[56px] items-center justify-center rounded-[16px]" style={square}>
+          {icon("/demo/icon_comment.svg", accent)}
+        </span>
+      ) : (
+        <span className="size-[56px]" />
+      )}
     </div>
   );
 }

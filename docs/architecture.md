@@ -7,7 +7,9 @@
 | 경로 | 역할 | 비고 |
 | --- | --- | --- |
 | `/` | 홈 - 게임 첫인상, 다운로드 유도 | |
-| `/game` | 게임 소개 - 규칙·기능·FAQ | 카피는 `lib/i18n/messages.ts`, `/en`·`/ja` 지원 |
+| `/game` | 게임 소개 - 규칙·기능·FAQ | 카피는 `lib/i18n/messages.ts`, `/en`·`/ja` 지원. 기능 블록의 폰 화면 순서는 `lib/constants.ts` 의 `GAME_FEATURE_MOCKUPS` 가 카피 순서와 짝을 이룬다 |
+| `/demo` | 체험하기 - 설치 없이 한 판(경찰·도둑, 생존자·좀비, 방장, 모임) | 장면 순서와 할 일은 `lib/demo/scenes.ts`, 문구는 `lib/demo/copy.ts`(앱 arb 와 같은 글자). 모드마다 다른 문구는 `modes` 가 덮어쓴다. 앱이 바뀌면 `DEMO_APP_VERSION` 과 함께 맞춘다 |
+| 홈 새 소식 팝업 | 앱 큰 업데이트 안내 | 다음 업데이트 때 `home.updateNotice` 문구, `UpdateAnnouncementModal` 의 `SEEN_KEY`, `lib/app-version.ts` 의 `UPDATE_NOTICE_VERSION` 을 함께 올린다. App Store 에 그 버전이 나와야 뜬다 |
 | `/blog`, `/blog/[slug]` | 팀 블로그 "이야기" | 노션 CMS, `docs/blog-system.md` |
 | `/team` | 회사 소개 - 소개·연혁·수상·QA·구성원 미리보기 | 연혁·수상은 어드민 "동심지키미 소개"(`lib/company/`), 나머지 카피는 `lib/i18n/messages.ts`, `/en`·`/ja` 지원(구성원 미리보기는 ko 전용) |
 | `/team/members` | 구성원 상세 - 경찰차가 지나가는 마을의 멤버 사진(`MembersHero`) + 도와주신 분들(`ThanksCredits`) | 멤버 데이터는 `lib/constants.ts`(이름을 바꾸거나 더하면 `SCDream7-subset.woff2` 도 다시 뽑는다), 도와주신 분들은 어드민 "동심지키미 소개" |

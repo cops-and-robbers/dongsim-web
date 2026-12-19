@@ -243,7 +243,8 @@ export function DemoZoneSetup({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" style={{ backgroundColor: appColors.white }}>
-      <DemoStepBar current={isJail ? 1 : 0} onBack={onBack} />
+      {/* 구역과 감옥은 같은 단계다. 감옥이 없는 모드에서는 구역 하나로 끝난다 */}
+      <DemoStepBar current={1} onBack={onBack} />
 
       {/* 거리/핀 토글 (segmented_toggle.dart: 350x40, pill, 흰 선택 세그먼트) -
           감옥은 플레이그라운드의 방식을 따라가므로 토글이 없다 */}
