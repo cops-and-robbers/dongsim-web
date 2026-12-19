@@ -1,0 +1,11 @@
+# 문의 메일 Worker (#400). Email Routing 의 help@copsandrobbers.app 규칙이 이 Worker 로 보낸다.
+# 시크릿 INBOX_SECRET 은 `npx wrangler@4 secret put INBOX_SECRET` 로 넣고, 같은 값을 Vercel 환경변수에도 둔다.
+name = "dongsim-inbox"
+main = "index.js"
+compatibility_date = "2026-12-01"
+# 메일만 받는다. 웹 주소는 열지 않는다
+workers_dev = false
+
+[vars]
+FORWARD_TO = "copsnro66ers@gmail.com"
+INBOX_URL = "https://copsandrobbers.app/api/inbox"

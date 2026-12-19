@@ -58,6 +58,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
     "msw": "^2.15.0",
+    "postal-mime": "^4.2.1",
     "qrcode": "^1.5.4",
     "relay-compiler": "^21.0.1",
     "tailwindcss": "^4",

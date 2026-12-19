@@ -17,6 +17,7 @@ import {
   RocketIcon,
   StoreIcon,
   StarIcon,
+  MailIcon,
   ClipboardCheckIcon,
   TeamIcon,
   QrCodeIcon,
@@ -33,7 +34,7 @@ export type NavItem = {
   Icon: (p: { className?: string }) => ReactNode;
   exact?: boolean;
   /** 미처리 건수를 옆에 띄우는 메뉴. */
-  pending?: "reports" | "bugs" | "reviews";
+  pending?: "reports" | "bugs" | "reviews" | "inbox";
   /** 폰 하단 탭에 바로 두는 메뉴. 나머지는 "전체"에서 연다. */
   tab?: boolean;
 };
@@ -75,6 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/reports", label: "신고", Icon: ReportIcon, pending: "reports", tab: true },
       { href: "/admin/bugs", label: "버그", Icon: BugIcon, pending: "bugs" },
       { href: "/admin/reviews", label: "리뷰", Icon: StarIcon, pending: "reviews" },
+      { href: "/admin/inbox", label: "문의", Icon: MailIcon, pending: "inbox" },
     ],
   },
   {

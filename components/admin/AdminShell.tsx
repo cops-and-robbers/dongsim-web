@@ -90,7 +90,7 @@ function useScrollEdges() {
 
 const WIDE = /^\/admin\/(events\/[^/]+|company)/;
 // 유저와 게임은 목록과 상세 두 칸 화면이라 폭을 다 쓴다(#315). 가운데로 좁히면 두 칸 사이와 메뉴 옆에 빈 띠가 생긴다
-const FULL = /^\/admin\/(users|games)\/?$/;
+const FULL = /^\/admin\/(users|games|inbox)\/?$/;
 
 // 메뉴 항목의 위에서부터 순서(묶음을 건너 이어 센다)
 const NAV_ORDER = new Map(NAV_GROUPS.flatMap((g) => g.items).map((item, i) => [item.href, i]));
@@ -109,7 +109,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   const counts = usePendingCounts();
   const countOf = (item: NavItem) => (item.pending && counts ? counts[item.pending] : 0);
-  const pendingTotal = counts ? counts.reports + counts.bugs + counts.reviews : 0;
+  const pendingTotal = counts ? counts.reports + counts.bugs + counts.reviews + counts.inbox : 0;
   // 점검을 켜 두고 잊으면 사용자 전체가 막힌다. 어느 화면에서나 보이게 한다
   const maintenanceOn = useMaintenanceOn();
   const webgamePaused = useWebgamePaused();

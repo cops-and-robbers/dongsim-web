@@ -5,13 +5,14 @@ import { fetchQuery, useRelayEnvironment } from "react-relay";
 import type { AdminPendingCounts } from "@/__generated__/AdminPendingCounts.graphql";
 import { AdminPendingCountsQuery } from "@/lib/admin/gql/AdminPendingCounts";
 import { userIdle } from "@/lib/admin/activity";
+import { fetchInboxWaiting } from "@/lib/admin/inboxClient";
 import { fetchWaitingCount } from "@/lib/admin/reviewsClient";
 
 const CHANGED_EVENT = "admin-pending-changed";
 /*
   신고, 버그는 백엔드가 세서 Vercel 비용은 없지만, 어드민 화면마다 메뉴가 떠 있어 운영 백엔드 요청이 쌓인다(#363).
-  메뉴 숫자는 1분 늦어도 할 일이 달라지지 않아 보이는 동안 1분, 숨긴 탭은 10분마다 읽는다. 리뷰는 우리 함수가 세고,
-  수집이나 처리 때만 바뀌어 드물게 읽는다(#357). 처리한 뒤와 탭으로 돌아올 때는 둘 다 바로 읽는다.
+  메뉴 숫자는 1분 늦어도 할 일이 달라지지 않아 보이는 동안 1분, 숨긴 탭은 10분마다 읽는다. 리뷰와 문의는 우리 함수가 세고,
+  수집이나 처리 때만 바뀌어 드물게 읽는다(#357, #400). 처리한 뒤와 탭으로 돌아올 때는 둘 다 바로 읽는다.
   탭을 띄워 둔 채 자리를 비우면(5분 동안 입력 없음) 숨긴 탭과 같은 주기로 읽는다(#381). 돌아와 움직이면 다음 차례(30초 안)에 읽는다.
 */
 const TICK_MS = 30_000;
@@ -20,7 +21,7 @@ const EVERY = { backend: { visible: 60_000, hidden: 10 * 60_000 }, reviews: { vi
 /** 신고나 버그, 리뷰를 처리한 뒤 불러 메뉴 숫자를 바로 맞춘다. */
 export const refreshPendingCounts = () => window.dispatchEvent(new Event(CHANGED_EVENT));
 
-type Counts = { reports: number; bugs: number; reviews: number };
+type Counts = { reports: number; bugs: number; reviews: number; inbox: number };
 type Environment = ReturnType<typeof useRelayEnvironment>;
 
 /*
@@ -30,13 +31,14 @@ type Environment = ReturnType<typeof useRelayEnvironment>;
 */
 let latest: { reports: number; bugs: number } | null = null;
 let latestReviews: number | null = null;
+let latestInbox: number | null = null;
 const listeners = new Set<() => void>();
 let stop: (() => void) | null = null;
 let startedWith: Environment | null = null;
 
 const snapshot = (): Counts | null =>
   // 한쪽만 읽혀도 읽힌 숫자는 보여 준다
-  latest === null && latestReviews === null ? null : { reports: latest?.reports ?? 0, bugs: latest?.bugs ?? 0, reviews: latestReviews ?? 0 };
+  latest === null && latestReviews === null && latestInbox === null ? null : { reports: latest?.reports ?? 0, bugs: latest?.bugs ?? 0, reviews: latestReviews ?? 0, inbox: latestInbox ?? 0 };
 
 const notify = () => listeners.forEach((l) => l());
 
@@ -55,13 +57,21 @@ function start(environment: Environment): () => void {
       })
       .catch(() => {});
   };
-  // 리뷰는 우리 서버가 세어서 따로 읽는다. 실패하면 마지막 숫자를 그대로 둔다
+  // 리뷰와 문의는 우리 서버가 세어서 따로 읽는다. 실패하면 마지막 숫자를 그대로 둔다
   const readReviews = () => {
     readAt.reviews = Date.now();
     fetchWaitingCount()
       .then((n) => {
         if (active) {
           latestReviews = n;
+          notify();
+        }
+      })
+      .catch(() => {});
+    fetchInboxWaiting()
+      .then((n) => {
+        if (active) {
+          latestInbox = n;
           notify();
         }
       })
