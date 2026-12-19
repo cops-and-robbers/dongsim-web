@@ -393,8 +393,8 @@ const ko = {
         { label: "대표 서비스", value: "경찰과 도둑" },
         {
           label: "문의",
-          value: "copsnro66ers@gmail.com",
-          href: "mailto:copsnro66ers@gmail.com",
+          value: "help@copsandrobbers.app",
+          href: "mailto:help@copsandrobbers.app",
         },
       ],
     },
@@ -986,8 +986,8 @@ const en: Messages = {
         { label: "Flagship", value: "Cops and Robbers" },
         {
           label: "Contact",
-          value: "copsnro66ers@gmail.com",
-          href: "mailto:copsnro66ers@gmail.com",
+          value: "help@copsandrobbers.app",
+          href: "mailto:help@copsandrobbers.app",
         },
       ],
     },
@@ -1575,8 +1575,8 @@ const ja: Messages = {
         { label: "主なサービス", value: "ケイドロ" },
         {
           label: "お問い合わせ",
-          value: "copsnro66ers@gmail.com",
-          href: "mailto:copsnro66ers@gmail.com",
+          value: "help@copsandrobbers.app",
+          href: "mailto:help@copsandrobbers.app",
         },
       ],
     },
