@@ -10,6 +10,7 @@ import { mockCompany, mockRemovePerson, mockRemoveRecord, mockSavePerson, mockSa
 import { mockAssets, mockPatchAsset, mockUploadAsset } from "./assets";
 import { mockRelease, mockRunAction } from "./release";
 import { mockPresign, mockSaveDraft, mockSaveImageDraft, mockSend, mockStorePage } from "./storePage";
+import { mockMailInbox, mockMailWaiting, mockPatchMail } from "./inbox";
 import { mockCreateTemplate, mockDeleteTemplate, mockInbox, mockPatchReview, mockReply, mockTemplates, mockUpdateTemplate, mockWaiting } from "./reviews";
 import { mockPatchCheck, mockStoreCheck } from "./storeCheck";
 import { mockSaveLayout, mockSaveRole, mockSaveRoles, mockTeam } from "./team";
@@ -713,6 +714,17 @@ export const handlers = [
   http.post("/api/admin/reviews", async ({ request }) => {
     await delay(500);
     return HttpResponse.json(mockReply((await request.json()) as Parameters<typeof mockReply>[0]));
+  }),
+
+  // 문의. 로컬에서는 Supabase 와 Gmail 에 닿지 않는다
+  http.get("/api/admin/inbox", async ({ request }) => {
+    await delay(300);
+    return HttpResponse.json(new URL(request.url).searchParams.get("count") ? mockMailWaiting() : mockMailInbox());
+  }),
+
+  http.patch("/api/admin/inbox", async ({ request }) => {
+    await delay(200);
+    return HttpResponse.json(mockPatchMail((await request.json()) as Parameters<typeof mockPatchMail>[0]));
   }),
 
   // 개요의 서버 카드. 화면에 놓인 카드만 돌려준다
