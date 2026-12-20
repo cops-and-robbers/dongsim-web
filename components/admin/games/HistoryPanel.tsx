@@ -7,10 +7,14 @@ import type { AdminGameHistory } from "@/__generated__/AdminGameHistory.graphql"
 import type { AdminGameHistoryPlaceName } from "@/__generated__/AdminGameHistoryPlaceName.graphql";
 import type { AdminGameHistoryRadio } from "@/__generated__/AdminGameHistoryRadio.graphql";
 import type { AdminGameHistoryMvp } from "@/__generated__/AdminGameHistoryMvp.graphql";
+import type { AdminGameHistoryRecent } from "@/__generated__/AdminGameHistoryRecent.graphql";
 import { AdminGameHistoryQuery } from "@/lib/admin/gql/AdminGameHistory";
 import { AdminGameHistoryPlaceNameQuery } from "@/lib/admin/gql/AdminGameHistoryPlaceName";
 import { AdminGameHistoryRadioQuery } from "@/lib/admin/gql/AdminGameHistoryRadio";
 import { AdminGameHistoryMvpQuery } from "@/lib/admin/gql/AdminGameHistoryMvp";
+import { AdminGameHistoryRecentQuery } from "@/lib/admin/gql/AdminGameHistoryRecent";
+import { readRecentGame, RecentGameText } from "@/components/admin/RecentGame";
+import { recentText, type RecentText } from "@/lib/admin/recentGame";
 import { useRecordRecent } from "@/components/admin/RecentViewed";
 import { AreaCard } from "@/components/admin/games/AreaCard";
 import { DetailHead, ExpandIcon, IconButton, Panel, Stats, Tag } from "@/components/admin/split/SplitParts";
@@ -48,6 +52,9 @@ export const HistoryPanel = memo(function HistoryPanel({ id, page = false, userH
   // MVP 는 서버가 정한 값만 쓴다(BE #243). 운영에 아직 없으면 MVP 표시만 빠진다
   const mvp = useOptionalQuery<AdminGameHistoryMvp>(AdminGameHistoryMvpQuery, { id }, "isMvp");
   const rows = attachMvp(attachRadio(h.participants, radio.data?.adminGameHistory?.participants ?? null), mvp.data?.adminGameHistory?.participants ?? null) as Row[];
+  // 참가자마다 최근 판(BE #274). 요즘도 하는지 유저 상세에 안 들어가고 본다. 운영에 아직 없으면 그 칸만 빠진다
+  const recent = useOptionalQuery<AdminGameHistoryRecent>(AdminGameHistoryRecentQuery, { id }, "recentGame");
+  const recentBy = recentByUser(recent.data?.adminGameHistory?.participants, h.id);
   const showRadio = radio.status === "ready" && rows.some((p) => p.team === "CHASER") && h.isEventGame !== true;
 
   const host = h.hostUserId ? h.participants.find((p) => p.userId === h.hostUserId)?.nickname : null;
@@ -102,8 +109,8 @@ export const HistoryPanel = memo(function HistoryPanel({ id, page = false, userH
           </p>
         ) : (
           <>
-            <TeamRecord team="CHASER" mode={mode} rows={rows} showRadio={showRadio} userHref={userHref} />
-            <TeamRecord team="RUNNER" mode={mode} rows={rows} showRadio={showRadio} userHref={userHref} />
+            <TeamRecord team="CHASER" mode={mode} rows={rows} showRadio={showRadio} recent={recentBy} userHref={userHref} />
+            <TeamRecord team="RUNNER" mode={mode} rows={rows} showRadio={showRadio} recent={recentBy} userHref={userHref} />
             {showRadio && (
               <p className="mt-3 text-[12.5px] text-sd-fg-subtle">
                 {radioSummary(rows).used > 0 ? `${teamName(mode, "CHASER")} 무전 합계 ${formatRadio(radioSummary(rows).totalSeconds)}. ` : ""}무전은 2분마다 세서 실제보다 한 번 접속에 최대 2분 적게 나와요.
@@ -130,7 +137,29 @@ function Count({ value }: { value: number }) {
  * 좀비는 처음 편으로 나눈다. 처음엔 생존자였다가 감염된 사람은 생존자 묶음에 "몇 시에 감염"을 달고, 감염된 뒤 감염시킨 수도 센다.
  * 그래야 "누가 처음 좀비였고, 누가 언제 감염됐고, 누가 끝까지 살았나"가 한 번에 읽힌다
  */
-function TeamRecord({ team, mode, rows, showRadio, userHref }: { team: "CHASER" | "RUNNER"; mode: string; rows: readonly Row[]; showRadio: boolean; userHref: (id: string) => string }) {
+// 최근 판은 사람마다 하나라 userId 로 묶는다. 탈퇴해서 유저가 없는 줄은 빠진다
+function recentByUser(
+  participants: AdminGameHistoryRecent["response"]["adminGameHistory"]["participants"] | undefined,
+  viewingId: string,
+): Map<string, RecentText> | null {
+  if (!participants) return null;
+  const by = new Map<string, RecentText>();
+  for (const p of participants) {
+    if (p.userId && p.user) by.set(p.userId, recentText(readRecentGame(p.user.recentGame), { viewingId }));
+  }
+  return by;
+}
+
+// 칸을 늘어놓을 폭이 되는지는 화면이 아니라 이 패널의 폭으로 본다(목록 옆 좁은 패널과 크게 보기가 같은 화면 폭일 수 있다).
+// 좁으면 최근 판을 닉네임 아래 둘째 줄로 내려 숫자 칸이 밀리지 않게 한다
+const COLS = {
+  plain: "grid-cols-[minmax(0,1fr)_56px]",
+  radio: "grid-cols-[minmax(0,1fr)_56px_64px]",
+  recent: "grid-cols-[minmax(0,1fr)_56px] @md:grid-cols-[minmax(0,1fr)_56px_64px]",
+  radioRecent: "grid-cols-[minmax(0,1fr)_56px_64px] @md:grid-cols-[minmax(0,1fr)_56px_64px_64px]",
+};
+
+function TeamRecord({ team, mode, rows, showRadio, recent, userHref }: { team: "CHASER" | "RUNNER"; mode: string; rows: readonly Row[]; showRadio: boolean; recent: Map<string, RecentText> | null; userHref: (id: string) => string }) {
   const cop = team === "CHASER";
   const zombie = mode === "ZOMBIE";
   const words = catchWords(mode);
@@ -153,11 +182,11 @@ function TeamRecord({ team, mode, rows, showRadio, userHref }: { team: "CHASER" 
   // 무전은 쫓는 팀만 쓴다. 좀비 판은 감염된 생존자도 좀비가 돼 쓸 수 있어 두 묶음에 칸을 둔다
   const radioCol = showRadio && (cop || zombie);
   // 무전 칸이 있으면 쫓기는 팀에도 빈 칸을 두어 숫자가 같은 세로줄에 선다
-  const cols = showRadio ? "grid-cols-[minmax(0,1fr)_56px_64px]" : "grid-cols-[minmax(0,1fr)_56px]";
+  const cols = COLS[recent ? (showRadio ? "radioRecent" : "recent") : showRadio ? "radio" : "plain"];
   const survived = zombie && !cop ? members.filter((p) => !p.infectedAt && p.leftAt == null).length : null;
   const title = zombie ? (cop ? "처음 좀비" : "처음 생존자") : teamName(mode, team);
   return (
-    <div className="[&+&]:mt-4 [&+&]:pt-3.5 [&+&]:shadow-[inset_0_1px_0_var(--sd-hairline)]">
+    <div className="@container [&+&]:mt-4 [&+&]:pt-3.5 [&+&]:shadow-[inset_0_1px_0_var(--sd-hairline)]">
       {/* 팀 이름과 칸 이름. 무엇을 세는지 칸 위에 적어 둔다 */}
       <div className={`-mx-2.5 mb-0.5 grid items-baseline gap-3 px-2.5 ${cols}`}>
         <span className="text-[13.5px] font-bold">
@@ -168,18 +197,23 @@ function TeamRecord({ team, mode, rows, showRadio, userHref }: { team: "CHASER" 
         </span>
         <span className="text-right text-[11.5px] font-semibold text-sd-fg-subtle">{cop || zombie ? words.did : words.got}</span>
         {showRadio && <span className="text-right text-[11.5px] font-semibold text-sd-fg-subtle">{radioCol ? "무전" : ""}</span>}
+        {recent && <span className="hidden text-right text-[11.5px] font-semibold text-sd-fg-subtle @md:block">마지막 게임</span>}
       </div>
       {sorted.map((p, i) => {
         const v = val(p);
+        const last = p.userId ? recent?.get(p.userId) : undefined;
         const cells = (
           <>
-            <b className="flex min-w-0 items-center gap-1.5 font-semibold">
-              <span className={`truncate ${p.userId ? "text-sd-fg" : "text-sd-fg-muted"}`}>{p.nickname}</span>
-              {p.isMvp && <Tag tone="warn">MVP</Tag>}
-              {p.userId == null && <Tag>탈퇴</Tag>}
-              {p.infectedAt && <Tag tone="crit">{kstClock(p.infectedAt)} 감염</Tag>}
-              {p.leftAt != null && <Tag tone="warn">중도 퇴장</Tag>}
-            </b>
+            <span className="block min-w-0">
+              <b className="flex min-w-0 items-center gap-1.5 font-semibold">
+                <span className={`truncate ${p.userId ? "text-sd-fg" : "text-sd-fg-muted"}`}>{p.nickname}</span>
+                {p.isMvp && <Tag tone="warn">MVP</Tag>}
+                {p.userId == null && <Tag>탈퇴</Tag>}
+                {p.infectedAt && <Tag tone="crit">{kstClock(p.infectedAt)} 감염</Tag>}
+                {p.leftAt != null && <Tag tone="warn">중도 퇴장</Tag>}
+              </b>
+              {last && <RecentGameText value={last} className="mt-0.5 flex w-fit text-[12.5px] font-normal @md:hidden" label />}
+            </span>
             <Count value={v} />
             {showRadio && !radioCol && <span aria-hidden />}
             {radioCol &&
@@ -191,6 +225,7 @@ function TeamRecord({ team, mode, rows, showRadio, userHref }: { team: "CHASER" 
                   {p.radioSeconds == null ? "-" : formatRadio(p.radioSeconds)}
                 </span>
               ))}
+            {recent && (last ? <RecentGameText value={last} className="hidden text-right text-[13px] @md:block" /> : <span aria-hidden className="hidden @md:block" />)}
           </>
         );
         const cls = `-mx-2.5 grid items-center gap-3 rounded-[10px] px-2.5 py-[7px] text-[14px] ${cols}`;
