@@ -4,8 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchQuery, useRelayEnvironment } from "react-relay";
 import type { AdminUsers, AdminUsers$data } from "@/__generated__/AdminUsers.graphql";
 import type { AdminUsersPlayCountries } from "@/__generated__/AdminUsersPlayCountries.graphql";
+import type { AdminUsersRecent } from "@/__generated__/AdminUsersRecent.graphql";
 import { AdminUsersQuery } from "@/lib/admin/gql/AdminUsers";
 import { AdminUsersPlayCountriesQuery } from "@/lib/admin/gql/AdminUsersPlayCountries";
+import { AdminUsersRecentQuery } from "@/lib/admin/gql/AdminUsersRecent";
+import { readRecentGame, RecentGameText } from "@/components/admin/RecentGame";
+import { recentText, type RecentGameValue } from "@/lib/admin/recentGame";
 import { isAbroad } from "@/lib/admin/country";
 import { CountryTag } from "@/components/admin/CountryFlag";
 import { DEVICE_LABEL, SOCIAL_LABEL, labelOf } from "@/lib/admin/format";
@@ -17,7 +21,8 @@ import { ListViewSwitch } from "@/components/admin/ListViewSwitch";
 import { EmptyRow, GroupHead, ListHead, ListRow, LiveDot, LoadMore, PersonAvatar, SearchIcon, SortIcon, Tag } from "@/components/admin/split/SplitParts";
 
 // country: 주로 플레이하는 국가(BE #241). 운영에 아직 없거나 판이 없으면 null
-type User = AdminUsers$data["adminUsers"]["content"][number] & { country: string | null };
+// recent: 최근 판(BE #274). 끝난 판이 없으면 null, 운영에 아직 없거나 못 받았으면 undefined(칸을 비운다)
+type User = AdminUsers$data["adminUsers"]["content"][number] & { country: string | null; recent: RecentGameValue | null | undefined };
 const PAGE = 30;
 
 /**
@@ -49,16 +54,21 @@ export function UserList({
   const fetchPage = useCallback(
     async (page: number) => {
       const vars = { page, size: PAGE, nickname: query || undefined, sortDirection: sort };
-      const [d, countries] = await Promise.all([
+      const [d, countries, recents] = await Promise.all([
         fetchQuery<AdminUsers>(environment, AdminUsersQuery, vars, { fetchPolicy: "network-only" }).toPromise(),
         // 주로 플레이하는 국가(BE #241)는 운영에 아직 없을 수 있어 같은 조건으로 따로 묻는다. 없으면 표시만 빠진다
         fetchQuery<AdminUsersPlayCountries>(environment, AdminUsersPlayCountriesQuery, vars, { fetchPolicy: "network-only" })
           .toPromise()
           .then((c) => new Map((c?.adminUsers.content ?? []).map((u) => [u.id, u.playCountries.find((p) => p.countryCode)?.countryCode ?? null])))
           .catch(() => new Map<string, string | null>()),
+        // 최근 판(BE #274)도 같은 조건으로 따로 묻는다. 없으면 표시만 빠진다
+        fetchQuery<AdminUsersRecent>(environment, AdminUsersRecentQuery, vars, { fetchPolicy: "network-only" })
+          .toPromise()
+          .then((r) => new Map((r?.adminUsers.content ?? []).map((u) => [u.id, readRecentGame(u.recentGame)])))
+          .catch(() => new Map<string, RecentGameValue | null>()),
       ]);
       if (!d) throw new Error("no data");
-      return { ...d.adminUsers, content: d.adminUsers.content.map((u) => ({ ...u, country: countries.get(u.id) ?? null })) };
+      return { ...d.adminUsers, content: d.adminUsers.content.map((u) => ({ ...u, country: countries.get(u.id) ?? null, recent: recents.get(u.id) })) };
     },
     [environment, query, sort],
   );
@@ -148,6 +158,8 @@ function UserRow({ user, href, current, staff, room }: { user: User; href: strin
         )}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
+        {/* 요즘도 하는지(BE #274). 가입 날짜와 헷갈리지 않게 게임패드 아이콘을 붙인다 */}
+        {user.recent !== undefined && <RecentGameText value={recentText(user.recent)} label className="text-[12.5px]" />}
         {/* 주로 해외에서 플레이하는 사람만. 한국은 대부분이라 붙이지 않는다(예외일 때만 표시) */}
         {isAbroad(user.country) && <CountryTag code={user.country} />}
         {user.role === "ADMIN" && <Tag tone="acc">운영자</Tag>}
