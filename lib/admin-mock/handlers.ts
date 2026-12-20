@@ -306,6 +306,33 @@ export const handlers = [
     return HttpResponse.json({ data: { adminGameHistory: { id: h.id, participants: h.participants.map((p) => ({ ...p, isMvp: winners.has(p) })) } } });
   }),
 
+  // 최근 판(BE #274). 4번 상세는 운영에 나가기 전 경우
+  api.query("AdminGameHistoryRecent", async ({ variables }) => {
+    await delay(550);
+    const { id } = variables as { id: string };
+    if (id === "4") return HttpResponse.json({ errors: [notDeployed("adminGameHistory/participants/user/recentGame", "recentGame", "AdminUser")] });
+    const h = queryGameHistory(id);
+    return HttpResponse.json({
+      data: {
+        adminGameHistory: {
+          id: h.id,
+          participants: h.participants.map((p) => ({
+            userId: p.userId,
+            user: p.userId ? { id: p.userId, recentGame: queryUserGameHistories(p.userId, 1)[0] ?? null } : null,
+          })),
+        },
+      },
+    });
+  }),
+
+  api.query("AdminUsersRecent", async ({ variables }) => {
+    await delay(650);
+    const page = queryUsers(variables as Parameters<typeof queryUsers>[0]);
+    return HttpResponse.json({
+      data: { adminUsers: { content: page.content.map((u) => ({ id: u.id, recentGame: queryUserGameHistories(u.id, 1)[0] ?? null })) } },
+    });
+  }),
+
   api.query("AdminUserRadio", async ({ variables }) => {
     await delay(600);
     const { id } = variables as { id: string };

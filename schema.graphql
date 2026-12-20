@@ -556,6 +556,11 @@ type AdminUser {
   같은 판에 기록이 여러 개면(이벤트 게임에서 나갔다 다시 들어온 경우) 가장 최근 하나만 온다.
   """
   gameHistories(limit: Int = 20): [UserGameHistory!]!
+  """
+  마지막으로 들어간 끝난 판 하나(중간에 나간 판도 포함). 한 판도 없으면 null. BE #274 (dev 머지, 운영 배포 전).
+  이벤트 게임에서 나갔다 다른 판을 하고 다시 들어오면 gameHistories 맨 앞과 다를 수 있다.
+  """
+  recentGame: UserGameHistory
 }
 
 """유저가 한 국가에서 한 판 수 (BE #241)"""
@@ -701,6 +706,10 @@ type AdminGameHistoryParticipant {
   처음부터 생존자(RUNNER)였던 사람은 team 이 RUNNER 이거나 이 값이 있다. 다른 모드는 늘 null. BE v4.6.0
   """
   infectedAt: String
+  """
+  참가자의 유저. 탈퇴해서 userId 가 비었으면 null. 유저 목록과 같은 프래그먼트(recentGame 등)를 쓰려고 둔다. BE #274 (dev 머지, 운영 배포 전).
+  """
+  user: AdminUser
 }
 
 type AdminGameSummary {
