@@ -19,6 +19,9 @@ import {
 
 type Draft = Record<NoticeLanguage, { title: string; content: string }>;
 
+// 서버(NoticeTranslationRequest)가 제목을 100자까지만 받는다
+const TITLE_MAX = 100;
+
 const EMPTY_DRAFT: Draft = {
   ko: { title: "", content: "" },
   ja: { title: "", content: "" },
@@ -93,6 +96,15 @@ export default function NoticeEditor({
       setActiveLang(originalLanguage);
       return;
     }
+    const tooLong = NOTICE_LANGUAGES.find(
+      (lang) => draft[lang].title.trim().length > TITLE_MAX
+    );
+    if (tooLong) {
+      const over = draft[tooLong].title.trim().length - TITLE_MAX;
+      toast(`${NOTICE_LANGUAGE[tooLong].label} 제목을 ${over}자 줄여 주세요`);
+      setActiveLang(tooLong);
+      return;
+    }
     const partial = NOTICE_LANGUAGES.find(partiallyFilled);
     if (partial) {
       toast(`${NOTICE_LANGUAGE[partial].label}의 제목과 내용을 모두 채우거나 비워 주세요`);
@@ -124,8 +136,12 @@ export default function NoticeEditor({
     }
   };
 
-  const inputCls =
-    "w-full rounded-xl border border-sd-line bg-sd-surface px-3.5 py-2.5 text-[14px] text-sd-fg outline-none transition placeholder:text-sd-placeholder focus:border-accent";
+  const titleLength = draft[activeLang].title.trim().length;
+
+  const fieldCls =
+    "w-full rounded-xl border bg-sd-surface px-3.5 py-2.5 text-[14px] text-sd-fg outline-none transition placeholder:text-sd-placeholder";
+  const inputCls = `${fieldCls} border-sd-line focus:border-accent`;
+  const titleTooLong = titleLength > TITLE_MAX;
 
   return (
     <div className="fixed inset-0 z-[60] flex justify-center sm:items-center sm:p-4">
@@ -232,10 +248,19 @@ export default function NoticeEditor({
                 <input
                   value={draft[activeLang].title}
                   onChange={(e) => setField("title", e.target.value)}
-                  maxLength={100}
                   placeholder="공지 제목"
-                  className={inputCls}
+                  aria-describedby="notice-title-count"
+                  aria-invalid={titleTooLong}
+                  className={titleTooLong ? `${fieldCls} border-sd-critical` : inputCls}
                 />
+                <p
+                  id="notice-title-count"
+                  className={`mt-1.5 text-right text-[12px] font-medium tabular-nums ${
+                    titleTooLong ? "text-sd-critical" : "text-sd-fg-subtle"
+                  }`}
+                >
+                  {titleLength}/{TITLE_MAX}
+                </p>
               </Field>
 
               <Field label={`내용 (${NOTICE_LANGUAGE[activeLang].label})`}>
