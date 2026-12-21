@@ -89,14 +89,6 @@ export const TEAM_MEMBERS: TeamMember[] = [
     github: "https://github.com/HyerimH",
   },
   {
-    name: "윤지희",
-    role: "Design",
-    bio: "프로필 준비 중이에요.",
-    photo: "/team/yoon.jpeg",
-    photoFocus: "45% 42%",
-    github: "https://github.com/jihee127",
-  },
-  {
     name: "김다임",
     role: "Design",
     bio: "프로필 준비 중이에요.",

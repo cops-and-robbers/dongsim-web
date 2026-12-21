@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllPosts, type BlogPost } from "@/lib/blog/store";
 import { allPostsByLatest, isOpen, listScopeOf, postPath } from "@/lib/community/api";
+import { FOUNDER, TEAM_MEMBERS } from "@/lib/constants";
 import { LOCALES, alternateLanguages, localizedPath } from "@/lib/i18n/config";
 
 const BASE_URL = "https://copsandrobbers.app";
@@ -142,14 +143,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${BASE_URL}/team/members`,
       changeFrequency: "monthly",
       priority: 0.6,
-      images: [
-        `${BASE_URL}/team/park.jpeg`,
-        `${BASE_URL}/team/lee.jpeg`,
-        `${BASE_URL}/team/hong.jpeg`,
-        `${BASE_URL}/team/jeong.jpeg`,
-        `${BASE_URL}/team/yoon.jpeg`,
-        `${BASE_URL}/team/hwang.png`,
-      ],
+      images: [FOUNDER, ...TEAM_MEMBERS].map((member) => `${BASE_URL}${member.photo}`),
     },
     {
       url: `${BASE_URL}/blog`,
