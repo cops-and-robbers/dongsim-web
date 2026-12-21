@@ -7,11 +7,11 @@ import { companyHelpers } from "@/lib/company/server";
 export const metadata: Metadata = {
   title: "구성원",
   description:
-    "동심지키미를 함께 만드는 사람들. 경찰과 도둑을 기획·개발·운영하는 아홉 명의 구성원과 도움 주신 분들을 소개합니다.",
+    "동심지키미를 함께 만드는 사람들. 경찰과 도둑을 기획·개발·운영하는 여덟 명의 구성원과 도움 주신 분들을 소개합니다.",
   alternates: { canonical: "/team/members" },
   openGraph: {
     title: "구성원 | 경찰과 도둑",
-    description: "동심지키미를 함께 만드는 아홉 명의 구성원을 소개합니다.",
+    description: "동심지키미를 함께 만드는 여덟 명의 구성원을 소개합니다.",
     url: "/team/members",
     type: "profile",
     locale: "ko_KR",
