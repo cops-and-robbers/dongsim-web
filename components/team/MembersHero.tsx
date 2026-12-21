@@ -10,6 +10,7 @@ const ROLE_LABEL: Record<TeamMember["role"], string> = {
   Backend: "백엔드",
   Design: "디자인",
   Marketing: "마케팅",
+  Video: "영상",
 };
 
 const MEMBERS: TeamMember[] = [FOUNDER, ...TEAM_MEMBERS];
@@ -19,6 +20,7 @@ function MemberTile({ member }: { member: TeamMember }) {
     { label: "GitHub", href: member.github },
     { label: "Instagram", href: member.instagram },
     { label: "블로그", href: member.blog },
+    { label: "아카이브", href: member.archive },
   ].filter((link) => link.href);
 
   return (
@@ -30,7 +32,7 @@ function MemberTile({ member }: { member: TeamMember }) {
             alt={`${member.name} 프로필 사진`}
             fill
             loading="eager"
-            sizes="(min-width: 1024px) 126px, 25vw"
+            sizes="(min-width: 1024px) 112px, 33vw"
             className="object-cover"
             style={{ objectPosition: member.photoFocus }}
           />
@@ -75,13 +77,13 @@ export default function MembersHero() {
       <Container>
         <h1 className="font-scdream text-[52px] leading-none text-slate-900 md:text-[clamp(48px,8.5svh,72px)] dark:text-white">구성원</h1>
         <p className="mt-4 text-[15px] leading-relaxed break-keep text-slate-600 md:text-lg dark:text-slate-300">
-          경찰과 도둑을 함께 만드는 여덟 명과 곁에서 도와주신 분들이에요.
+          경찰과 도둑을 함께 만드는 아홉 명과 곁에서 도와주신 분들이에요.
         </p>
       </Container>
       <div className="relative mt-auto pt-12 md:pt-9">
         <MembersTown />
         <Container className="relative">
-          <ul className="grid grid-cols-4 items-start gap-x-2.5 gap-y-6 lg:grid-cols-8 lg:gap-x-3.5">
+          <ul className="mx-auto grid max-w-[440px] grid-cols-3 items-start gap-x-3.5 gap-y-6 lg:max-w-none lg:grid-cols-9">
             {MEMBERS.map((member) => (
               <MemberTile key={member.name} member={member} />
             ))}
