@@ -32,7 +32,7 @@ export const NAV_ITEMS = [
 
 export type TeamMember = {
   name: string;
-  role: "Frontend" | "Backend" | "Design" | "Marketing";
+  role: "Frontend" | "Backend" | "Design" | "Marketing" | "Video";
   bio: string;
   photo: string;
   /** 사진을 좁게 자를 때 얼굴이 남는 자리(object-position). 없으면 가운데 */
@@ -41,6 +41,8 @@ export type TeamMember = {
   instagram?: string;
   /** 개인 블로그 주소 */
   blog?: string;
+  /** 작업물을 모아 둔 사이트 주소 */
+  archive?: string;
 };
 
 export const FOUNDER: TeamMember = {
@@ -108,6 +110,14 @@ export const TEAM_MEMBERS: TeamMember[] = [
     bio: "프로필 준비 중이에요.",
     photo: "/team/choi.jpeg",
     photoFocus: "50% 62%",
+  },
+  {
+    name: "노진주",
+    role: "Video",
+    bio: "프로필 준비 중이에요.",
+    photo: "/team/noh.jpg",
+    instagram: "https://www.instagram.com/p_ear1/",
+    archive: "https://sites.google.com/view/jinjucreativestudio",
   },
 ];
 

@@ -72,6 +72,15 @@
       "role": "Marketing",
       "photos": ["/credits/MKT-Choi.jpeg"],
       "links": []
+    },
+    {
+      "name": "노진주",
+      "role": "Video",
+      "photos": ["/credits/VIDEO-NOH1.jpg", "/credits/VIDEO-NOH2.jpg"],
+      "links": [
+        { "type": "instagram", "url": "https://www.instagram.com/p_ear1/" },
+        { "type": "archive", "url": "https://sites.google.com/view/jinjucreativestudio" }
+      ]
     }
   ]
 }

@@ -400,7 +400,7 @@ const ko = {
     },
     preview: {
       eyebrow: "만드는 사람들",
-      heading: "여덟 명이 함께 만들어요",
+      heading: "아홉 명이 함께 만들어요",
       origin: "상희의 “경찰과 도둑 같이 만들래?” 한마디에서 시작된 팀이에요.",
       membersButton: "구성원 보기",
     },
@@ -993,7 +993,7 @@ const en: Messages = {
     },
     preview: {
       eyebrow: "The people",
-      heading: "Eight of us, building it together",
+      heading: "Nine of us, building it together",
       origin:
         "It started with Sanghee's one line: “Want to build Cops and Robbers together?”",
       membersButton: "Meet the team",
@@ -1582,7 +1582,7 @@ const ja: Messages = {
     },
     preview: {
       eyebrow: "つくる人たち",
-      heading: "8人で一緒につくっています",
+      heading: "9人で一緒につくっています",
       origin:
         "サンヒの「ケイドロ、一緒につくらない?」の一言から始まったチームです。",
       membersButton: "メンバーを見る",

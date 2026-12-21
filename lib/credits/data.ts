@@ -3,12 +3,12 @@
 // 도와준 분들 명단은 웹 고마운 분들과 같은 어드민 "동심지키미 소개" 값을 쓴다(#250).
 //
 // 원본: FE lib/features/credits/domain/credit_member.dart 의 creditMembers.
-// 앱 크레딧에 없는 마케팅(최유정)은 웹 정본에서 합류한다.
+// 앱 크레딧에 없는 마케팅(최유정)과 영상(노진주)은 웹 정본에서 합류한다.
 
 import credits from "@/content/credits/credits.json";
 
-export type CreditRole = "Frontend" | "Backend" | "Design" | "Marketing";
-export type SocialType = "github" | "instagram" | "linkedin" | "blog";
+export type CreditRole = "Frontend" | "Backend" | "Design" | "Marketing" | "Video";
+export type SocialType = "github" | "instagram" | "linkedin" | "blog" | "archive";
 
 export type CreditMember = {
   name: string;

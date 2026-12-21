@@ -12,12 +12,13 @@
 import { CREDITS, type CreditMember, type CreditRole } from "./data";
 import type { ContributionTier, CreditHelper } from "@/lib/company/model";
 
-/** 역할색 - 앱 팔레트에서 경찰 파랑·도둑 초록에 노랑·로즈까지 대등하게 */
+/** 역할색 - 앱 팔레트에서 경찰 파랑·도둑 초록에 노랑·로즈·보라까지 대등하게 */
 const ROLE_COLOR: Record<CreditRole, string> = {
   Frontend: "#0088FF",
   Backend: "#38F55B",
   Design: "#FFCC00",
   Marketing: "#FF6B6E",
+  Video: "#B79CFF",
 };
 
 /** 기여 티어 색 - 앱 ContributionTierColor 그대로 */
