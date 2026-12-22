@@ -40,7 +40,7 @@ const NOT_FOUND: Record<
   ja: {
     aria: "泥棒をドラッグしてプレイエリアに移動",
     drag: "ドラッグして移動",
-    caught: "つかまえた！",
+    caught: "捕まえた！",
     title: "ここはプレイエリアの外です",
     going: "ホームに移動しています...",
     instruction: "泥棒をプレイエリアに移動してください。",

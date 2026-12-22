@@ -257,7 +257,7 @@ export const MOCKUP_TEXT: Record<Locale, MockupText> = {
         posts: [
           {
             status: "募集中",
-            title: "代々木公園で16時に走る人",
+            title: "代々木公園で16時からケイドロ",
             location: "渋谷区 代々木",
             date: "8月30日 16:00",
             count: "5/8",
@@ -272,10 +272,10 @@ export const MOCKUP_TEXT: Record<Locale, MockupText> = {
         ],
       },
       communityChat: {
-        roomTitle: "代々木公園で16時に走る人",
+        roomTitle: "代々木公園で16時からケイドロ",
         bubbles: [
           { name: "ソル", text: "明日は何時に集合ですか？", side: "left" },
-          { text: "16時に原宿門で！", side: "right" },
+          { text: "16時に原宿門集合で！", side: "right" },
           { name: "ジュン", text: "水を持っていきますね", side: "left" },
           { text: "いいですね、また明日", side: "right" },
         ],
@@ -289,7 +289,7 @@ export const MOCKUP_TEXT: Record<Locale, MockupText> = {
         { name: "ハル", text: "公園の入口に集合", side: "left" },
         { name: "リン", text: "北側に泥棒が2人", side: "left" },
         { text: "回り込むね", side: "right" },
-        { name: "ソラ", text: "1人つかまえた", side: "left" },
+        { name: "ソラ", text: "1人捕まえた", side: "left" },
         { text: "ナイス、残りを探す", side: "right" },
       ],
     },
