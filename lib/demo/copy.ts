@@ -2096,29 +2096,29 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       home: {
         id: "home",
         title: "ホーム",
-        intro: "アプリの最初の画面です。友だちが待っているので、まず部屋に入りましょう。",
+        intro: "アプリの最初の画面です。友達が待っているので、まずルームに入りましょう。",
         tasks: [{ id: "home-join", label: "「待機室に参加する」をタップ" }],
       },
       join: {
         id: "join",
-        title: "部屋に参加",
-        intro: "友だちから届いたコードが入力済みです。",
+        title: "ルームに参加",
+        intro: "友達から届いたコードが入力済みです。",
         tasks: [{ id: "join-code", label: "「参加する」をタップ" }],
       },
       waiting: {
         id: "waiting",
         title: "待機室",
-        intro: "スタート前に集まる部屋です。ホストが始めるまでチームを変えられます。",
+        intro: "スタート前にみんなが集まる場所です。ホストが始めるまでチームを変えられます。",
         tasks: [
           { id: "waiting-team", label: "警察チームの交代スロットをタップ" },
         ],
       },
       ingame: {
         id: "ingame",
-        title: "追跡戦",
-        intro: "泥棒の位置が定期的に足あとで公開されます。さあ、追いかけましょう。",
+        title: "追いかけっこ",
+        intro: "泥棒の位置が定期的に足跡として公開されます。さあ、追いかけましょう。",
         tasks: [
-          { id: "ingame-footprint", label: "足あとをタップして確認" },
+          { id: "ingame-footprint", label: "足跡をタップして確認" },
           { id: "ingame-ping", label: "地図を長押ししてピンを残す" },
           { id: "ingame-chat", label: "チャットで作戦を共有" },
           { id: "ingame-radio", label: "無線ボタンを長押しして話す" },
@@ -2128,7 +2128,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       victory: {
         id: "victory",
         title: "逮捕成功",
-        intro: "実際のゲームでは、この瞬間を自分の足で作ります。",
+        intro: "実際のゲームでは、自分の足で走ってこの勝利をつかみます。",
         tasks: [],
       },
       community: {
@@ -2140,9 +2140,9 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       my: {
         id: "my",
         title: "マイページ",
-        intro: "プロフィールと設定が集まる場所です。隅に隠しものもあります。",
+        intro: "プロフィールと設定をまとめた画面です。隅に隠し要素もあります。",
         tasks: [
-          { id: "my-icon", label: "プロフィールアイコンを変えてみて" },
+          { id: "my-icon", label: "プロフィールアイコンを変える" },
           { id: "my-version", label: "アプリバージョンを5回タップ" },
         ],
       },
@@ -2174,14 +2174,14 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       },
       createBasic: {
         id: "createBasic",
-        title: "設定を直す",
-        intro: "キーパッドで数字を変えます。上のチップで素早く足せます。",
+        title: "設定を変える",
+        intro: "キーパッドで数字を変えます。上のボタンで手早く足すこともできます。",
         tasks: [],
       },
       createConfirm: {
         id: "createConfirm",
         title: "最終確認",
-        intro: "おすすめの値が入っています。変えたい行だけタップすればOKです。",
+        intro: "おすすめの設定が入っています。変えたい項目だけタップすればOKです。",
         tasks: [
           { id: "create-shrink", label: "「エリア縮小」をオンにする" },
           { id: "create-radio", label: "「無線」もオンにする" },
@@ -2191,7 +2191,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       hostWaiting: {
         id: "hostWaiting",
         title: "ホストの待機室",
-        intro: "友だちが入ってきています。全員そろったら始められます。",
+        intro: "友達が入ってきています。全員そろったら始められます。",
         tasks: [{ id: "host-start", label: "「ゲーム開始」をタップして両チームの人数を確認" }],
       },
       homeCommunity: {
@@ -2227,7 +2227,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       ingameRobber: {
         id: "ingameRobber",
         title: "逃走戦",
-        intro: "まもなく警察が出発します。自分の位置は定期的に足あとで公開されます。",
+        intro: "まもなく警察が出発します。自分の位置は定期的に足跡として公開されます。",
         tasks: [
           { id: "robber-qr", label: "真ん中のメニューから「マイQR」を開く" },
           { id: "robber-ping", label: "地図を長押しして警察の位置にピンを残す" },
@@ -2236,16 +2236,16 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       },
       victoryRobber: {
         id: "victoryRobber",
-        title: "生存勝利",
-        intro: "実際のゲームでは、この瞬間を自分の足で守り抜きます。",
+        title: "逃げ切って勝利",
+        intro: "実際のゲームでは、自分の足で走って最後まで逃げ切ります。",
         tasks: [],
       },
       ingameTag: {
         id: "ingameTag",
         title: "かくれんぼ",
-        intro: "隠れる人の位置が定期的に足あとで公開されます。さあ、探しましょう。",
+        intro: "隠れる人の位置が定期的に足跡として公開されます。さあ、探しましょう。",
         tasks: [
-          { id: "ingame-footprint", label: "足あとをタップして確認" },
+          { id: "ingame-footprint", label: "足跡をタップして確認" },
           { id: "ingame-ping", label: "地図を長押ししてピンを残す" },
           { id: "ingame-chat", label: "チャットで作戦を共有" },
           { id: "ingame-radio", label: "無線ボタンを長押しして話す" },
@@ -2255,7 +2255,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       ingameHider: {
         id: "ingameHider",
         title: "隠れきる",
-        intro: "まもなく鬼が出発します。自分の位置は定期的に足あとで公開されます。",
+        intro: "まもなく鬼が出発します。自分の位置は定期的に足跡として公開されます。",
         tasks: [
           { id: "robber-qr", label: "真ん中のメニューから「マイQR」を開く" },
           { id: "robber-ping", label: "地図を長押しして鬼の位置にピンを残す" },
@@ -2264,14 +2264,14 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       },
       victoryTag: {
         id: "victoryTag",
-        title: "全員見つけた",
-        intro: "実際のゲームでは、この瞬間を自分の足で作ります。",
+        title: "全員捕まえた",
+        intro: "実際のゲームでは、自分の足で走ってこの勝利をつかみます。",
         tasks: [],
       },
       victoryHider: {
         id: "victoryHider",
         title: "隠れきった",
-        intro: "実際のゲームでは、この瞬間を自分の足で守り抜きます。",
+        intro: "実際のゲームでは、自分の足で走って最後まで逃げ切ります。",
         tasks: [],
       },
       waitingZombie: {
@@ -2285,7 +2285,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         title: "感染させる",
         intro: "霧が濃くなりました。近くの生存者を探しましょう。",
         tasks: [
-          { id: "zombie-infect", label: "近づいてきた生存者をタップして感染させる" },
+          { id: "zombie-infect", label: "近くにいる生存者をタップして感染させる" },
           { id: "zombie-last", label: "霧が濃くなりました。残りの生存者も見つけて感染させる" },
         ],
       },
@@ -2301,13 +2301,13 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       victoryZombie: {
         id: "victoryZombie",
         title: "全員感染",
-        intro: "実際のゲームでは、この瞬間を自分の足で作ります。",
+        intro: "実際のゲームでは、自分の足で走ってこの勝利をつかみます。",
         tasks: [],
       },
       victorySurvivor: {
         id: "victorySurvivor",
         title: "最後まで生き残った",
-        intro: "実際のゲームでは、この瞬間を自分の足で守り抜きます。",
+        intro: "実際のゲームでは、自分の足で走って最後まで逃げ切ります。",
         tasks: [],
       },
     },
@@ -2320,9 +2320,9 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
           lead: "インストール不要で、ここでそのまま追いかけられます。吹き出しに沿って進めば、逮捕まであっという間です。",
         },
         steps: [
-          { label: "友だちの部屋に入る", short: "入室", scenes: ["home", "join"] },
+          { label: "友達のルームに入る", short: "入室", scenes: ["home", "join"] },
           { label: "警察チームに移る", short: "チーム", scenes: ["waiting"] },
-          { label: "足あとを追って泥棒を追跡", short: "追跡", scenes: ["ingame"] },
+          { label: "足跡をたどって泥棒を追う", short: "追跡", scenes: ["ingame"] },
           { label: "逮捕して記録カードをもらう", short: "逮捕", scenes: ["victory"] },
         ],
         finish: "victory",
@@ -2332,12 +2332,12 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         title: "泥棒でプレイ",
         stage: {
           h1: ["警察がすぐ", "そこまで来ています"],
-          lead: "インストール不要で、ここでそのまま逃げられます。最後まで捕まらなければ、その時点で勝ちです。",
+          lead: "インストール不要で、このまま逃走を体験できます。最後まで捕まらなければ勝ちです。",
         },
         steps: [
-          { label: "友だちの部屋に入る", short: "入室", scenes: ["home", "join"] },
+          { label: "友達のルームに入る", short: "入室", scenes: ["home", "join"] },
           { label: "泥棒チームで開始を待つ", short: "待機室", scenes: ["waitingRobber"] },
-          { label: "足あとを隠しながら逃げる", short: "逃走", scenes: ["ingameRobber"] },
+          { label: "足跡を隠しながら逃げる", short: "逃走", scenes: ["ingameRobber"] },
           { label: "最後まで生き残って勝利", short: "生存", scenes: ["victoryRobber"] },
         ],
         finish: "victoryRobber",
@@ -2347,10 +2347,10 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         title: "生存者でプレイ",
         stage: {
           h1: ["霧の中から", "ゾンビが迫る"],
-          lead: "インストール不要で、ここでそのまま逃げられます。1人でも最後まで残れば生存者の勝ちです。",
+          lead: "インストール不要で、このまま逃走を体験できます。1人でも最後まで残れば生存者の勝ちです。",
         },
         steps: [
-          { label: "友だちの部屋に入る", short: "入室", scenes: ["home", "join"] },
+          { label: "友達のルームに入る", short: "入室", scenes: ["home", "join"] },
           { label: "アプリがゾンビを選ぶのを待つ", short: "待機室", scenes: ["waitingZombie"] },
           { label: "霧の中でゾンビから逃げる", short: "逃走", scenes: ["ingameSurvivor"] },
           { label: "最後まで生き残って勝利", short: "生存", scenes: ["victorySurvivor"] },
@@ -2365,7 +2365,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
           lead: "インストール不要で、ここでそのまま追いかけられます。感染した人は仲間になります。",
         },
         steps: [
-          { label: "友だちの部屋に入る", short: "入室", scenes: ["home", "join"] },
+          { label: "友達のルームに入る", short: "入室", scenes: ["home", "join"] },
           { label: "アプリがゾンビを選ぶのを待つ", short: "待機室", scenes: ["waitingZombie"] },
           { label: "生存者を見つけて感染させる", short: "追跡", scenes: ["ingameZombie"] },
           { label: "全員を感染させて勝利", short: "勝利", scenes: ["victoryZombie"] },
@@ -2377,13 +2377,13 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         title: "ホストでプレイ",
         stage: {
           h1: ["今日の勝負は", "自分が仕切る"],
-          lead: "モードとエリアを決めて、友だちをルームに招待してみましょう。",
+          lead: "モードとエリアを決めて、友達をルームに招待してみましょう。",
         },
         steps: [
           { label: "遊ぶモードを選ぶ", short: "モード", scenes: ["homeCreate", "createMode"] },
           { label: "遊ぶエリアを決める", short: "エリア", scenes: ["createZone", "createJail"] },
           { label: "エリア縮小と無線をオン", short: "設定", scenes: ["createConfirm", "createBasic"] },
-          { label: "友だちがそろったらスタート", short: "開始", scenes: ["hostWaiting"] },
+          { label: "友達がそろったらスタート", short: "開始", scenes: ["hostWaiting"] },
         ],
         finish: [
           "ingame",
@@ -2399,7 +2399,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         title: "募集から合流",
         stage: {
           h1: ["一緒に走る仲間が", "ここにいます"],
-          lead: "気になる募集にあいさつするだけ。招待状が届いたら、すぐゲームです。",
+          lead: "気になる募集にあいさつを送るだけ。招待が届いたら、すぐに遊べます。",
         },
         steps: [
           {
@@ -2415,7 +2415,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       },
     ],
     chatScript: {
-      opener: "北門のあたりで足あとを見ました！",
+      opener: "北門のあたりで足跡を見ました！",
       reply: "了解、東側は任せてください！",
     },
     robberChatScript: {
@@ -2423,12 +2423,12 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       reply: "了解、私は公園側に回ります！",
     },
     myLocation: "現在地",
-    caught: { classic: "逮捕成功！", tag: "つかまえた！", zombie: "感染成功！" },
+    caught: { classic: "逮捕成功！", tag: "捕まえた！", zombie: "感染成功！" },
     community: {
       posts: [
         {
           status: "recruiting",
-          title: "代々木公園で16時に走る人",
+          title: "代々木公園で16時からケイドロ",
           location: "渋谷区 代々木",
           meetingAt: "9/5 (土) 16:00",
           headcount: [3, 8],
@@ -2476,7 +2476,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
         host: "まちの保安官",
         opener: "ようこそ！土曜16時、原宿門の前で会いましょう",
         draft: "こんにちは！土曜、私も行きます",
-        reply: "いいですね！練習に今から1プレイ開きます",
+        reply: "いいですね！練習用に今からルームを作りますね",
       },
     },
   },

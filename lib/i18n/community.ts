@@ -152,7 +152,7 @@ const ja: CommunityText = {
   meta: {
     title: "募集",
     description:
-      "近くで一緒に走る人を探す募集です。場所と時間を見て、アプリから参加できます。",
+      "近くで一緒に走る仲間を募集しています。場所と時間を見て、アプリから参加できます。",
   },
   list: {
     eyebrow: "コミュニティ",
@@ -167,7 +167,7 @@ const ja: CommunityText = {
     ctaButton: "アプリで募集を作る",
   },
   card: {
-    closed: "締め切り",
+    closed: "募集終了",
     host: (nickname) => `主催 ${nickname}`,
     seats: (current, max) => `${current} / ${max}人`,
     today: "今日です",
@@ -185,7 +185,7 @@ const ja: CommunityText = {
     closedTitle: "この募集は締め切りました",
     closedBody: "ほかの募集は下から見られます。",
     fullTitle: "定員に達しました",
-    fullBody: "次の募集を待つか、自分で開いてみてください。",
+    fullBody: "次の募集を待つか、自分で募集を出してみてください。",
     joinButton: "アプリで参加する",
     joinHint: "参加の申し込みはアプリからです",
     escapeTitle: "あと一歩！",
