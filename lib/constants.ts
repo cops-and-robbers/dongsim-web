@@ -62,6 +62,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     photo: "/team/hong.jpeg",
     photoFocus: "50% 35%",
     github: "https://github.com/EM-H20",
+    archive: "https://em-h20.github.io/",
   },
   {
     name: "박찬빈",
