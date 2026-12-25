@@ -137,7 +137,7 @@ export const DEMO_SETTING_FIELDS: readonly {
 }[] = [
   { id: "participants", min: 2, max: 50, initial: 10, quickAmounts: [5, 10, 20] },
   { id: "startZombies", min: 1, max: 49, initial: 1, quickAmounts: [1, 3, 5] },
-  { id: "roundDuration", min: 10, max: 180, initial: 30, quickAmounts: [5, 10, 30] },
+  { id: "roundDuration", min: 5, max: 60, initial: 30, quickAmounts: [5, 10, 30] },
   { id: "locationShare", min: 0, max: 30, initial: 5, quickAmounts: [3, 5, 10] },
   { id: "policeWait", min: 1, max: 10, initial: 5, quickAmounts: [1, 3, 5] },
 ];
