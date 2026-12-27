@@ -21,8 +21,9 @@ import { ListViewSwitch } from "@/components/admin/ListViewSwitch";
 import { EmptyRow, GroupHead, ListHead, ListRow, LiveDot, LoadMore, PersonAvatar, SearchIcon, SortIcon, Tag } from "@/components/admin/split/SplitParts";
 
 // country: 주로 플레이하는 국가(BE #241). 운영에 아직 없거나 판이 없으면 null
-// recent: 최근 판(BE #274). 끝난 판이 없으면 null, 운영에 아직 없거나 못 받았으면 undefined(칸을 비운다)
-type User = AdminUsers$data["adminUsers"]["content"][number] & { country: string | null; recent: RecentGameValue | null | undefined };
+// recent: 최근 판(BE #274)과 총 판수(BE #287). 끝난 판이 없으면 game 이 null, 운영에 아직 없거나 못 받았으면 undefined(칸을 비운다)
+type Recent = { game: RecentGameValue | null; games: number };
+type User = AdminUsers$data["adminUsers"]["content"][number] & { country: string | null; recent: Recent | undefined };
 const PAGE = 30;
 
 /**
@@ -61,11 +62,11 @@ export function UserList({
           .toPromise()
           .then((c) => new Map((c?.adminUsers.content ?? []).map((u) => [u.id, u.playCountries.find((p) => p.countryCode)?.countryCode ?? null])))
           .catch(() => new Map<string, string | null>()),
-        // 최근 판(BE #274)도 같은 조건으로 따로 묻는다. 없으면 표시만 빠진다
+        // 최근 판(BE #274)과 총 판수(BE #287)도 같은 조건으로 따로 묻는다. 없으면 표시만 빠진다
         fetchQuery<AdminUsersRecent>(environment, AdminUsersRecentQuery, vars, { fetchPolicy: "network-only" })
           .toPromise()
-          .then((r) => new Map((r?.adminUsers.content ?? []).map((u) => [u.id, readRecentGame(u.recentGame)])))
-          .catch(() => new Map<string, RecentGameValue | null>()),
+          .then((r) => new Map((r?.adminUsers.content ?? []).map((u) => [u.id, { game: readRecentGame(u.recentGame), games: u.gameCount }])))
+          .catch(() => new Map<string, Recent>()),
       ]);
       if (!d) throw new Error("no data");
       return { ...d.adminUsers, content: d.adminUsers.content.map((u) => ({ ...u, country: countries.get(u.id) ?? null, recent: recents.get(u.id) })) };
@@ -158,8 +159,8 @@ function UserRow({ user, href, current, staff, room }: { user: User; href: strin
         )}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
-        {/* 요즘도 하는지(BE #274). 가입 날짜와 헷갈리지 않게 게임패드 아이콘을 붙인다 */}
-        {user.recent !== undefined && <RecentGameText value={recentText(user.recent)} label className="text-[12.5px]" />}
+        {/* 요즘도 하는지와 얼마나 했는지(BE #274, #287). 가입 날짜와 헷갈리지 않게 게임패드 아이콘을 붙인다 */}
+        {user.recent && <RecentGameText value={recentText(user.recent.game, { games: user.recent.games })} label srPrefix="마지막 플레이" className="text-[12.5px]" />}
         {/* 주로 해외에서 플레이하는 사람만. 한국은 대부분이라 붙이지 않는다(예외일 때만 표시) */}
         {isAbroad(user.country) && <CountryTag code={user.country} />}
         {user.role === "ADMIN" && <Tag tone="acc">운영자</Tag>}
