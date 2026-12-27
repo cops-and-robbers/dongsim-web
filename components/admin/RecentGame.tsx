@@ -11,7 +11,6 @@ export function readRecentGame(ref: RecentGame_game$key | null | undefined): Rec
 }
 
 const TONE: Record<RecentText["kind"], string> = {
-  this: "font-semibold text-sd-fg",
   ago: "text-sd-fg-muted",
   none: "text-sd-fg-subtle",
   unknown: "text-sd-fg-subtle",
@@ -19,9 +18,10 @@ const TONE: Record<RecentText["kind"], string> = {
 
 /**
  * 최근 판 글자 한 칸. 줄바꿈 없이 숫자 폭을 맞추고, 풀어 쓴 말은 마우스를 올리면 보인다.
- * label 이면 칸 머리 없이 혼자 쓰는 자리라 게임패드 아이콘을 앞에 둬 가입 날짜 같은 다른 날짜와 구분한다
+ * label 이면 칸 머리 없이 혼자 쓰는 자리라 게임패드 아이콘을 앞에 둬 가입 날짜 같은 다른 날짜와 구분한다.
+ * 날짜만 있는 글자면 무슨 날짜인지 srPrefix 로 화면 낭독기에 알린다
  */
-export function RecentGameText({ value, label = false, className = "" }: { value: RecentText; label?: boolean; className?: string }) {
+export function RecentGameText({ value, label = false, srPrefix = "", className = "" }: { value: RecentText; label?: boolean; srPrefix?: string; className?: string }) {
   if (!label) {
     return (
       <span title={value.title} className={`whitespace-nowrap tabular-nums ${TONE[value.kind]} ${className}`}>
@@ -32,7 +32,7 @@ export function RecentGameText({ value, label = false, className = "" }: { value
   return (
     <span title={value.title} className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${TONE[value.kind]} ${className}`}>
       <GamepadIcon />
-      <span className="sr-only">마지막 플레이 </span>
+      {srPrefix && <span className="sr-only">{srPrefix} </span>}
       {value.label}
     </span>
   );

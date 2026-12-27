@@ -306,20 +306,20 @@ export const handlers = [
     return HttpResponse.json({ data: { adminGameHistory: { id: h.id, participants: h.participants.map((p) => ({ ...p, isMvp: winners.has(p) })) } } });
   }),
 
-  // 최근 판(BE #274). 4번 상세는 운영에 나가기 전 경우
+  // 보고 있는 판을 뺀 최근 판과 총 판수(BE #287). 4번 상세는 운영에 나가기 전 경우. 셋에 하나는 이 판만 한 사람이다
   api.query("AdminGameHistoryRecent", async ({ variables }) => {
     await delay(550);
     const { id } = variables as { id: string };
-    if (id === "4") return HttpResponse.json({ errors: [notDeployed("adminGameHistory/participants/user/recentGame", "recentGame", "AdminUser")] });
+    if (id === "4") return HttpResponse.json({ errors: [notDeployed("adminGameHistory/participants/otherRecentGame", "otherRecentGame", "AdminGameHistoryParticipant")] });
     const h = queryGameHistory(id);
     return HttpResponse.json({
       data: {
         adminGameHistory: {
           id: h.id,
-          participants: h.participants.map((p) => ({
-            userId: p.userId,
-            user: p.userId ? { id: p.userId, recentGame: queryUserGameHistories(p.userId, 1)[0] ?? null } : null,
-          })),
+          participants: h.participants.map((p, i) => {
+            const others = p.userId && i % 3 !== 0 ? queryUserGameHistories(p.userId, 100).filter((g) => g.gameResultId !== h.id) : [];
+            return { userId: p.userId, otherRecentGame: others[i % 4] ?? others[0] ?? null, user: p.userId ? { id: p.userId, gameCount: others.length + 1 } : null };
+          }),
         },
       },
     });
@@ -329,8 +329,17 @@ export const handlers = [
     await delay(650);
     const page = queryUsers(variables as Parameters<typeof queryUsers>[0]);
     return HttpResponse.json({
-      data: { adminUsers: { content: page.content.map((u) => ({ id: u.id, recentGame: queryUserGameHistories(u.id, 1)[0] ?? null })) } },
+      data: { adminUsers: { content: page.content.map((u) => { const games = queryUserGameHistories(u.id, 100); return { id: u.id, recentGame: games[0] ?? null, gameCount: games.length }; }) } },
     });
+  }),
+
+  // 총 판수(BE #287). 유저 4번은 운영에 나가기 전 경우
+  api.query("AdminUserGameCount", async ({ variables }) => {
+    await delay(500);
+    const { id } = variables as { id: string };
+    if (id === "4") return HttpResponse.json({ errors: [notDeployed("adminUser/gameCount", "gameCount", "AdminUser")] });
+    const user = getUser(id);
+    return HttpResponse.json({ data: { adminUser: user && { id: user.id, gameCount: queryUserGameHistories(id, 100).length } } });
   }),
 
   api.query("AdminUserRadio", async ({ variables }) => {
