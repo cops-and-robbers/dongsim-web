@@ -1,15 +1,15 @@
 {
   "title": "Terms of Service",
-  "effectiveDate": "December 26, 2026",
+  "effectiveDate": "February 15, 2027",
   "sections": [
     {
       "heading": "",
-      "content": "Cops and Robbers Terms of Service\nEffective date: December 26, 2026",
+      "content": "Cops and Robbers Terms of Service\nEffective date: February 15, 2027",
       "items": []
     },
     {
       "heading": "Article 1 (Purpose)",
-      "content": "These Terms set out the rights, obligations, responsibilities and other necessary matters between Team 동심지키미 (Dongsim Jikimi, the \"Company\") and users in relation to the use of the Cops and Robbers service (the \"Service\").",
+      "content": "These Terms set out the rights, obligations, responsibilities and other necessary matters between [Business name] (representative: [Name]; Team 동심지키미, Dongsim Jikimi; the \"Company\") and users in relation to the use of the Cops and Robbers service (the \"Service\").",
       "items": []
     },
     {
@@ -42,6 +42,14 @@
         },
         {
           "text": "8. \"Post\" means any content a user creates on the community service, including posts (title and body), comments and chat messages.",
+          "subItems": []
+        },
+        {
+          "text": "9. \"Game ticket\" means a paid pass that a host uses to start a game.",
+          "subItems": []
+        },
+        {
+          "text": "10. \"Trial ticket\" means a single-use pass to play that the Company provides free of charge.",
           "subItems": []
         }
       ]
@@ -129,7 +137,7 @@
           "subItems": []
         },
         {
-          "text": "3. The Company displays advertising within the Service. Matters relating to advertising identifiers and similar data processed for advertising are governed by the Privacy Policy. The Company may add paid services (in-app purchases) in future, in which case it will give notice in advance and amend these Terms if required.",
+          "text": "3. The Company displays advertising within the Service. Matters relating to advertising identifiers and similar data processed for advertising are governed by the Privacy Policy. The Company sells game tickets for a fee, on the conditions set out in Articles 6-3 to 6-8.",
           "subItems": []
         }
       ]
@@ -148,7 +156,7 @@
           ]
         },
         {
-          "text": "3. The Company may change the contents, method of use and hours of the Service, and will give notice of such changes within the Service.",
+          "text": "3. The Company may change the contents, method of use and hours of the Service, and will give notice of such changes within the Service. Article 6-7 applies to the end of the paid service, and Article 6-8 applies to compensation for a temporary suspension attributable to the Company.",
           "subItems": []
         }
       ]
@@ -163,6 +171,134 @@
         },
         {
           "text": "3. Unless there is intent or negligence on the part of the Company, the Company does not guarantee the quality or continuity of trial features.",
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "heading": "Article 6-3 (Paid Service and Game Tickets)",
+      "content": "1. A host uses one game ticket when starting a game. Users who join a game do not use a ticket.",
+      "items": [
+        {
+          "text": "2. The ticket packs, their prices and the conditions for withdrawal are shown on the purchase screen, and payment is made through the Apple App Store or Google Play. Game tickets may not be sold in some countries or regions. How to use the Service there is explained separately within the Service.",
+          "subItems": []
+        },
+        {
+          "text": "3. No ticket is used if the game does not start. A ticket used to start a game is not returned even if the game ends early. Where a game cannot be played for a reason attributable to the Company, such as a server failure, Article 6-8 applies.",
+          "subItems": []
+        },
+        {
+          "text": "4. Game tickets do not expire.",
+          "subItems": []
+        },
+        {
+          "text": "5. Game tickets cannot be transferred to another account or exchanged for cash. This does not limit refunds under Articles 6-5 to 6-8.",
+          "subItems": []
+        },
+        {
+          "text": "6. When a member deletes their account, the remaining game tickets are removed and cannot be restored. A member may request a refund of refundable tickets before deleting the account. The account deletion screen shows the number of remaining tickets and how to request a refund. Deleting the account does not remove any right to a refund under applicable law or these Terms.",
+          "subItems": []
+        },
+        {
+          "text": "7. No ticket is used for event games designated by the Company.",
+          "subItems": []
+        },
+        {
+          "text": "8. Users can check their purchase and usage history of game tickets within the Service, or request it by email (help@copsandrobbers.app).",
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "heading": "Article 6-4 (Trial Ticket)",
+      "content": "1. The Company provides one trial ticket per account, which starts a game with a playing time of 5 minutes.",
+      "items": [
+        {
+          "text": "2. The trial ticket is a trial product provided so that users can check what the game is like before purchasing the paid service.",
+          "subItems": []
+        },
+        {
+          "text": "3. The trial ticket is provided free of charge and cannot be refunded, transferred or exchanged for cash.",
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "heading": "Article 6-5 (Withdrawal and Refunds)",
+      "content": "1. A user may withdraw from the purchase of unused game tickets within 7 days of receiving the document (including an electronic document) setting out the contract terms. If the tickets are supplied later than that document, the period is 7 days from the date of supply. In cases such as where the user has not received that document, the start date and period set by Article 17 of the Korean Act on Consumer Protection in Electronic Commerce apply.",
+      "items": [
+        {
+          "text": "2. A user cannot withdraw from the purchase of a game ticket that has been used, because supply of the digital content has begun. The Company states this on the purchase screen and provides a trial ticket. This does not apply where withdrawal is permitted under Paragraph 4 or applicable law.",
+          "subItems": []
+        },
+        {
+          "text": "3. Where a user withdraws under Paragraph 1 from the purchase of a pack and some of its tickets have been used, the Company refunds the part of the price that corresponds to the proportion of unused tickets. For this purpose, tickets the Company gave free of charge (other than the trial ticket and tickets provided again under Article 6-8) are treated as used first, followed by purchased tickets in the order in which they were purchased.",
+          "subItems": []
+        },
+        {
+          "text": "4. Notwithstanding Paragraphs 1 and 2, where the tickets differ from how they were labelled or advertised, or are supplied otherwise than agreed, the user may withdraw within 3 months of the supply date and within 30 days of the date the user learned or could have learned of it.",
+          "subItems": []
+        },
+        {
+          "text": "5. Refunds for payments made through the Apple App Store follow Apple's procedure, and the Company explains how to make a request. For payments made through Google Play, a refund may be requested from Google Play or from the Company. Withdrawal and refund requests to the Company can be made by email (help@copsandrobbers.app). The app store's procedure does not affect the Company's refund obligations under applicable law.",
+          "subItems": []
+        },
+        {
+          "text": "6. Where the Company makes the refund, it uses the original payment method or takes the steps needed to cancel the payment within 3 business days of the date on which the user withdraws. If the refund is delayed, the Company also pays compensation for the delay at the rate set by applicable law.",
+          "subItems": []
+        },
+        {
+          "text": "7. When a refund is made, the tickets of that purchase are taken back. If tickets already used are also refunded, the balance may be shown below zero, and a new game cannot be started until the balance is made up. For refunds under Paragraph 4, Article 6-6 or Article 6-8, however, tickets already used are not deducted from the balance.",
+          "subItems": []
+        },
+        {
+          "text": "8. This Article does not limit the rights of users under applicable law.",
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "heading": "Article 6-6 (Purchases by Minors)",
+      "content": "1. Where a minor buys game tickets without the consent of their legal representative, the minor or the legal representative may cancel the contract. The Company states this on the purchase screen.",
+      "items": [
+        {
+          "text": "2. Under the Korean Civil Act, cancellation may be restricted where the minor made the purchase with property that the legal representative had allowed them to dispose of, or where the minor used deception to make the Company believe that they were an adult or had the consent of their legal representative.",
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "heading": "Article 6-7 (End of Sales and of the Service)",
+      "content": "1. If the Company ends the paid service, it gives notice within the Service and notifies members individually by email or similar means at least 30 days before the end date, and stops selling game tickets from the date of the notice.",
+      "items": [
+        {
+          "text": "2. Members may use their remaining game tickets until the end date.",
+          "subItems": []
+        },
+        {
+          "text": "3. The Company refunds paid tickets that remain unused on the end date. For tickets paid for through the Apple App Store, the Company explains how to request a refund.",
+          "subItems": []
+        },
+        {
+          "text": "4. The Company accepts refund requests for a set period of at least 30 days after the end date, and states that period and how to make a request in the notice under Paragraph 1. Any right to a refund under applicable law continues after that period ends.",
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "heading": "Article 6-8 (Payment Errors, Compensation and Dispute Resolution)",
+      "content": "1. Where a duplicate charge, payment error or similar issue causes a user to pay more than the amount due, the Company refunds the full excess by the same method as the payment. If that is not possible, the Company tells the user and refunds the amount by a method the user chooses. Article 6-5 applies where a user has chosen the wrong product.",
+      "items": [
+        {
+          "text": "2. Where tickets paid for were not supplied, or a game could not be played for a reason attributable to the Company such as a server failure, the user may choose to have the ticket provided again or to have the price of that ticket refunded. Other damage is compensated under Article 19.",
+          "subItems": []
+        },
+        {
+          "text": "3. Enquiries about payments and tickets are accepted by email (help@copsandrobbers.app), and the Company informs the user of the outcome or the progress within 3 business days of receiving the enquiry.",
+          "subItems": []
+        },
+        {
+          "text": "4. Where a dispute between the Company and a user is not resolved, the user may apply for mediation to a dispute resolution body such as the Content Dispute Resolution Committee under the Korean Content Industry Promotion Act.",
           "subItems": []
         }
       ]
@@ -349,7 +485,7 @@
     },
     {
       "heading": "Article 10 (Disclaimer - General)",
-      "content": "1. The Company is released from responsibility for providing the Service where it cannot do so because of natural disaster, war, suspension of service by a telecommunications carrier, a technical defect that is difficult to resolve, or other force majeure.",
+      "content": "1. The Company is released from responsibility for providing the Service where it cannot do so because of natural disaster, war, suspension of service by a telecommunications carrier, a technical defect that is difficult to resolve, or other force majeure. Refunds and compensation for the paid service are governed by Articles 6-5 to 6-8.",
       "items": [
         {
           "text": "2. The Company is not liable for disruption to use of the Service caused by reasons attributable to the user.",
@@ -596,7 +732,7 @@
           "subItems": []
         },
         {
-          "text": "4. The Company is not liable for problems arising where a minor uses the Service without the consent of their legal representative.",
+          "text": "4. The Company is not liable for problems arising where a minor uses the Service without the consent of their legal representative. Cancellation of a paid purchase is governed by Article 6-6.",
           "subItems": []
         },
         {
@@ -724,12 +860,50 @@
         {
           "text": "4. Amendment: an amendment under Article 3 takes effect for such users only where it is reasonable, taking into account the need for the amendment, the appropriateness of its content and other relevant circumstances.",
           "subItems": []
+        },
+        {
+          "text": "5. Paid service: nothing in Articles 6-3 to 6-8 limits any right of withdrawal, refund or remedy for faulty digital content that the user has under the mandatory law of their country of residence. A user residing in the European Economic Area or the United Kingdom may withdraw from the purchase of unused game tickets within 14 days of the purchase without giving a reason. The right of withdrawal is lost for a ticket used within that period only where the user has expressly asked for it to be used and has acknowledged that the right is lost by doing so.",
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "heading": "Business Information",
+      "content": "",
+      "items": [
+        {
+          "text": "Business name: [Business name]",
+          "subItems": []
+        },
+        {
+          "text": "Representative: [Name]",
+          "subItems": []
+        },
+        {
+          "text": "Address: [Address]",
+          "subItems": []
+        },
+        {
+          "text": "Telephone: [Telephone]",
+          "subItems": []
+        },
+        {
+          "text": "Email: help@copsandrobbers.app",
+          "subItems": []
+        },
+        {
+          "text": "Business registration number: [Number]",
+          "subItems": []
+        },
+        {
+          "text": "Mail-order sales registration number: [Number] ([Registering authority])",
+          "subItems": []
         }
       ]
     },
     {
       "heading": "Supplementary Provisions",
-      "content": "These Terms take effect on June 29, 2026.\n\nThese amended Terms (adding the community service provisions and adjusting the liability standards) take effect on September 8, 2026.\n\nThese amended Terms (reflecting game record storage and team MVP selection features) take effect on October 23, 2026.\n\nThese amended Terms (adding the provisions on trial features such as the voice radio, and on reports and suggestions) take effect on November 30, 2026.\n\nThese amended Terms (changing the contact email address) take effect on December 26, 2026.\n\nThe Korean text of these Terms is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.\n\nContact: help@copsandrobbers.app",
+      "content": "These Terms take effect on June 29, 2026.\n\nThese amended Terms (adding the community service provisions and adjusting the liability standards) take effect on September 8, 2026.\n\nThese amended Terms (reflecting game record storage and team MVP selection features) take effect on October 23, 2026.\n\nThese amended Terms (adding the provisions on trial features such as the voice radio, and on reports and suggestions) take effect on November 30, 2026.\n\nThese amended Terms (changing the contact email address) take effect on December 26, 2026.\n\nThese amended Terms (adding the provisions on the paid game ticket service, and stating business information) take effect on February 15, 2027.\n\nThe Korean text of these Terms is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.\n\nContact: help@copsandrobbers.app",
       "items": []
     }
   ]

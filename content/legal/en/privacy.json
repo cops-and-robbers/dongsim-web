@@ -1,15 +1,15 @@
 {
   "title": "Privacy Policy",
-  "effectiveDate": "December 26, 2026",
+  "effectiveDate": "February 15, 2027",
   "sections": [
     {
       "heading": "",
-      "content": "Cops and Robbers Privacy Policy\nEffective date: December 26, 2026\nLast updated: December 26, 2026",
+      "content": "Cops and Robbers Privacy Policy\nEffective date: February 15, 2027\nLast updated: February 15, 2027",
       "items": []
     },
     {
       "heading": "",
-      "content": "Cops and Robbers is a location-based offline chase game app provided by Team 동심지키미 (Dongsim Jikimi). We treat users' personal data as important and comply with applicable law. This Privacy Policy explains what data Cops and Robbers processes, why, how long it is kept, and what rights users have.",
+      "content": "Cops and Robbers is a location-based offline chase game app provided by [Business name] (Team 동심지키미, Dongsim Jikimi). We treat users' personal data as important and comply with applicable law. This Privacy Policy explains what data Cops and Robbers processes, why, how long it is kept, and what rights users have.",
       "items": []
     },
     {
@@ -17,7 +17,7 @@
       "content": "",
       "items": [
         {
-          "text": "Service provider: Team 동심지키미 (Dongsim Jikimi)",
+          "text": "Service provider: [Business name] (Team 동심지키미, Dongsim Jikimi)",
           "subItems": []
         },
         {
@@ -129,6 +129,15 @@
           ]
         },
         {
+          "text": "l. Payment and ticket data",
+          "subItems": [
+            "Data: account identifier for payment (a random value), app store used (Apple/Google), transaction identifiers (Apple transaction ID, Google purchase token), product, number of tickets, purchase status and time, refund and ticket withdrawal history, records of tickets granted and used (the game and time of use), whether the trial ticket was granted or used",
+            "Purpose: confirming purchases; granting, using and withdrawing tickets; handling refunds; preventing abuse; responding to enquiries and disputes",
+            "Retention: purchase, refund, ticket grant and usage records (except whether the trial ticket was granted or used) are kept for five years. On withdrawal from membership, the member number is deleted and the records are kept separately from other personal data. Whether the trial ticket was granted or used is kept until the member withdraws.",
+            "Note: payment method details such as card numbers are handled by Apple and Google. The Company does not collect them."
+          ]
+        },
+        {
           "text": "Note: we use Google AdMob and Firebase Analytics to collect and use advertising identifiers (AAID, IDFA and similar) and usage data for advertising and analytics. Whether personalised advertising is shown depends on the user's consent and device settings. Users can opt out of personalised advertising or reset their advertising identifier as follows.",
           "subItems": [
             "iOS: Settings > Privacy & Security > Tracking (turn off \"Allow Apps to Request to Track\")",
@@ -162,7 +171,11 @@
           "subItems": []
         },
         {
-          "text": "e. Through external SDKs (Firebase Authentication, Firebase Cloud Messaging, Firebase Crashlytics, Firebase Remote Config, Firebase Analytics, Google Mobile Ads (AdMob), Google Maps SDK - see section 6 for details)",
+          "text": "e. Through external SDKs (Firebase Authentication, Firebase Cloud Messaging, Firebase Crashlytics, Firebase Remote Config, Firebase Analytics, Google Mobile Ads (AdMob), Google Maps SDK, Apple StoreKit, Google Play Billing - see section 6 for details)",
+          "subItems": []
+        },
+        {
+          "text": "f. Through purchase confirmations and refund notifications from the app stores (Apple, Google)",
           "subItems": []
         }
       ]
@@ -184,7 +197,7 @@
           "subItems": []
         },
         {
-          "text": "d. Compliance with applicable law (the Korean Act on the Protection and Use of Location Information, the Korean Personal Information Protection Act and others)",
+          "text": "d. Compliance with applicable law (the Korean Act on the Protection and Use of Location Information, the Korean Personal Information Protection Act, the Korean Act on Consumer Protection in Electronic Commerce and others)",
           "subItems": []
         }
       ]
@@ -248,6 +261,10 @@
         {
           "text": "n. Checking and responding to bug reports and enquiries",
           "subItems": []
+        },
+        {
+          "text": "o. Confirming purchases of paid products (game tickets), granting and using them, and handling refunds",
+          "subItems": []
         }
       ]
     },
@@ -261,7 +278,7 @@
       "content": "",
       "items": [
         {
-          "text": "Collected by: Team 동심지키미 (Dongsim Jikimi)",
+          "text": "Collected by: [Business name] (Team 동심지키미, Dongsim Jikimi)",
           "subItems": []
         },
         {
@@ -402,6 +419,20 @@
           ]
         },
         {
+          "text": "Apple StoreKit",
+          "subItems": [
+            "Purpose: in-app purchases on iOS",
+            "Data: transaction identifiers, product, account identifier for payment"
+          ]
+        },
+        {
+          "text": "Google Play Billing",
+          "subItems": [
+            "Purpose: in-app purchases on Android",
+            "Data: purchase token, product, account identifier for payment"
+          ]
+        },
+        {
           "text": "Data collected through these SDKs is handled in accordance with each provider's privacy policy.",
           "subItems": []
         }
@@ -433,6 +464,10 @@
           ]
         },
         {
+          "text": "In-app purchases are handled by Apple Inc. and Google LLC under their own privacy policies.",
+          "subItems": []
+        },
+        {
           "text": "The Company imposes on its processors obligations to protect personal data equivalent to those in this Policy, and enters into agreements setting out technical and administrative measures for secure processing.",
           "subItems": []
         }
@@ -459,11 +494,11 @@
           "subItems": []
         },
         {
-          "text": "Data transferred: social account identifier, email address, profile information, FCM token, device identifier, device model, OS version, app crash logs, advertising identifier (AAID/IDFA), app instance ID, event logs (usage data)",
+          "text": "Data transferred: social account identifier, email address, profile information, FCM token, device identifier, device model, OS version, app crash logs, advertising identifier (AAID/IDFA), app instance ID, event logs (usage data) and, for Google Play payments, the purchase token, product and account identifier for payment",
           "subItems": []
         },
         {
-          "text": "Recipient's purpose: social login authentication, sending push notifications, analysing app crashes, managing app versions, analysing usage, displaying advertising",
+          "text": "Recipient's purpose: social login authentication, sending push notifications, analysing app crashes, managing app versions, analysing usage, displaying advertising, confirming purchases and handling refunds",
           "subItems": []
         },
         {
@@ -488,6 +523,20 @@
             "Data transferred: coordinates of the place chosen by the user",
             "Recipient's purpose of use: converting coordinates into an address",
             "Recipient's retention and use period: within the scope of the outsourced work (in accordance with Geoapify's privacy policy)"
+          ]
+        },
+        {
+          "text": "Where a user pays for game tickets through the Apple App Store, data is transferred as follows.",
+          "subItems": [
+            "Recipient: Apple Inc.",
+            "Contact: https://www.apple.com/legal/privacy/contact/",
+            "Country: United States",
+            "When and how: sent over the network (HTTPS) when a payment is made, a purchase is confirmed or a refund is handled",
+            "Data transferred: transaction identifiers, product, account identifier for payment",
+            "Recipient's purpose of use: confirming purchases and handling refunds",
+            "Recipient's retention and use period: in accordance with Apple's privacy policy",
+            "Legal basis for the transfer: [to be confirmed by a legal expert]",
+            "How to refuse and the effect: users can refuse the transfer by not paying for game tickets through the Apple App Store. If they refuse, they cannot buy paid products there."
           ]
         }
       ]
@@ -549,10 +598,16 @@
           "subItems": []
         },
         {
+          "text": "n. Payment and ticket records (except whether the trial ticket was granted or used): kept for five years; on withdrawal, the member number is deleted and the records are kept separately from other personal data",
+          "subItems": []
+        },
+        {
           "text": "Where retention is required by law, the data is kept for the relevant period and then destroyed.",
           "subItems": [
             "Access logs: three months (Korean Protection of Communications Secrets Act)",
-            "Records of consumer complaints and dispute handling: three years (Korean Act on Consumer Protection in Electronic Commerce)"
+            "Records of consumer complaints and dispute handling: three years (Korean Act on Consumer Protection in Electronic Commerce)",
+            "Records of contracts and withdrawals: five years (Korean Act on Consumer Protection in Electronic Commerce)",
+            "Records of payments and supply of goods or services: five years (Korean Act on Consumer Protection in Electronic Commerce)"
           ]
         }
       ]
@@ -729,7 +784,7 @@
     },
     {
       "heading": "[Supplementary Provisions]",
-      "content": "This Privacy Policy takes effect on June 29, 2026.\n\nThis amended Policy (reflecting the processing of community activity data and related changes) takes effect on September 8, 2026.\n\nThis amended Policy (storage of cumulative distance travelled and team MVP selection in connection with game record retention, addition of a basis for route storage, and correction of the retention period for game activity data) takes effect on October 23, 2026.\n\nThis amended Policy (deletion of member numbers and replacement of nicknames in game records on withdrawal) takes effect on October 30, 2026.\n\nThis amended Policy (adding voice radio data and reports and enquiries, and adjusting the scope of coordinate-to-address conversion) takes effect on November 30, 2026.\n\nThis amended Policy (changing the contact email address) takes effect on December 26, 2026.\n\nThe Korean text of this Policy is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
+      "content": "This Privacy Policy takes effect on June 29, 2026.\n\nThis amended Policy (reflecting the processing of community activity data and related changes) takes effect on September 8, 2026.\n\nThis amended Policy (storage of cumulative distance travelled and team MVP selection in connection with game record retention, addition of a basis for route storage, and correction of the retention period for game activity data) takes effect on October 23, 2026.\n\nThis amended Policy (deletion of member numbers and replacement of nicknames in game records on withdrawal) takes effect on October 30, 2026.\n\nThis amended Policy (adding voice radio data and reports and enquiries, and adjusting the scope of coordinate-to-address conversion) takes effect on November 30, 2026.\n\nThis amended Policy (changing the contact email address) takes effect on December 26, 2026.\n\nThis amended Policy (adding the processing of payment and ticket data, and changing the data controller information) takes effect on February 15, 2027.\n\nThe Korean text of this Policy is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
       "items": []
     }
   ]
