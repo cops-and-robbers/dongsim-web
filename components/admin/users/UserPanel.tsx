@@ -5,12 +5,14 @@ import { useEffect, useMemo, useReducer, useState } from "react";
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from "react-relay";
 import type { AdminUser } from "@/__generated__/AdminUser.graphql";
 import type { AdminUserGameHistories, AdminUserGameHistories$data } from "@/__generated__/AdminUserGameHistories.graphql";
+import type { AdminUserGameCount } from "@/__generated__/AdminUserGameCount.graphql";
 import type { AdminUserRadio } from "@/__generated__/AdminUserRadio.graphql";
 import type { AdminUserPlayCountries } from "@/__generated__/AdminUserPlayCountries.graphql";
 import type { AdminRoomMode } from "@/__generated__/AdminRoomMode.graphql";
 import { AdminRoomModeQuery } from "@/lib/admin/gql/AdminRoomMode";
 import { AdminUserQuery } from "@/lib/admin/gql/AdminUser";
 import { AdminUserGameHistoriesQuery } from "@/lib/admin/gql/AdminUserGameHistories";
+import { AdminUserGameCountQuery } from "@/lib/admin/gql/AdminUserGameCount";
 import { AdminUserRadioQuery } from "@/lib/admin/gql/AdminUserRadio";
 import { AdminUserPlayCountriesQuery } from "@/lib/admin/gql/AdminUserPlayCountries";
 import { CountryFlag, CountryTag } from "@/components/admin/CountryFlag";
@@ -50,6 +52,8 @@ export function UserPanel({ id, page = false, gamesHref }: { id: string; page?: 
   // 게임 기록, 플레이 국가, 무전 시간은 판이 끝날 때만 바뀐다. 열 때 한 번 읽고, 이 사람의 방이나 방 상태가 바뀌었을 때만 다시 읽는다(#381)
   const roomKey = participationKey(data.adminUser?.participations[0]);
   const games = useUserGames(id, roomKey);
+  // 총 판수(BE #287). 운영에 아직 없거나 못 받으면 예전처럼 받은 줄 수로 적는다("20+")
+  const count = useOptionalQuery<AdminUserGameCount>(AdminUserGameCountQuery, { id }, "gameCount", roomKey);
   // 모드는 대기 중에만 방장이 바꿀 수 있어, 대기 중일 때만 방 정보와 같은 차례로 다시 읽는다
   const roomMode = useRoomMode(data.adminUser?.participations[0]?.gameId ?? null, data.adminUser?.participations[0]?.status === "WAITING" ? live : roomKey);
 
@@ -60,6 +64,8 @@ export function UserPanel({ id, page = false, gamesHref }: { id: string; page?: 
   // 좀비 대기실은 팀이 아직 없다(시작할 때 서버가 뽑는다). 모드를 모르는 동안에는 팀을 적지 않는다(틀린 이름보다 비어 있는 게 낫다)
   const roomTeam = room?.team && roomMode && !(room.status === "WAITING" && assignsTeamsAtStart(roomMode)) ? teamName(roomMode, room.team) : null;
   const last = view?.rows[0];
+  const listed = view ? (view.hasMore || view.capped ? `${view.rows.length}+` : view.rows.length) : games.failure === "not-deployed" ? "-" : "…";
+  const total = count.data?.adminUser?.gameCount ?? (count.status === "loading" ? "…" : listed);
   return (
     <>
       <DetailHead
@@ -94,11 +100,7 @@ export function UserPanel({ id, page = false, gamesHref }: { id: string; page?: 
         <Stats
           items={[
             { label: "가입", value: sinceDay(user.createdAt) },
-            {
-              label: "끝난 게임",
-              value: view ? (view.hasMore ? `${view.rows.length}+` : view.rows.length) : games.failure === "not-deployed" ? "-" : "…",
-              unit: "판",
-            },
+            { label: "끝난 게임", value: total, unit: "판" },
             { label: "마지막 게임", value: last?.endedAt ? ago(last.endedAt) : view ? "아직 안 함" : "…" },
           ]}
         />

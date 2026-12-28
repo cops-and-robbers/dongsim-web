@@ -557,10 +557,14 @@ type AdminUser {
   """
   gameHistories(limit: Int = 20): [UserGameHistory!]!
   """
-  마지막으로 들어간 끝난 판 하나(중간에 나간 판도 포함). 한 판도 없으면 null. BE #274 (dev 머지, 운영 배포 전).
+  마지막으로 들어간 끝난 판 하나(중간에 나간 판도 포함). 한 판도 없으면 null. BE #274.
   이벤트 게임에서 나갔다 다른 판을 하고 다시 들어오면 gameHistories 맨 앞과 다를 수 있다.
   """
   recentGame: UserGameHistory
+  """
+  끝난 판에 참가한 수. 한 판도 없으면 0. 이벤트 게임에서 나갔다 다시 들어와도 한 판으로 센다. BE #287 (dev 머지, 운영 배포 전).
+  """
+  gameCount: Int!
 }
 
 """유저가 한 국가에서 한 판 수 (BE #241)"""
@@ -707,9 +711,14 @@ type AdminGameHistoryParticipant {
   """
   infectedAt: String
   """
-  참가자의 유저. 탈퇴해서 userId 가 비었으면 null. 유저 목록과 같은 프래그먼트(recentGame 등)를 쓰려고 둔다. BE #274 (dev 머지, 운영 배포 전).
+  참가자의 유저. 탈퇴해서 userId 가 비었으면 null. 유저 목록과 같은 프래그먼트(recentGame 등)를 쓰려고 둔다. BE #274.
   """
   user: AdminUser
+  """
+  지금 보고 있는 판을 뺀 끝난 판 중 가장 최근 하나. 예전 판을 보고 있으면 그 뒤에 한 판이 온다.
+  다른 판이 없거나 탈퇴했으면 null. BE #287 (dev 머지, 운영 배포 전).
+  """
+  otherRecentGame: UserGameHistory
 }
 
 type AdminGameSummary {
