@@ -18,6 +18,8 @@ import { loadEvents } from "../staff.ts";
 import type { Source } from "./sources.ts";
 import { CHANNELS, channelOf, isInternal, type Channel } from "../channels.ts";
 import { addDays, ymdRange } from "../dates.ts";
+import { MAIN_ACCOUNT, hasAccountColumn } from "../instagram/accounts.ts";
+import type { InstagramSide } from "./instagram.ts";
 import { splitKey } from "../ga4/run.ts";
 import { daangnFirstGame, funnelData, type AdFirstGame, type FunnelData } from "../funnel.ts";
 import { quickDeletes, sourceGroup, sourceTotals, type AnalyticsDayRow, type SourceGroup } from "./appstoreSources.ts";
@@ -169,6 +171,11 @@ export type Dashboard = {
   followers: { now: number; nowDay: string; change: number | null; changeFrom: string | null } | null;
   /** 차트에 겹쳐 그릴 일정(행사, 홍보, 출시, 테스트, 기타). 0004 마이그레이션 전이면 null */
   events: MetricsEvent[] | null;
+  /**
+   * 인스타그램 탭의 계정별 숫자. 라우트가 따로 붙인다(instagram.ts). 이 밖의 인스타 숫자(totals, daily, posts, followers)는
+   * 모두 첫 계정(dongsim_protector)만 센 것이다. 챗봇처럼 라우트를 거치지 않으면 null
+   */
+  instagram: InstagramSide[] | null;
   games: GamesBlock | null;
   /** 게임 기록으로 센 리텐션. 라우트가 게임 기록과 같이 붙인다(retention.ts) */
   retention: RetentionBlock | null;
@@ -394,9 +401,12 @@ export async function loadDashboard(client: SupabaseClient, range: Week, previou
   const playFrom = addDays(from, -2);
   // 나라별 비중의 주별 차트는 기간 끝에서 12주를 거슬러 본다. Play 가 늦게 들어와 끝을 당기는 몫(최대 1주 남짓)까지 넉넉히 읽는다
   const shareFrom = [from, addDays(range.end, -7 * SHARE_WEEKS - 14)].sort()[0];
+  // 인스타는 첫 계정만 읽는다. 0036 전이면 쌓인 줄이 모두 첫 계정 것이라 거르지 않는다
+  const byAccount = await hasAccountColumn(client);
+  const main = <Q,>(q: Q): Q => (byAccount ? (q as unknown as { eq(column: string, value: string): Q }).eq("account", MAIN_ACCOUNT.key) : q);
   const [igDays, igMedia, ga4, sales, admob, fresh, followerRows, eventRows, playRows, playCountryRows, engagementRows, waysRows, salesCountryRows] = await Promise.all([
-    selectAll((a, b) => client.from("instagram_account_daily").select("day, views, profile_views, website_clicks").gte("day", ptFrom).lte("day", to).order("day").range(a, b), "인스타 하루 지표 읽기"),
-    selectAll((a, b) => client.from("instagram_media").select("id, posted_at, product_type, caption, permalink").gte("posted_at", `${addDays(from, -1)}T00:00:00Z`).lte("posted_at", `${addDays(to, 1)}T23:59:59Z`).order("posted_at").order("id").range(a, b), "게시물 읽기"),
+    selectAll((a, b) => main(client.from("instagram_account_daily").select("day, views, profile_views, website_clicks")).gte("day", ptFrom).lte("day", to).order("day").range(a, b), "인스타 하루 지표 읽기"),
+    selectAll((a, b) => main(client.from("instagram_media").select("id, posted_at, product_type, caption, permalink")).gte("posted_at", `${addDays(from, -1)}T00:00:00Z`).lte("posted_at", `${addDays(to, 1)}T23:59:59Z`).order("posted_at").order("id").range(a, b), "게시물 읽기"),
     selectAll(
       (a, b) =>
         client.from("ga4_daily").select("property, day, breakdown, key, metric, value").gte("day", from).lte("day", to)
@@ -418,13 +428,13 @@ export async function loadDashboard(client: SupabaseClient, range: Week, previou
       ).flatMap(([table, property]) =>
         [false, true].map((ascending) => {
           const q = client.from(table).select("day");
-          return (property ? q.eq("property", property) : q).order("day", { ascending }).limit(1).maybeSingle();
+          return (property ? q.eq("property", property) : table === "instagram_account_daily" ? main(q) : q).order("day", { ascending }).limit(1).maybeSingle();
         }),
       ),
     ),
     optional(() =>
       selectAll<{ captured_on: string; followers: number }>(
-        (a, b) => client.from("instagram_followers").select("captured_on, followers").lte("captured_on", addDays(to, 1)).order("captured_on").range(a, b),
+        (a, b) => main(client.from("instagram_followers").select("captured_on, followers")).lte("captured_on", addDays(to, 1)).order("captured_on").range(a, b),
         "팔로워 읽기",
       ),
     ),
@@ -694,6 +704,7 @@ export async function loadDashboard(client: SupabaseClient, range: Week, previou
     iosUsage: { current: iosUsage(usageRows, range), previous: iosUsage(usageRows, previous) },
     followers: followerSummary(followerRows, range),
     events: eventRows,
+    instagram: null,
     games: null,
     retention: null,
     funnel: { current: funnelData(input.ga4, range, fApp), previous: funnelData(input.ga4, previous, fApp) },

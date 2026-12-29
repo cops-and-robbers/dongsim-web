@@ -260,6 +260,35 @@ export async function fetchFollowers(token: string): Promise<{ followers: number
   return { followers, follows: Number.isFinite(follows) ? follows : null };
 }
 
+export type Gallery = { profileImage: string | null; /** 게시물 ID 별 표지 그림 주소 */ covers: Record<string, string> };
+
+/**
+ * 프로필 사진과 게시물 표지 그림 주소. 인스타 이미지 주소는 서명이 붙어 며칠 뒤 만료돼서 저장하지 않고 화면을 열 때마다 받는다.
+ * 새 게시물부터 200개까지 받는다. 지표 화면이 한 번에 보는 게시물은 그 안에 든다
+ */
+export async function fetchGallery(token: string): Promise<Gallery> {
+  const profile = getJson(graphUrl("me", token, { fields: "profile_picture_url" })).then((b) => (typeof b.profile_picture_url === "string" ? b.profile_picture_url : null));
+  const covers: Record<string, string> = {};
+  let url: string | null = graphUrl("me/media", token, { fields: "id,media_type,media_url,thumbnail_url", limit: "50" });
+  for (let page = 0; url && page < 4; page++) {
+    const body = await getJson(url);
+    for (const m of (body.data ?? []) as { id: string; media_type: string; media_url?: string; thumbnail_url?: string }[]) {
+      // 영상(릴스)은 thumbnail_url, 사진과 묶음 게시물은 media_url(묶음은 첫 장)
+      const src = m.media_type === "VIDEO" ? m.thumbnail_url : (m.media_url ?? m.thumbnail_url);
+      if (src) covers[m.id] = src;
+    }
+    url = (body.paging as { next?: string } | undefined)?.next ?? null;
+  }
+  return { profileImage: await profile.catch(() => null), covers };
+}
+
+/** 토큰이 어느 계정 것인지. 두 계정의 토큰을 바꿔 넣으면 숫자가 섞여서 모으기 전에 확인한다 */
+export async function fetchUsername(token: string): Promise<string> {
+  const body = await getJson(graphUrl("me", token, { fields: "username" }));
+  if (typeof body.username !== "string") throw new InstagramApiError("계정 이름이 응답에 없어요", null);
+  return body.username;
+}
+
 export async function refreshToken(token: string): Promise<{ token: string; expiresAt: string }> {
   const q = new URLSearchParams({ grant_type: "ig_refresh_token", access_token: token });
   const body = await getJson(`${BASE}/refresh_access_token?${q}`);
