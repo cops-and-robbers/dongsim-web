@@ -25,6 +25,7 @@ GitHub Actions (instagram-report.yml, 매일 UTC 0시 = 한국 오전 9시)
 
 | 파일 | 하는 일 |
 | --- | --- |
+| `lib/metrics/instagram/accounts.ts` | 모으는 계정과 토큰 이름 |
 | `lib/metrics/instagram/api.ts` | 인스타 Graph API 호출 |
 | `lib/metrics/instagram/store.ts` | Supabase 읽기, 쓰기 |
 | `lib/metrics/instagram/rules.ts` | 무엇을 언제 보낼지 (순수 함수, 테스트 있음) |
@@ -59,6 +60,18 @@ CI 는 22 라 문제없고, `.nvmrc` 는 20 이라 nvm 을 쓰면 이때만 22 �
 수집을 비교한다(`rules.ts` 의 `pickTopGain`). 급상승한 하루는 한국 시간으로 알림 이틀 전 오후에
 시작해서, 바로 전날 수집과 비교하면 그 하루의 절반도 못 덮는다. 그 수집 뒤에 올린 게시물은
 0회에서 시작한 것으로 센다 - 급상승을 만든 게 바로 그 새 게시물인 경우가 많다.
+
+## 계정 둘
+
+`lib/metrics/instagram/accounts.ts` 에 계정을 적는다. 첫 계정(`ko`, dongsim_protector)을 모은 다음 나머지(`en`, cops_and_ro66ers)를 모은다.
+
+- 디스코드 리포트, 급상승 알림, 주간 리포트, 지표 챗봇, 지표 화면의 요약 탭은 **첫 계정만** 쓴다. 섞으면 갑자기 늘어난 것처럼 보인다.
+  두 번째 계정은 지표 화면의 인스타그램 탭에서 본다
+- 두 번째 계정이 막혀도 첫 계정 리포트는 그대로 나간다. 반대로 첫 계정이 통째로 막힌 날도 두 번째 계정은 모은다
+  (찍지 않은 날은 되살릴 수 없다). 어느 쪽이든 막히면 실행은 실패로 끝나 메일이 온다
+- 토큰을 아직 안 넣은 계정은 `off` 로 넘어간다
+- 모으기 전에 토큰의 계정 이름을 확인한다. 두 토큰을 바꿔 넣으면 숫자가 섞이고, 섞인 숫자는 나중에 가르기 어렵다
+- 표에는 `account` 칸(0036)으로 가른다. **SQL 을 먼저 실행하고 코드를 배포한다.** 화면은 SQL 전에도 첫 계정을 그대로 보여 주지만 수집은 이 칸이 있어야 한다
 
 게시물 리포트는 오늘 숫자를 못 받으면 다음 날로 미루는데, 올린 지 6일이 넘은 날 실패하면
 다음 날은 7일 창을 벗어나 그 리포트는 나가지 않는다. 드문 일이라 창을 늘리지 않았다.
@@ -104,6 +117,7 @@ CI 는 22 라 문제없고, `.nvmrc` 는 20 이라 nvm 을 쓰면 이때만 22 �
 | --- | --- | --- |
 | `METRICS_CRON_SECRET` | Vercel, GitHub Actions 시크릿 | 같은 임의 문자열 |
 | `INSTAGRAM_ACCESS_TOKEN` | Vercel | 인스타 토큰 (처음 한 번, 이후엔 DB 값을 쓴다) |
+| `INSTAGRAM_ACCESS_TOKEN_EN` | Vercel | 두 번째 계정(cops_and_ro66ers)의 토큰. 없으면 그 계정만 건너뛴다 |
 | `DISCORD_INSTAGRAM_WEBHOOK_URL` | Vercel | 리포트를 받을 채널의 웹후크 주소 |
 | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Vercel | 블로그와 같은 값 (이미 있음) |
 
