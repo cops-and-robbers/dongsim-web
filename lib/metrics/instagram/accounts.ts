@@ -36,3 +36,10 @@ export async function hasAccountColumn(client: SupabaseClient): Promise<boolean>
   const { error } = await client.from("instagram_media").select("account").limit(1);
   return error?.code !== "42703";
 }
+
+/** 함께 올린 게시물 칸(0037)이 있나 */
+export async function hasCollabColumn(client: SupabaseClient): Promise<boolean> {
+  const { error } = await client.from("instagram_media").select("collab").limit(1);
+  if (error && error.code !== "42703") throw new Error(`게시물 읽기 실패: ${error.message}`);
+  return !error;
+}

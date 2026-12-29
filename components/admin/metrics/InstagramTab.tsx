@@ -7,6 +7,7 @@ import { SegmentedControl } from "@/components/admin/SegmentedControl";
 import { FadeIn } from "@/components/admin/motion";
 import { TrendChart, type Marker } from "@/components/admin/metrics/TrendChart";
 import type { Dashboard } from "@/lib/metrics/dashboard/data";
+import { libraryOf } from "@/lib/metrics/dashboard/content";
 import type { InstagramDay, InstagramPost, InstagramSide } from "@/lib/metrics/dashboard/instagram";
 import type { InstagramAccount } from "@/lib/metrics/instagram/accounts";
 import type { Ratio } from "@/lib/metrics/weekly/numbers";
@@ -36,37 +37,41 @@ const METRICS: { label: string; value: Metric }[] = [
   { label: "프로필 링크 클릭", value: "linkClicks" },
 ];
 
-/** 기간 안에 올린 게시물만. 견줄 때 쓰는 posts 에는 최근 13주가 다 들어 있다 */
-const inRange = (s: InstagramSide, r: Dashboard["range"]) => s.posts.filter((p) => seoulDay(p.postedAt) >= r.start && seoulDay(p.postedAt) <= r.end);
+/** 기간 안에 올린 게시물만. posts 에는 견줄 때 쓰는 최근 6개월이 다 들어 있다 */
+const inRange = (s: InstagramSide, r: Dashboard["range"]) => s.posts.filter((p) => seoulDay(p.postedAt) >= r.start && seoulDay(p.postedAt) <= s.postsUntil);
 
 export function InstagramTab({
   d,
   compare,
   view,
   onView,
+  onCollab,
   siteChart,
 }: {
   d: Dashboard;
   compare: boolean;
   view: InstagramView;
   onView: (v: InstagramView) => void;
+  onCollab: (id: string, on: boolean) => Promise<string | null>;
   /** 인스타에서 온 사이트 방문. 사이트 숫자라 계정으로 나뉘지 않아 화면이 그려 넘긴다 */
   siteChart: ReactNode;
 }) {
   const sides = d.instagram ?? [];
   const galleries = useGalleries(["ko", "en"]);
-  const [open, setOpen] = useState<{ account: InstagramAccount; id: string } | null>(null);
-  const coversOf = (a: InstagramAccount) => (galleries[a] === undefined ? undefined : (galleries[a]?.covers ?? {}));
+  const [open, setOpen] = useState<string | null>(null);
+  // 함께 올린 게시물의 표지는 올린 계정에만 있어 둘을 합쳐 쓴다
+  const covers = galleries.ko === undefined || galleries.en === undefined ? undefined : { ...galleries.ko?.covers, ...galleries.en?.covers };
+  const library = libraryOf(sides.map((s) => s.posts), sides[0]?.postsUntil ?? d.range.end);
   const faces = { ko: galleries.ko?.profileImage, en: galleries.en?.profileImage };
-  const openPost = open && sides.find((s) => s.account === open.account)?.posts.find((p) => p.id === open.id);
+  const openPost = open && sides.flatMap((s) => s.posts).find((p) => p.id === open);
   const close = () => {
-    const id = open?.id;
+    const id = open;
     setOpen(null);
     // 닫으면 눌렀던 게시물로 초점을 돌려 키보드로 이어서 볼 수 있게
     requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-post="${id}"]`)?.focus());
   };
   const markers = (s: InstagramSide): Marker[] => [
-    ...inRange(s, d.range).map((p) => ({ day: seoulDay(p.postedAt), label: firstLine(p.caption), kind: "post" as const })),
+    ...inRange(s, d.range).filter((p) => seoulDay(p.postedAt) <= d.range.end).map((p) => ({ day: seoulDay(p.postedAt), label: firstLine(p.caption), kind: "post" as const })),
     ...(d.events ?? []).map((e) => ({ day: e.day, label: e.label, kind: "event" as const, category: e.category })),
   ];
   const chart = (s: InstagramSide, m: Metric) => (
@@ -88,7 +93,7 @@ export function InstagramTab({
         ) : (
           // 계정을 바꾸면 정렬과 펼침도 처음으로
           <div key={one.account} className="contents">
-            <One d={d} s={one} covers={coversOf(one.account)} onOpen={(id) => setOpen({ account: one.account, id })} />
+            <One d={d} s={one} library={library} covers={covers} onOpen={setOpen} />
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {METRICS.map((m) => (
                 <SectionCard key={m.value} title={m.label}>
@@ -100,10 +105,10 @@ export function InstagramTab({
           </div>
         )
       ) : (
-        <Both d={d} sides={sides} faces={faces} coversOf={coversOf} chart={chart} onOpen={(account, id) => setOpen({ account, id })} />
+        <Both d={d} sides={sides} faces={faces} library={library} covers={covers} chart={chart} onOpen={setOpen} />
       )}
       {open && openPost && (
-        <PostDrawer post={openPost} all={sides.find((s) => s.account === open.account)?.posts ?? []} cover={coversOf(open.account)?.[open.id]} coverLoading={!coversOf(open.account)} onClose={close} />
+        <PostDrawer post={openPost} all={library} cover={covers?.[open]} coverLoading={!covers} onClose={close} onCollab={(on) => onCollab(open, on)} />
       )}
     </>
   );
@@ -127,7 +132,7 @@ const none = (s: InstagramSide, d: Dashboard) => !s.since || s.since > d.range.e
 const visitRate = (t: InstagramSide["current"]): Ratio => ({ num: t.profileViews, den: t.views });
 const clickRate = (t: InstagramSide["current"]): Ratio => ({ num: t.linkClicks, den: t.profileViews });
 
-function One({ d, s, covers, onOpen }: { d: Dashboard; s: InstagramSide; covers: Record<string, string> | undefined; onOpen: (id: string) => void }) {
+function One({ d, s, library, covers, onOpen }: { d: Dashboard; s: InstagramSide; library: InstagramPost[]; covers: Record<string, string> | undefined; onOpen: (id: string) => void }) {
   const c = s.current;
   const p = s.previous;
   const gone = { noPrev: noPrev(s, d), none: none(s, d) };
@@ -150,10 +155,10 @@ function One({ d, s, covers, onOpen }: { d: Dashboard; s: InstagramSide; covers:
         </Group>
       </FadeIn>
       <FadeIn delay={0.04}>
-        <NextVideo posts={s.posts} covers={covers} onOpen={onOpen} />
+        <NextVideo posts={s.posts} library={library} covers={covers} onOpen={onOpen} />
       </FadeIn>
       <FadeIn delay={0.08}>
-        <PostGallery posts={inRange(s, d.range)} all={s.posts} covers={covers} onOpen={onOpen} />
+        <PostGallery posts={inRange(s, d.range)} all={library} covers={covers} onOpen={onOpen} />
       </FadeIn>
     </>
   );
@@ -191,16 +196,18 @@ function Both({
   d,
   sides,
   faces,
-  coversOf,
+  library,
+  covers,
   chart,
   onOpen,
 }: {
   d: Dashboard;
   sides: InstagramSide[];
   faces: Partial<Record<InstagramAccount, string | null>>;
-  coversOf: (a: InstagramAccount) => Record<string, string> | undefined;
+  library: InstagramPost[];
+  covers: Record<string, string> | undefined;
   chart: (s: InstagramSide, m: Metric) => ReactNode;
-  onOpen: (a: InstagramAccount, id: string) => void;
+  onOpen: (id: string) => void;
 }) {
   const [metric, setMetric] = useState<Metric>("views");
   const cmp = useCompare();
@@ -273,10 +280,14 @@ function Both({
       </FadeIn>
 
       <FadeIn delay={0.04}>
+        <NextVideo posts={library} library={library} covers={covers} onOpen={onOpen} />
+      </FadeIn>
+
+      <FadeIn delay={0.06}>
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {sides.map((s) => (
             <SectionCard key={s.account} title={name(s)} right={<span className="shrink-0 text-[12px] text-sd-fg-subtle">조회수 높은 게시물</span>} flush>
-              <TopPosts empty={s.since ? "이 기간에 올린 게시물이 없어요" : "아직 모은 숫자가 없어요"} posts={inRange(s, d.range)} all={s.posts} covers={coversOf(s.account)} onOpen={(id) => onOpen(s.account, id)} />
+              <TopPosts empty={s.since ? "이 기간에 올린 게시물이 없어요" : "아직 모은 숫자가 없어요"} posts={inRange(s, d.range)} all={library} covers={covers} onOpen={onOpen} />
             </SectionCard>
           ))}
         </div>
@@ -329,7 +340,7 @@ function TopPosts({ empty, posts, all, covers, onOpen }: { empty: string; posts:
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-medium text-sd-fg">{firstLine(p.caption)}</span>
               <span className="mt-0.5 block text-[12px] text-sd-fg-subtle tabular-nums">
-                {md(seoulDay(p.postedAt))}, {p.productType === "REELS" ? "릴스" : "피드"}, 조회수 <b className="text-sd-fg">{p.views === null ? "-" : fmt(p.views)}</b>
+                {md(seoulDay(p.postedAt))}, {p.collab ? "공동 " : ""}{p.productType === "REELS" ? "릴스" : "피드"}, 조회수 <b className="text-sd-fg">{p.views === null ? "-" : fmt(p.views)}</b>
               </span>
             </span>
           </button>
