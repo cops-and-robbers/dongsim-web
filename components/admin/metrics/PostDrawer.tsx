@@ -54,13 +54,16 @@ export function PostDrawer({
   cover,
   coverLoading,
   onClose,
+  onCollab,
 }: {
   post: InstagramPost;
-  /** 같은 계정의 최근 게시물. 이 게시물이 보통보다 나은지 견준다 */
+  /** 두 계정의 최근 게시물. 이 게시물이 보통보다 나은지 견준다 */
   all: InstagramPost[];
   cover: string | undefined;
   coverLoading: boolean;
   onClose: () => void;
+  /** 두 계정에 함께 올렸는지 저장한다. 못 했으면 이유를 돌려준다 */
+  onCollab: (on: boolean) => Promise<string | null>;
 }) {
   const isReel = post.productType === "REELS";
   // 릴스는 인스타가 프로필 방문을 주지 않는다
@@ -165,6 +168,7 @@ export function PostDrawer({
               <p className="mt-2 whitespace-pre-line break-words text-[13px] leading-relaxed text-sd-fg">{caption}</p>
             </details>
           ) : null}
+          <CollabSwitch key={post.id} on={post.collab} onChange={onCollab} />
           {isReel && (post.skipRate !== null || post.avgWatchMs !== null) && (
             <section className="mb-6">
               <h3 className="text-[14px] font-bold text-sd-fg">얼마나 봤나요</h3>
@@ -228,13 +232,57 @@ export function PostDrawer({
   );
 }
 
-/** 릴스를 붙잡은 정도와 같은 계정 릴스의 보통 값 */
+/** 릴스를 붙잡은 정도와 우리 릴스의 보통 값 */
 function Hold({ label, value, usual, better }: { label: string; value: string; usual: string | null; better: number }) {
   return (
     <div className="rounded-xl bg-sd-fill px-4 py-3">
       <p className="text-[12px] text-sd-fg-muted">{label}</p>
       <p className={`mt-0.5 text-[22px] font-bold ${usual !== null && better > 0 ? "text-chart-up" : "text-sd-fg"}`}>{value}</p>
-      {usual !== null && <p className="text-[12px] text-sd-fg-subtle">이 계정의 보통 릴스 {usual}</p>}
+      {usual !== null && <p className="text-[12px] text-sd-fg-subtle">평소 {usual}</p>}
+    </div>
+  );
+}
+
+/** 공동 게시물 표시. 인스타가 상대 계정에는 알려 주지 않아 사람이 켠다 */
+function CollabSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => Promise<string | null> }) {
+  const [value, setValue] = useState(on);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toggle = async () => {
+    const next = !value;
+    setValue(next);
+    setBusy(true);
+    const failed = await onChange(next);
+    if (failed) setValue(!next);
+    setError(failed);
+    setBusy(false);
+  };
+  return (
+    <div className="mb-6 rounded-xl border border-sd-line px-4 py-3">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p id="collab-label" className="text-[14px] font-bold text-sd-fg">
+            두 계정에 함께 올린 게시물
+          </p>
+          <p className="mt-0.5 text-[12px] leading-relaxed text-sd-fg-muted">켜면 두 계정에 모두 표시돼요.</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={value}
+          aria-labelledby="collab-label"
+          disabled={busy}
+          onClick={toggle}
+          className={`relative h-7 w-12 shrink-0 rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:opacity-60 ${value ? "bg-accent" : "bg-sd-gray-300"}`}
+        >
+          <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${value ? "translate-x-5" : ""}`} />
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-[12px] text-sd-critical">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

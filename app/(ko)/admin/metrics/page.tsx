@@ -346,6 +346,7 @@ export default function MetricsPage() {
                 store={store}
                 igView={isInstagramView(igParam) ? igParam : "ko"}
                 onIgView={(v) => setParams({ ig: v === "ko" ? null : v })}
+                onChanged={reload}
                 onStore={(v) => setParams({ store: v === "all" ? null : v })}
                 yesterday={yesterday}
                 onCompareEvent={(day) => {
@@ -392,6 +393,7 @@ function MetricsBody({
   onStore,
   igView,
   onIgView,
+  onChanged,
   yesterday,
   onCompareEvent,
   onOpenCountries,
@@ -404,6 +406,8 @@ function MetricsBody({
   /** 인스타그램 탭에서 고른 계정 */
   igView: InstagramView;
   onIgView: (v: InstagramView) => void;
+  /** 저장한 뒤 숫자를 다시 받는다 */
+  onChanged: () => void;
   yesterday: string;
   onCompareEvent: (day: string) => void;
   /** 요약 탭 나라 카드에서 스토어 탭(전체)으로 */
@@ -601,6 +605,15 @@ function MetricsBody({
           compare={compare}
           view={igView}
           onView={onIgView}
+          onCollab={async (id, on) => {
+            const res = await authedFetch("/api/admin/metrics/instagram-collab", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, collab: on }) }).catch(() => null);
+            if (res?.ok) {
+              onChanged();
+              return null;
+            }
+            const body = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+            return body?.error ?? "저장하지 못했어요. 다시 시도해 주세요.";
+          }}
           siteChart={
             <SectionCard title="인스타에서 온 사이트 방문">
               <TrendChart days={days} series={[{ label: "사이트 방문", values: col("webFromInstagram") }]} previous={prev("webFromInstagram")} markers={markers} unit="회" />

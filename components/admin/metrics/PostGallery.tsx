@@ -28,6 +28,9 @@ export function Cover({ post, src, loading, className = "" }: { post: InstagramP
   );
 }
 
+/** 두 계정에 함께 올린 게시물 */
+export const CollabTag = () => <span className="shrink-0 rounded-md bg-accent-weak px-1.5 py-0.5 text-[11px] font-bold text-accent">공동 게시물</span>;
+
 const GOOD = "bg-sd-positive-weak text-chart-up";
 const TRAIT: Record<Trait, { label: string; tone: string }> = {
   reach: { label: "본 사람 많음", tone: GOOD },
@@ -151,7 +154,7 @@ export function PostGallery({
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-medium text-sd-fg">{firstLine(p.caption)}</span>
                   <span className="mt-0.5 block text-[12px] text-sd-fg-subtle tabular-nums">
-                    {md(seoulDay(p.postedAt))}, {p.productType === "REELS" ? "릴스" : "피드"}
+                    {md(seoulDay(p.postedAt))}, {p.collab ? "공동 " : ""}{p.productType === "REELS" ? "릴스" : "피드"}
                   </span>
                 </span>
                 <dl className="grid grid-cols-3 gap-1 text-[11px] text-sd-fg-subtle">
@@ -184,8 +187,8 @@ export function PostGallery({
         </div>
       )}
       <Note className="border-t border-sd-hairline px-5 py-3">
-        올린 날부터 지금까지의 숫자예요. 초반 넘김은 처음 3초 안에 다음 영상으로 넘긴 비율이라 낮을수록 좋아요. 색 이름표는 같은 계정의 최근 13주
-        게시물과 비교해 차이가 클 때만 붙어요.
+        올린 날부터 지금까지의 숫자예요. 초반 넘김은 처음 3초 안에 다음 영상으로 넘긴 비율이라 낮을수록 좋아요. 최근 6개월 동안 두 계정에 올린 게시물과
+        비교해 차이가 클 때만 색으로 표시해요.
         {mode === "table" &&
           ` 본 사람은 게시물을 한 번이라도 본 계정 수예요. 반응률은 본 사람 중 좋아요, 댓글, 저장, 공유를 한 비율이고, 본 사람이 ${MIN_REACH}명보다 적으면 흐리게 보여요. 릴스는 인스타그램이 프로필 방문과 링크 클릭을 주지 않아 비어 있어요.`}
       </Note>
@@ -253,7 +256,7 @@ function PostsTable({ rows, sort, onSort, onOpen }: { rows: InstagramPost[]; sor
                 className="block w-full truncate rounded text-left text-sd-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 aria-label={`${firstLine(post.caption)} 상세 보기`}
               >
-                <span className="mr-1.5 text-sd-fg-subtle">{post.productType === "REELS" ? "릴스" : "피드"}</span>
+                <span className="mr-1.5 text-sd-fg-subtle">{post.collab ? "공동 " : ""}{post.productType === "REELS" ? "릴스" : "피드"}</span>
                 {firstLine(post.caption)}
               </button>
             </Td>

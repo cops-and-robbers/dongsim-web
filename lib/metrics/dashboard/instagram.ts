@@ -7,13 +7,18 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { selectAll } from "../db.ts";
-import { addDays, ymdRange } from "../dates.ts";
-import { INSTAGRAM_ACCOUNTS, MAIN_ACCOUNT, hasAccountColumn, type InstagramAccount } from "../instagram/accounts.ts";
+import { addDays, todayIn, ymdRange } from "../dates.ts";
+import { INSTAGRAM_ACCOUNTS, MAIN_ACCOUNT, hasAccountColumn, hasCollabColumn, type InstagramAccount } from "../instagram/accounts.ts";
 import { shiftPt, type Week } from "../weekly/numbers.ts";
+import { LIBRARY_DAYS } from "./content.ts";
 import { followerSummary, type Dashboard, type PostRow } from "./data.ts";
 
 /** 게시물 한 줄에 릴스 시청 숫자를 더한 것 */
 export type InstagramPost = PostRow & {
+  /** 올린 계정. 함께 올린 게시물도 인스타는 이 계정의 목록에만 준다 */
+  account: InstagramAccount;
+  /** 두 계정에 함께 올렸나. 켜면 두 계정에 모두 보인다. 숫자는 하나를 같이 쓴다 */
+  collab: boolean;
   /** 릴스 평균 시청 시간(밀리초). 피드는 null */
   avgWatchMs: number | null;
   /** 릴스를 처음 3초 안에 넘긴 비율(0~100). 피드는 null */
@@ -31,8 +36,10 @@ export type InstagramSide = {
   previous: InstagramTotals;
   daily: InstagramDay[];
   previousDaily: InstagramDay[];
-  /** 최근 13주(기간이 더 길면 그 기간)의 게시물, 새것부터. 화면이 기간 안의 것만 고르고, 견줄 때는 모두 쓴다 */
+  /** 견줄 때 쓰는 LIBRARY_DAYS(기간이 더 길면 그 기간)의 게시물, 새것부터. 화면이 기간 안의 것만 고른다 */
   posts: InstagramPost[];
+  /** 게시물을 보여 줄 마지막 날. 계정 숫자는 어제까지지만 오늘 올린 게시물은 바로 보인다 */
+  postsUntil: string;
   followers: Dashboard["followers"];
   /** 계정 숫자가 있는 첫날과 마지막 날(한국 날짜로 옮긴 값). 아직 모으기 전이면 null */
   since: string | null;
@@ -40,8 +47,6 @@ export type InstagramSide = {
 };
 
 export type AccountDayRow = { day: string; views: number | null; profile_views: number | null; website_clicks: number | null };
-
-const LIBRARY_DAYS = 91;
 
 export const seoulDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date(iso));
 
@@ -64,7 +69,7 @@ export function accountTotals(days: InstagramDay[], posts: { postedAt: string }[
   };
 }
 
-type MediaRow = { id: string; posted_at: string; product_type: string; caption: string | null; permalink: string };
+type MediaRow = { account?: InstagramAccount; collab?: boolean; id: string; posted_at: string; product_type: string; caption: string | null; permalink: string };
 type SnapRow = {
   media_id: string;
   captured_on: string;
@@ -97,6 +102,8 @@ export function toPosts(media: MediaRow[], snaps: SnapRow[]): InstagramPost[] {
       const s = list.at(-1);
       return {
         id: m.id,
+        account: m.account ?? MAIN_ACCOUNT.key,
+        collab: m.collab ?? false,
         postedAt: m.posted_at,
         productType: m.product_type,
         caption: m.caption,
@@ -127,11 +134,14 @@ export function toPosts(media: MediaRow[], snaps: SnapRow[]): InstagramPost[] {
 }
 
 /** account 가 null 이면 계정으로 거르지 않는다(0036 전) */
-async function loadSide(client: SupabaseClient, account: InstagramAccount | null, range: Week, previous: Week): Promise<Omit<InstagramSide, "account" | "handle">> {
+async function loadSide(client: SupabaseClient, account: InstagramAccount | null, collab: boolean, range: Week, previous: Week, postsUntil: string): Promise<Omit<InstagramSide, "account" | "handle">> {
   const from = previous.start;
   // 제네릭 제약을 걸면 supabase 타입이 끝없이 풀려 타입 검사가 멈춘다
   const mine = <Q,>(q: Q): Q => (account ? (q as unknown as { eq(column: string, value: string): Q }).eq("account", account) : q);
-  const mediaFrom = [from, addDays(range.end, -LIBRARY_DAYS)].sort()[0];
+  // 함께 올린 게시물은 상대 계정 것도 가져온다
+  const mineOrShared = <Q,>(q: Q): Q => (collab && account ? (q as unknown as { or(filter: string): Q }).or(`account.eq.${account},collab.is.true`) : mine(q));
+  const columns = `id, posted_at, product_type, caption, permalink${account ? ", account" : ""}${collab ? ", collab" : ""}`;
+  const mediaFrom = [from, addDays(postsUntil, -LIBRARY_DAYS)].sort()[0];
   const edge = async (ascending: boolean) => {
     const res = await mine(client.from("instagram_account_daily").select("day")).order("day", { ascending }).limit(1).maybeSingle();
     return (res.data as { day: string } | null)?.day ?? null;
@@ -145,8 +155,10 @@ async function loadSide(client: SupabaseClient, account: InstagramAccount | null
     ),
     selectAll<MediaRow>(
       (a, b) =>
-        mine(client.from("instagram_media").select("id, posted_at, product_type, caption, permalink"))
-          .gte("posted_at", `${addDays(mediaFrom, -1)}T00:00:00Z`).lte("posted_at", `${addDays(range.end, 1)}T23:59:59Z`).order("posted_at").order("id").range(a, b),
+        mineOrShared(client.from("instagram_media").select(columns))
+          .gte("posted_at", `${addDays(mediaFrom, -1)}T00:00:00Z`).lte("posted_at", `${addDays(postsUntil, 1)}T23:59:59Z`).order("posted_at").order("id").range(a, b)
+          // 칸 이름을 이어 붙여 타입이 읽지 못한다
+          .returns<MediaRow[]>(),
       "게시물 읽기",
     ),
     selectAll<{ captured_on: string; followers: number }>(
@@ -158,7 +170,7 @@ async function loadSide(client: SupabaseClient, account: InstagramAccount | null
     edge(true),
     edge(false),
   ]);
-  const shown = media.filter((m) => seoulDay(m.posted_at) >= mediaFrom && seoulDay(m.posted_at) <= range.end);
+  const shown = media.filter((m) => seoulDay(m.posted_at) >= mediaFrom && seoulDay(m.posted_at) <= postsUntil);
   const snaps = shown.length
     ? await selectAll<SnapRow>(
         (a, b) =>
@@ -176,18 +188,19 @@ async function loadSide(client: SupabaseClient, account: InstagramAccount | null
   const daily = accountSeries(days, range);
   const previousDaily = accountSeries(days, previous);
   return {
-    current: accountTotals(daily, posts, range),
+    current: accountTotals(daily, posts, { ...range, end: postsUntil }),
     previous: accountTotals(previousDaily, posts, previous),
     daily,
     previousDaily,
     posts,
+    postsUntil,
     followers: followerSummary(followers, range),
     since: first ? shiftPt(first) : null,
     freshness: last ? shiftPt(last) : null,
   };
 }
 
-const NOTHING: Omit<InstagramSide, "account" | "handle"> = {
+const NOTHING: Omit<InstagramSide, "account" | "handle" | "postsUntil"> = {
   current: { views: 0, profileViews: 0, linkClicks: 0, posts: 0 },
   previous: { views: 0, profileViews: 0, linkClicks: 0, posts: 0 },
   daily: [],
@@ -200,12 +213,15 @@ const NOTHING: Omit<InstagramSide, "account" | "handle"> = {
 
 /** 계정마다 한 묶음. 0036 전이면 쌓인 줄이 모두 첫 계정 것이라, 첫 계정은 거르지 않고 읽고 나머지는 비워 둔다 */
 export async function loadInstagramSides(client: SupabaseClient, range: Week, previous: Week): Promise<InstagramSide[]> {
-  const byAccount = await hasAccountColumn(client);
+  const [byAccount, collab] = await Promise.all([hasAccountColumn(client), hasCollabColumn(client)]);
+  const today = todayIn("Asia/Seoul");
+  const postsUntil = range.end >= addDays(today, -1) ? today : range.end;
   return Promise.all(
     INSTAGRAM_ACCOUNTS.map(async ({ key, handle }) => ({
       account: key,
       handle,
-      ...(byAccount || key === MAIN_ACCOUNT.key ? await loadSide(client, byAccount ? key : null, range, previous) : NOTHING),
+      postsUntil,
+      ...(byAccount || key === MAIN_ACCOUNT.key ? await loadSide(client, byAccount ? key : null, collab, range, previous, postsUntil) : NOTHING),
     })),
   );
 }
