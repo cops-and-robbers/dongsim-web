@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { checkAdmin } from "@/lib/admin/server/checkAdmin";
 import { loadDashboard } from "@/lib/metrics/dashboard/data";
 import { compareError, compareRange, parseCompare } from "@/lib/metrics/dashboard/calendar";
+import { loadInstagramSides } from "@/lib/metrics/dashboard/instagram";
 import { gamesBlock } from "@/lib/metrics/dashboard/games";
 import { loadServerDaily } from "@/lib/metrics/gameServer";
 import { loadAllEventGameIds, loadStaffAccounts } from "@/lib/metrics/staff";
@@ -62,13 +63,14 @@ export async function GET(req: Request): Promise<NextResponse> {
     // 운영진만 한 판과 운영진 사람을 뺀다(gameServer.ts)
     const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
     const client = db();
-    const [data, server] = await Promise.all([
+    const [data, instagram, server] = await Promise.all([
       loadDashboard(client, range, previous),
+      loadInstagramSides(client, range, previous),
       apiBase ? loadServer(client, apiBase, token, range, previous, yesterday) : Promise.resolve(null),
     ]);
     const games = server?.games ?? null;
     const retention = server?.retention ?? null;
-    return NextResponse.json({ ...data, games, retention }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ...data, instagram, games, retention }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
