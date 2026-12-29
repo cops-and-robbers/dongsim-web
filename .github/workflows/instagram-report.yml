@@ -46,6 +46,7 @@ jobs:
           fi
           jq '{ok, dry, capturedOn, media, snapshots, snapshotFailures, accountDays, accountError, warnings, error,
                token: {refreshed: .token.refreshed, error: .token.error},
+               others: [.others[]? | {account, status, media, accountDays, error, warnings}],
                notifications: [.notifications[]? | {kind, key, status, error}]}' response.json || head -c 300 response.json
           echo
           echo "HTTP $code"

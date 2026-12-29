@@ -6,6 +6,7 @@
  */
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { InstagramAccount } from "./accounts.ts";
 import type { AccountDay, Media, MediaMetrics } from "./types.ts";
 
 export function db(): SupabaseClient {
@@ -54,12 +55,13 @@ export async function writeToken(client: SupabaseClient, provider: string, token
   );
 }
 
-export async function upsertMedia(client: SupabaseClient, media: Media[]): Promise<void> {
+export async function upsertMedia(client: SupabaseClient, account: InstagramAccount, media: Media[]): Promise<void> {
   if (media.length === 0) return;
   check(
     await client.from("instagram_media").upsert(
       media.map((m) => ({
         id: m.id,
+        account,
         permalink: m.permalink,
         // 리포트에는 첫 줄만 쓴다. 긴 캡션 전체를 쌓아 둘 이유가 없다
         caption: m.caption ? m.caption.slice(0, 500) : null,
@@ -144,12 +146,13 @@ function toSnapshot(r: SnapshotRow): Snapshot {
   };
 }
 
-/** 최근 며칠의 누적값. 게시물마다 최신과 그 직전을 고르는 데 쓴다. */
-export async function recentSnapshots(client: SupabaseClient, sinceDate: string): Promise<Snapshot[]> {
+/** 한 계정의 최근 며칠 누적값. 게시물마다 최신과 그 직전을 고르는 데 쓴다. */
+export async function recentSnapshots(client: SupabaseClient, account: InstagramAccount, sinceDate: string): Promise<Snapshot[]> {
   const rows = check(
     await client
       .from("instagram_media_daily")
-      .select("*")
+      .select("*, instagram_media!inner(account)")
+      .eq("instagram_media.account", account)
       .gte("captured_on", sinceDate)
       .order("captured_on", { ascending: false })
       // Supabase(PostgREST)는 한 번에 1,000줄까지 준다. 날짜 내림차순이라 넘치면 옛 날짜부터
@@ -161,20 +164,21 @@ export async function recentSnapshots(client: SupabaseClient, sinceDate: string)
 }
 
 /** 오늘(한국 날짜) 팔로워 수. 같은 날 다시 돌면 덮어쓴다 */
-export async function upsertFollowers(client: SupabaseClient, capturedOn: string, f: { followers: number; follows: number | null }): Promise<void> {
+export async function upsertFollowers(client: SupabaseClient, account: InstagramAccount, capturedOn: string, f: { followers: number; follows: number | null }): Promise<void> {
   check(
     await client
       .from("instagram_followers")
-      .upsert({ captured_on: capturedOn, followers: f.followers, follows: f.follows, captured_at: new Date().toISOString() }, { onConflict: "captured_on" }),
+      .upsert({ account, captured_on: capturedOn, followers: f.followers, follows: f.follows, captured_at: new Date().toISOString() }, { onConflict: "account,captured_on" }),
     "팔로워 수 저장",
   );
 }
 
-export async function upsertAccountDays(client: SupabaseClient, days: AccountDay[]): Promise<void> {
+export async function upsertAccountDays(client: SupabaseClient, account: InstagramAccount, days: AccountDay[]): Promise<void> {
   if (days.length === 0) return;
   check(
     await client.from("instagram_account_daily").upsert(
       days.map((d) => ({
+        account,
         day: d.day,
         day_start: d.dayStart,
         day_end: d.dayEnd,
@@ -186,17 +190,19 @@ export async function upsertAccountDays(client: SupabaseClient, days: AccountDay
         total_interactions: d.totalInteractions,
         updated_at: new Date().toISOString(),
       })),
+      { onConflict: "account,day" },
     ),
     "계정 하루 지표 저장",
   );
 }
 
 /** 날짜 오름차순. 급상승 판단의 입력이다. */
-export async function accountDaysSince(client: SupabaseClient, sinceDate: string): Promise<AccountDay[]> {
+export async function accountDaysSince(client: SupabaseClient, account: InstagramAccount, sinceDate: string): Promise<AccountDay[]> {
   const rows = check(
     await client
       .from("instagram_account_daily")
       .select("day, day_start, day_end, reach, views, profile_views, website_clicks, accounts_engaged, total_interactions")
+      .eq("account", account)
       .gte("day", sinceDate)
       .order("day", { ascending: true }),
     "계정 하루 지표 읽기",
@@ -225,9 +231,9 @@ export async function accountDaysSince(client: SupabaseClient, sinceDate: string
 }
 
 /** 가장 최근에 저장한 계정 하루. 없으면 처음 켠 것이다. */
-export async function latestAccountDay(client: SupabaseClient): Promise<string | null> {
+export async function latestAccountDay(client: SupabaseClient, account: InstagramAccount): Promise<string | null> {
   const row = check(
-    await client.from("instagram_account_daily").select("day").order("day", { ascending: false }).limit(1).maybeSingle(),
+    await client.from("instagram_account_daily").select("day").eq("account", account).order("day", { ascending: false }).limit(1).maybeSingle(),
     "계정 하루 지표 읽기",
   ) as { day: string } | null;
   return row?.day ?? null;
