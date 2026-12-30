@@ -131,8 +131,8 @@ pnpm check:legal-fonts
 세 구역으로 나뉜다.
 
 ```
-지도 및 주소 데이터    OpenStreetMap · Geoapify   ← 표기 의무가 있는 부분
-앱                    패키지 218개, 라이선스 본문 28종
+지도 및 주소 데이터    Mapbox · OpenStreetMap · Geoapify   ← 표기 의무가 있는 부분
+앱                    패키지 245개, 라이선스 본문 13종
 서버                  패키지 22개, 라이선스 이름만
 ```
 
