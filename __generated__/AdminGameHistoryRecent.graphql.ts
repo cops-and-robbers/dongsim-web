@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2ddf4aea45f582b134542d21f6daa289>>
+ * @generated SignedSource<<dfa67d0d5090e312424c822f9d84d4a1>>
  * @lightSyntaxTransform
  */
 
@@ -16,11 +16,12 @@ export type AdminGameHistoryRecent$data = {
   readonly adminGameHistory: {
     readonly id: string;
     readonly participants: ReadonlyArray<{
+      readonly otherRecentGame: {
+        readonly " $fragmentSpreads": FragmentRefs<"RecentGame_game">;
+      } | null | undefined;
       readonly user: {
+        readonly gameCount: number;
         readonly id: string;
-        readonly recentGame: {
-          readonly " $fragmentSpreads": FragmentRefs<"RecentGame_game">;
-        } | null | undefined;
       } | null | undefined;
       readonly userId: string | null | undefined;
     }>;
@@ -75,7 +76,26 @@ v4 = [
     "name": "endedAt",
     "storageKey": null
   }
-];
+],
+v5 = {
+  "alias": null,
+  "args": null,
+  "concreteType": "AdminUser",
+  "kind": "LinkedField",
+  "name": "user",
+  "plural": false,
+  "selections": [
+    (v2/*:: as any*/),
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "gameCount",
+      "storageKey": null
+    }
+  ],
+  "storageKey": null
+};
 return {
   "fragment": {
     "argumentDefinitions": (v0/*:: as any*/),
@@ -104,33 +124,22 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "AdminUser",
+                "concreteType": "UserGameHistory",
                 "kind": "LinkedField",
-                "name": "user",
+                "name": "otherRecentGame",
                 "plural": false,
                 "selections": [
-                  (v2/*:: as any*/),
                   {
-                    "alias": null,
+                    "kind": "InlineDataFragmentSpread",
+                    "name": "RecentGame_game",
+                    "selections": (v4/*:: as any*/),
                     "args": null,
-                    "concreteType": "UserGameHistory",
-                    "kind": "LinkedField",
-                    "name": "recentGame",
-                    "plural": false,
-                    "selections": [
-                      {
-                        "kind": "InlineDataFragmentSpread",
-                        "name": "RecentGame_game",
-                        "selections": (v4/*:: as any*/),
-                        "args": null,
-                        "argumentDefinitions": []
-                      }
-                    ],
-                    "storageKey": null
+                    "argumentDefinitions": []
                   }
                 ],
                 "storageKey": null
-              }
+              },
+              (v5/*:: as any*/)
             ],
             "storageKey": null
           }
@@ -168,25 +177,14 @@ return {
               {
                 "alias": null,
                 "args": null,
-                "concreteType": "AdminUser",
+                "concreteType": "UserGameHistory",
                 "kind": "LinkedField",
-                "name": "user",
+                "name": "otherRecentGame",
                 "plural": false,
-                "selections": [
-                  (v2/*:: as any*/),
-                  {
-                    "alias": null,
-                    "args": null,
-                    "concreteType": "UserGameHistory",
-                    "kind": "LinkedField",
-                    "name": "recentGame",
-                    "plural": false,
-                    "selections": (v4/*:: as any*/),
-                    "storageKey": null
-                  }
-                ],
+                "selections": (v4/*:: as any*/),
                 "storageKey": null
-              }
+              },
+              (v5/*:: as any*/)
             ],
             "storageKey": null
           }
@@ -196,16 +194,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "fe6aad2c87cb3394c59ea53b49198a46",
+    "cacheID": "5dbb7a60de2fd526dfbe8bd0e3c6d854",
     "id": null,
     "metadata": {},
     "name": "AdminGameHistoryRecent",
     "operationKind": "query",
-    "text": "query AdminGameHistoryRecent(\n  $id: ID!\n) {\n  adminGameHistory(id: $id) {\n    id\n    participants {\n      userId\n      user {\n        id\n        recentGame {\n          ...RecentGame_game\n        }\n      }\n    }\n  }\n}\n\nfragment RecentGame_game on UserGameHistory {\n  gameResultId\n  endedAt\n}\n"
+    "text": "query AdminGameHistoryRecent(\n  $id: ID!\n) {\n  adminGameHistory(id: $id) {\n    id\n    participants {\n      userId\n      otherRecentGame {\n        ...RecentGame_game\n      }\n      user {\n        id\n        gameCount\n      }\n    }\n  }\n}\n\nfragment RecentGame_game on UserGameHistory {\n  gameResultId\n  endedAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "b29e473caaa37e071bd6ff33a1234411";
+(node as any).hash = "2bf58364c5d961a21943ea620c913186";
 
 export default node;

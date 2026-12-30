@@ -30,7 +30,7 @@
           "subItems": []
         },
         {
-          "text": "c. Play area departure detection: whether a user has left the play area boundary set by the host is determined on the user's device.",
+          "text": "c. Play area departure detection: whether a user has left the play area set by the host is determined on the user's device.",
           "subItems": []
         },
         {
@@ -58,7 +58,7 @@
           "subItems": []
         },
         {
-          "text": "2. A host uses one game ticket (paid) or a trial ticket to start a game in the gameplay service. No ticket is used for event games designated by the Company. Users other than the host join games free of charge, and all other location-based services are also free. Ticket prices, withdrawal and refunds are governed by Articles 6-3 to 6-8 of the Terms of Service.",
+          "text": "2. A game that requires game tickets is started with an ad ticket, a premium ticket or a trial ticket. Ad tickets and trial tickets are provided free of charge, and premium tickets are sold for a fee. How tickets are used, games that do not require a ticket, prices, withdrawal and refunds are governed by Articles 6-3 to 6-8 of the Terms of Service. All other location-based services are free.",
           "subItems": []
         }
       ]

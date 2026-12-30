@@ -29,7 +29,7 @@
           "subItems": []
         },
         {
-          "text": "5. \"Play area\" means the geographic boundary set by the host for the game.",
+          "text": "5. \"Play area\" means the bounded geographic area set by the host for the game.",
           "subItems": []
         },
         {
@@ -37,7 +37,7 @@
           "subItems": []
         },
         {
-          "text": "7. \"Community service\" means the board for finding players to play with, post chat, comments, community notifications and all other features the Company provides for interaction between users.",
+          "text": "7. \"Community service\" means the recruitment board, post chat, comments, community notifications and all other features the Company provides for interaction between users.",
           "subItems": []
         },
         {
@@ -45,11 +45,19 @@
           "subItems": []
         },
         {
-          "text": "9. \"Game ticket\" means a paid pass that a host uses to start a game.",
+          "text": "9. \"Game ticket\" means a pass used to start or join a single game. Game tickets are divided into ad tickets, premium tickets and trial tickets.",
           "subItems": []
         },
         {
-          "text": "10. \"Trial ticket\" means a single-use pass to play that the Company provides free of charge.",
+          "text": "10. \"Ad ticket\" means a game ticket that the Company grants free of charge when a user watches an advertisement to the end.",
+          "subItems": []
+        },
+        {
+          "text": "11. \"Premium ticket\" means a game ticket that a user buys.",
+          "subItems": []
+        },
+        {
+          "text": "12. \"Trial ticket\" means a game ticket that the Company provides free of charge once per account.",
           "subItems": []
         }
       ]
@@ -67,7 +75,7 @@
           "subItems": []
         },
         {
-          "text": "4. A user who does not agree to the amended Terms may stop using the Service and withdraw. Continuing to use the Service after the effective date of the amended Terms is treated as acceptance of the amendment.",
+          "text": "4. A user who does not agree to the amended Terms may stop using the Service and delete their account. Where the Company, in giving notice under Paragraph 3, has clearly stated that a user who does not object before the effective date will be treated as agreeing, and the user does not object and continues to use the Service after the effective date, the user is treated as having agreed to the amendment.",
           "subItems": []
         }
       ]
@@ -117,11 +125,11 @@
           "subItems": []
         },
         {
-          "text": "f. Game statistics on the result screen, such as the user's own route, distance travelled and average speed, game record storage and team MVP selection features, route replay (after the service begins)",
+          "text": "f. Game statistics on the result screen, such as the user's own route, distance travelled and average speed; game record storage and team MVP selection; and route replay (after the route replay service begins)",
           "subItems": []
         },
         {
-          "text": "g. Community service — a board for finding players to play with, post chat, comments and community notifications",
+          "text": "g. Community service — a recruitment board, post chat, comments and community notifications",
           "subItems": []
         },
         {
@@ -137,7 +145,7 @@
           "subItems": []
         },
         {
-          "text": "3. The Company displays advertising within the Service. Matters relating to advertising identifiers and similar data processed for advertising are governed by the Privacy Policy. The Company sells game tickets for a fee, on the conditions set out in Articles 6-3 to 6-8.",
+          "text": "3. The Company displays advertising within the Service. Matters relating to advertising identifiers and similar data processed for advertising are governed by the Privacy Policy. The Company sells premium tickets for a fee. The types of game ticket and the conditions for using them are set out in Articles 6-3 to 6-8.",
           "subItems": []
         }
       ]
@@ -176,63 +184,99 @@
       ]
     },
     {
-      "heading": "Article 6-3 (Paid Service and Game Tickets)",
-      "content": "1. A host uses one game ticket when starting a game. Users who join a game do not use a ticket.",
+      "heading": "Article 6-3 (Types and Use of Game Tickets)",
+      "content": "1. A game that requires game tickets is started with one of the following types of ticket. The host chooses which type to use.",
       "items": [
         {
-          "text": "2. The ticket packs, their prices and the conditions for withdrawal are shown on the purchase screen, and payment is made through the Apple App Store or Google Play. Game tickets may not be sold in some countries or regions. How to use the Service there is explained separately within the Service.",
+          "text": "a. Ad ticket: each participant, including the host, uses one ticket.",
           "subItems": []
         },
         {
-          "text": "3. No ticket is used if the game does not start. A ticket used to start a game is not returned even if the game ends early. Where a game cannot be played for a reason attributable to the Company, such as a server failure, Article 6-8 applies.",
+          "text": "b. Premium ticket: the host uses one ticket. The other participants do not use a ticket.",
           "subItems": []
         },
         {
-          "text": "4. Game tickets do not expire.",
+          "text": "c. Trial ticket: the host uses one ticket and the playing time is 5 minutes. The other participants do not use a ticket.",
           "subItems": []
         },
         {
-          "text": "5. Game tickets cannot be transferred to another account or exchanged for cash. This does not limit refunds under Articles 6-5 to 6-8.",
+          "text": "2. Event games designated by the Company, and games that the Company states within the Service do not require a ticket, are started without a ticket. The Company announces in advance within the Service the date from which tickets are used. Until that date, all games are started without a ticket.",
           "subItems": []
         },
         {
-          "text": "6. When a member deletes their account, the remaining game tickets are removed and cannot be restored. A member may request a refund of refundable tickets before deleting the account. The account deletion screen shows the number of remaining tickets and how to request a refund. Deleting the account does not remove any right to a refund under applicable law or these Terms.",
+          "text": "3. The types of ticket that can be used may differ depending on the country or region in which the play area is located, and the Company shows this within the Service.",
           "subItems": []
         },
         {
-          "text": "7. No ticket is used for event games designated by the Company.",
+          "text": "4. The premium ticket packs, their prices and the conditions for withdrawal are shown on the purchase screen, and payment is made through the Apple App Store or Google Play. Premium tickets may not be sold in some countries or regions; premium tickets a user already holds can still be used there.",
           "subItems": []
         },
         {
-          "text": "8. Users can check their purchase and usage history of game tickets within the Service, or request it by email (help@copsandrobbers.app).",
+          "text": "5. Tickets are deducted when the game starts, and are not deducted if the game does not start. A ticket that has been used is not returned even if the game ends early or the user leaves partway through. Where a game cannot be played for a reason attributable to the Company, such as a server failure, Article 6-8 applies.",
+          "subItems": []
+        },
+        {
+          "text": "6. Game tickets do not expire.",
+          "subItems": []
+        },
+        {
+          "text": "7. Game tickets cannot be transferred to another account or exchanged for cash. This does not limit refunds under Articles 6-5 to 6-8.",
+          "subItems": []
+        },
+        {
+          "text": "8. When a member deletes their account, the remaining game tickets are removed and cannot be restored. A member may request a refund of refundable premium tickets before deleting the account. The account deletion screen states that remaining tickets will be removed and explains how to request a refund. Deleting the account does not remove any right to a refund under applicable law or these Terms.",
+          "subItems": []
+        },
+        {
+          "text": "9. Users can check the number of tickets they have left within the Service, and can request their ticket purchase and usage history by email (help@copsandrobbers.app).",
           "subItems": []
         }
       ]
     },
     {
-      "heading": "Article 6-4 (Trial Ticket)",
-      "content": "1. The Company provides one trial ticket per account, which starts a game with a playing time of 5 minutes.",
+      "heading": "Article 6-4 (Ad Tickets and Trial Tickets)",
+      "content": "1. When a user watches one advertisement offered for a ticket to the end within the Service, the Company grants one ad ticket. The ticket is granted after the advertising provider confirms that the advertisement was watched to the end, so it may take some time.",
       "items": [
         {
-          "text": "2. The trial ticket is a trial product provided so that users can check what the game is like before purchasing the paid service.",
+          "text": "2. While a user holds five or more ad tickets, they cannot watch a new advertisement to obtain a ticket. The ticket for an advertisement already watched to the end is granted even if the total then exceeds five.",
           "subItems": []
         },
         {
-          "text": "3. The trial ticket is provided free of charge and cannot be refunded, transferred or exchanged for cash.",
+          "text": "3. Whether to watch an advertisement is the user's choice. The Company states what ticket the user will receive before the advertisement is played. Users who do not watch advertisements can use ad tickets they already hold, or join games started with a premium ticket or a trial ticket.",
+          "subItems": []
+        },
+        {
+          "text": "4. Where a user tries to watch an advertisement but it cannot be loaded, the Company lets the user join that game without an ad ticket.",
+          "subItems": []
+        },
+        {
+          "text": "5. Where a user obtains ad tickets by improper means, such as using automated programs or falsifying viewing records, the Company may take back those tickets after telling the user the reason. The user may object by email (help@copsandrobbers.app).",
+          "subItems": []
+        },
+        {
+          "text": "6. The Company provides one trial ticket once per account. The trial ticket is a trial product provided so that users can check what the game is like before buying premium tickets. In a game started with this ticket, the police team's waiting time and the location reveal interval may be shortened to suit a 5-minute game.",
+          "subItems": []
+        },
+        {
+          "text": "7. Ad tickets and trial tickets are provided free of charge and are not refundable. They may, however, be granted again under Article 6-8, Paragraph 2.",
+          "subItems": []
+        },
+        {
+          "text": "8. The Company may change the conditions for granting ad tickets or the holding limit, or stop granting them. In that case the Company gives advance notice in accordance with Article 3, Paragraph 3, and does not take back tickets already granted.",
           "subItems": []
         }
       ]
     },
     {
-      "heading": "Article 6-5 (Withdrawal and Refunds)",
-      "content": "1. A user may withdraw from the purchase of unused game tickets within 7 days of receiving the document (including an electronic document) setting out the contract terms. If the tickets are supplied later than that document, the period is 7 days from the date of supply. In cases such as where the user has not received that document, the start date and period set by Article 17 of the Korean Act on Consumer Protection in Electronic Commerce apply.",
+      "heading": "Article 6-5 (Withdrawal and Refunds for Premium Tickets)",
+      "content": "1. A user may withdraw from the purchase of unused premium tickets within 7 days of receiving the document (including an electronic document) setting out the contract terms. If the tickets are supplied later than that document, the period is 7 days from the date of supply. In cases such as where the user has not received that document, the start date and period set by Article 17 of the Korean Act on Consumer Protection in Electronic Commerce apply.",
       "items": [
         {
-          "text": "2. A user cannot withdraw from the purchase of a game ticket that has been used, because supply of the digital content has begun. The Company states this on the purchase screen and provides a trial ticket. This does not apply where withdrawal is permitted under Paragraph 4 or applicable law.",
+          "text": "2. Once a game has been started with a premium ticket, withdrawal is restricted for that ticket. The Company states this on the purchase screen and provides a trial ticket. Withdrawal is not restricted where the Company has not taken these steps, or where withdrawal is possible under Paragraph 4 or other applicable law.",
           "subItems": []
         },
         {
-          "text": "3. Where a user withdraws under Paragraph 1 from the purchase of a pack and some of its tickets have been used, the Company refunds the part of the price that corresponds to the proportion of unused tickets. For this purpose, tickets the Company gave free of charge (other than the trial ticket and tickets provided again under Article 6-8) are treated as used first, followed by purchased tickets in the order in which they were purchased.",
+          "text": "3. Where a user withdraws under Paragraph 1 from a pack of several tickets and has already used some of them, the Company refunds the share of the price that corresponds to the unused tickets. In calculating this amount, premium tickets are treated as used in the order in which they were bought, and tickets provided again under Article 6-8 are treated as the tickets originally bought.",
           "subItems": []
         },
         {
@@ -244,11 +288,11 @@
           "subItems": []
         },
         {
-          "text": "6. Where the Company makes the refund, it uses the original payment method or takes the steps needed to cancel the payment within 3 business days of the date on which the user withdraws. If the refund is delayed, the Company also pays compensation for the delay at the rate set by applicable law.",
+          "text": "6. Where the Company gives a refund, it does so by the original payment method within 3 business days of the date on which the user withdraws. Where payment was made through a payment provider such as an app store, the Company asks that provider without delay to suspend or cancel the charge. If the refund is late, the Company adds late-payment compensation at the rate set by applicable law.",
           "subItems": []
         },
         {
-          "text": "7. When a refund is made, the tickets of that purchase are taken back. If tickets already used are also refunded, the balance may be shown below zero, and a new game cannot be started until the balance is made up. For refunds under Paragraph 4, Article 6-6 or Article 6-8, however, tickets already used are not deducted from the balance.",
+          "text": "7. When a refund is made, premium tickets are taken back in the number that corresponds to the amount refunded. If tickets already used are also refunded, the balance may be shown below zero, and a new game cannot be started with a premium ticket until the shortfall is made up. Ad tickets and trial tickets can still be used in that case. For refunds under Paragraph 4, Article 6-6 or Article 6-8, however, tickets already used are not deducted from the balance.",
           "subItems": []
         },
         {
@@ -259,7 +303,7 @@
     },
     {
       "heading": "Article 6-6 (Purchases by Minors)",
-      "content": "1. Where a minor buys game tickets without the consent of their legal representative, the minor or the legal representative may cancel the contract. The Company states this on the purchase screen.",
+      "content": "1. Where a minor buys premium tickets without the consent of their legal representative, the minor or the legal representative may cancel the contract. The Company states this on the purchase screen.",
       "items": [
         {
           "text": "2. Under the Korean Civil Act, cancellation may be restricted where the minor made the purchase with property that the legal representative had allowed them to dispose of, or where the minor used deception to make the Company believe that they were an adult or had the consent of their legal representative.",
@@ -269,18 +313,18 @@
     },
     {
       "heading": "Article 6-7 (End of Sales and of the Service)",
-      "content": "1. If the Company ends the paid service, it gives notice within the Service and notifies members individually by email or similar means at least 30 days before the end date, and stops selling game tickets from the date of the notice.",
+      "content": "1. If the Company ends the paid service, it gives notice within the Service and notifies members individually by email or similar means at least 30 days before the end date, and stops selling premium tickets from the date of the notice.",
       "items": [
         {
           "text": "2. Members may use their remaining game tickets until the end date.",
           "subItems": []
         },
         {
-          "text": "3. The Company refunds paid tickets that remain unused on the end date. For tickets paid for through the Apple App Store, the Company explains how to request a refund.",
+          "text": "3. The Company refunds premium tickets that remain unused on the end date. For tickets paid for through the Apple App Store, the Company explains how to request a refund.",
           "subItems": []
         },
         {
-          "text": "4. The Company accepts refund requests for a set period of at least 30 days after the end date, and states that period and how to make a request in the notice under Paragraph 1. Any right to a refund under applicable law continues after that period ends.",
+          "text": "4. The Company operates a channel for refund requests for a set period of at least 30 days after the end date, and states that period and how to make a request in the notice under Paragraph 1. Any right to a refund under applicable law continues after that period ends.",
           "subItems": []
         }
       ]
@@ -290,7 +334,7 @@
       "content": "1. Where a duplicate charge, payment error or similar issue causes a user to pay more than the amount due, the Company refunds the full excess by the same method as the payment. If that is not possible, the Company tells the user and refunds the amount by a method the user chooses. Article 6-5 applies where a user has chosen the wrong product.",
       "items": [
         {
-          "text": "2. Where tickets paid for were not supplied, or a game could not be played for a reason attributable to the Company such as a server failure, the user may choose to have the ticket provided again or to have the price of that ticket refunded. Other damage is compensated under Article 19.",
+          "text": "2. Where premium tickets were not supplied, or a game started with a premium ticket could not be played for a reason attributable to the Company such as a server failure, the user may choose to have the ticket provided again or to have the price of that ticket refunded. Where a game started with an ad ticket or a trial ticket could not be played for the same kind of reason, or where an ad ticket was not granted although the user watched the advertisement to the end, the Company provides that ticket again. Compensation for other damage is governed by Article 19.",
           "subItems": []
         },
         {
@@ -327,7 +371,7 @@
           "subItems": []
         },
         {
-          "text": "6. The Company processes location data only for the purpose of running games and providing game records and does not use location data for advertising. Data processed by advertising and analytics SDKs is governed by the Privacy Policy.",
+          "text": "6. The Company processes location data only for the purposes of running games, providing game records and providing the community service and does not use location data for advertising. Data processed by advertising and analytics SDKs is governed by the Privacy Policy.",
           "subItems": []
         },
         {
@@ -385,7 +429,7 @@
           "subItems": []
         },
         {
-          "text": "l. Solicit meetings unrelated to the Service's intended purpose, such as recruiting players for a game, or post or distribute another person's personal data learned through the community service without that person's consent",
+          "text": "l. Solicit meetings unrelated to the Service's intended purpose (such as recruiting players for a game), or post or distribute another person's personal data learned through the community service without that person's consent",
           "subItems": []
         },
         {
@@ -450,7 +494,7 @@
     },
     {
       "heading": "Article 9-2 (Community Service and Posts)",
-      "content": "1. The Company provides a community service (a board for finding players to play with, post chat, comments and community notifications) so that users can find and communicate with other players.",
+      "content": "1. The Company provides a community service (a recruitment board, post chat, comments and community notifications) so that users can find and communicate with other players.",
       "items": [
         {
           "text": "2. Copyright and other rights in a post belong to the user who created it. By publishing a post, however, the user grants the Company a licence to store, reproduce, modify, transmit to the public, display and distribute the post to the extent necessary to operate, improve and promote the Service.",
@@ -492,7 +536,7 @@
           "subItems": []
         },
         {
-          "text": "3. The Company is not liable for profits a user expected but failed to obtain through the Service, nor for damage arising from material obtained through the Service.",
+          "text": "3. Unless there is intent or negligence on the part of the Company, the Company is not liable for profits a user expected but failed to obtain through the Service, nor for damage arising from material obtained through the Service.",
           "subItems": []
         },
         {
@@ -534,7 +578,7 @@
           "subItems": []
         },
         {
-          "text": "g. Errors, inaccuracy or outages in third-party map services such as Google Maps",
+          "text": "g. Errors, inaccuracy or outages in third-party map services such as Mapbox and Google Maps",
           "subItems": []
         },
         {
@@ -696,11 +740,11 @@
       "content": "1. Unless there is intent or negligence on the part of the Company, the Company is not liable for problems arising from errors, outages or changes in third-party services such as social login, maps or push notifications.",
       "items": [
         {
-          "text": "2. The Company is not responsible for how third-party services handle personal data; the privacy policy of the service concerned applies.",
+          "text": "2. Personal data that a third-party service processes on its own account is governed by that service's privacy policy. Personal data whose processing the Company has outsourced is governed by the Company's Privacy Policy.",
           "subItems": []
         },
         {
-          "text": "3. The Company is not liable for restrictions on use of the Service arising from policy changes or service outages at the app stores (Google Play, App Store).",
+          "text": "3. Unless there is intent or negligence on the part of the Company, the Company is not liable for restrictions on use of the Service arising from policy changes or service outages at the app stores (Google Play, App Store). Refunds for the paid service are governed by Articles 6-5 to 6-8.",
           "subItems": []
         }
       ]
@@ -750,7 +794,7 @@
           "subItems": []
         },
         {
-          "text": "3. Where the Company receives a claim for damages, litigation or any other objection from a third party because of a user's unlawful act or breach of these Terms in using the Service, that user must indemnify the Company at their own responsibility and expense; if the Company is not so indemnified, the user must compensate all damage thereby caused to the Company.",
+          "text": "3. Where the Company receives a claim for damages, a lawsuit or a similar action from a third party because of a user's unlawful act or breach of these Terms in using the Service, the user compensates the Company for the resulting damage to the extent the user is responsible for it.",
           "subItems": []
         }
       ]
@@ -862,7 +906,7 @@
           "subItems": []
         },
         {
-          "text": "5. Paid service: nothing in Articles 6-3 to 6-8 limits any right of withdrawal, refund or remedy for faulty digital content that the user has under the mandatory law of their country of residence. A user residing in the European Economic Area or the United Kingdom may withdraw from the purchase of unused game tickets within 14 days of the purchase without giving a reason. The right of withdrawal is lost for a ticket used within that period only where the user has expressly asked for it to be used and has acknowledged that the right is lost by doing so.",
+          "text": "5. Paid service: nothing in Articles 6-3 to 6-8 limits any right of withdrawal, refund or remedy for faulty digital content that the user has under the mandatory law of their country of residence. A user residing in the European Economic Area or the United Kingdom may withdraw from the purchase of unused premium tickets within 14 days of the purchase without giving a reason. The right of withdrawal is lost for a ticket used within that period only where the user has expressly asked for it to be used and has acknowledged that the right is lost by doing so.",
           "subItems": []
         }
       ]
@@ -903,7 +947,7 @@
     },
     {
       "heading": "Supplementary Provisions",
-      "content": "These Terms take effect on June 29, 2026.\n\nThese amended Terms (adding the community service provisions and adjusting the liability standards) take effect on September 8, 2026.\n\nThese amended Terms (reflecting game record storage and team MVP selection features) take effect on October 23, 2026.\n\nThese amended Terms (adding the provisions on trial features such as the voice radio, and on reports and suggestions) take effect on November 30, 2026.\n\nThese amended Terms (changing the contact email address) take effect on December 26, 2026.\n\nThese amended Terms (adding the provisions on the paid game ticket service, and stating business information) take effect on February 15, 2027.\n\nThe Korean text of these Terms is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.\n\nContact: help@copsandrobbers.app",
+      "content": "These Terms take effect on June 29, 2026.\n\nThese amended Terms (adding the community service provisions and adjusting the liability standards) take effect on September 8, 2026.\n\nThese amended Terms (reflecting game record storage and team MVP selection features) take effect on October 23, 2026.\n\nThese amended Terms (adding the provisions on trial features such as the voice radio, and on reports and suggestions) take effect on November 30, 2026.\n\nThese amended Terms (changing the contact email address) take effect on December 26, 2026.\n\nThese amended Terms (changing the map service) take effect on January 6, 2027.\n\nThese amended Terms (adding the provisions on game tickets, revising the provisions on consent and liability and stating business information) take effect on February 15, 2027. The provisions on the purchase of premium tickets apply from the date on which the Company starts selling them.\n\nThe Korean text of these Terms is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.\n\nContact: help@copsandrobbers.app",
       "items": []
     }
   ]

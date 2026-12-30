@@ -3,21 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { SegmentedControl } from "@/components/admin/SegmentedControl";
 import { TrendChart } from "@/components/admin/metrics/TrendChart";
-import type { PostRow } from "@/lib/metrics/dashboard/data";
+import type { InstagramPost } from "@/lib/metrics/dashboard/instagram";
+import { standing } from "@/lib/metrics/dashboard/content";
 import { dailyGains, earlyShare, type PostMetric } from "@/lib/metrics/dashboard/posts";
 import { MIN_REACH, engagementOf, smallReach } from "@/lib/metrics/dashboard/engagement";
 import { Tooltip } from "@/components/admin/Tooltip";
-import { getAccessToken } from "@/lib/admin/auth/tokens";
-import { reissue } from "@/lib/admin/auth/session";
-
-/** 썸네일 주소. 인스타 이미지 주소는 며칠 뒤 만료돼서 열 때마다 서버에 묻는다(/api/admin/metrics/post-media) */
-async function fetchThumb(id: string): Promise<string | null> {
-  const send = () => fetch(`/api/admin/metrics/post-media?id=${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` } });
-  let res = await send();
-  if (res.status === 401 && (await reissue())) res = await send();
-  if (!res.ok) return null;
-  return ((await res.json().catch(() => ({}))) as { imageUrl?: string | null }).imageUrl ?? null;
-}
 
 /** 본 사람이 적은 게시물의 반응률 설명. 표와 상세 창의 툴팁이 같이 쓴다 */
 export function SmallReachNote({ reach }: { reach: number }) {
@@ -32,7 +22,7 @@ export function SmallReachNote({ reach }: { reach: number }) {
 }
 
 /**
- * 게시물 하나의 상세 (#145). 지표 화면의 게시물 표에서 줄을 누르면 오른쪽에서 열린다(폰에서는 아래에서).
+ * 게시물 하나의 상세 (#145). 지표 화면의 게시물을 누르면 오른쪽에서 열린다(폰에서는 아래에서).
  *
  * - 위: 어떤 게시물인지(썸네일, 피드/릴스, 올린 날, 캡션 첫 줄, 인스타에서 열기). 캡션 전문은 펼쳐 본다.
  *   게시물을 통째로 띄우는 인스타 임베드는 쓰지 않는다. 무겁고 추적 쿠키가 따라오며, 좁은 창에서 깨지거나 로그인 화면이 뜬다
@@ -58,24 +48,28 @@ const md = (ymd: string) => {
 };
 const seoulDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date(iso));
 
-export function PostDrawer({ post, onClose }: { post: PostRow; onClose: () => void }) {
+export function PostDrawer({
+  post,
+  all,
+  cover,
+  coverLoading,
+  onClose,
+  onCollab,
+}: {
+  post: InstagramPost;
+  /** 두 계정의 최근 게시물. 이 게시물이 보통보다 나은지 견준다 */
+  all: InstagramPost[];
+  cover: string | undefined;
+  coverLoading: boolean;
+  onClose: () => void;
+  /** 두 계정에 함께 올렸는지 저장한다. 못 했으면 이유를 돌려준다 */
+  onCollab: (on: boolean) => Promise<string | null>;
+}) {
   const isReel = post.productType === "REELS";
   // 릴스는 인스타가 프로필 방문을 주지 않는다
   const options = METRICS.filter((m) => !(isReel && m.value === "profileVisits"));
   const [metric, setMetric] = useState<PostMetric>("views");
   const closeRef = useRef<HTMLButtonElement>(null);
-  // 썸네일: undefined 는 받는 중, null 은 못 받음
-  const [thumb, setThumb] = useState<{ id: string; url: string | null } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    fetchThumb(post.id)
-      .then((url) => alive && setThumb({ id: post.id, url }))
-      .catch(() => alive && setThumb({ id: post.id, url: null }));
-    return () => {
-      alive = false;
-    };
-  }, [post.id]);
-  const thumbUrl = thumb?.id === post.id ? thumb.url : undefined;
   const postedDay = seoulDay(post.postedAt);
   const gains = dailyGains(post.series, metric);
   const early = earlyShare(post.series, postedDay, metric);
@@ -101,10 +95,21 @@ export function PostDrawer({ post, onClose }: { post: PostRow; onClose: () => vo
     ["반응률", er === null ? "-" : `${(er * 100).toFixed(1)}%`],
     ["공유", fmt(post.shares)],
     ["저장", fmt(post.saved)],
-    ["팔로우", fmt(post.follows)],
-    ["프로필 방문", fmt(post.profileVisits)],
-    ["링크 클릭", fmt(post.bioLinkClicks)],
+    // 릴스는 인스타가 팔로우, 프로필 방문, 링크 클릭을 주지 않아 빈칸 대신 반응을 나눠 보인다
+    ...((isReel
+      ? [
+          ["좋아요", fmt(post.likes)],
+          ["댓글", fmt(post.comments)],
+        ]
+      : [
+          ["팔로우", fmt(post.follows)],
+          ["프로필 방문", fmt(post.profileVisits)],
+          ["링크 클릭", fmt(post.bioLinkClicks)],
+        ]) as [string, string][]),
   ];
+  const usual = (signal: "hook" | "watch") => standing(all, post, signal)?.usual ?? null;
+  const usualHook = usual("hook");
+  const usualWatch = usual("watch");
 
   return (
     <>
@@ -123,12 +128,12 @@ export function PostDrawer({ post, onClose }: { post: PostRow; onClose: () => vo
             aria-label="인스타에서 게시물 보기"
             className="h-[90px] w-[72px] shrink-0 overflow-hidden rounded-lg bg-sd-gray-200"
           >
-            {thumbUrl ? (
+            {cover ? (
               // 인스타 CDN 주소는 날마다 바뀌고 서명이 붙어 next/image 최적화를 거치지 않는다
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={thumbUrl} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+              <img src={cover} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
             ) : (
-              <span className={`block h-full w-full ${thumbUrl === undefined ? "animate-pulse" : ""}`} />
+              <span className={`block h-full w-full ${coverLoading ? "animate-pulse" : ""}`} />
             )}
           </a>
           <div className="min-w-0 flex-1">
@@ -163,16 +168,26 @@ export function PostDrawer({ post, onClose }: { post: PostRow; onClose: () => vo
               <p className="mt-2 whitespace-pre-line break-words text-[13px] leading-relaxed text-sd-fg">{caption}</p>
             </details>
           ) : null}
+          <CollabSwitch key={post.id} on={post.collab} onChange={onCollab} />
+          {isReel && (post.skipRate !== null || post.avgWatchMs !== null) && (
+            <section className="mb-6">
+              <h3 className="text-[14px] font-bold text-sd-fg">얼마나 봤나요</h3>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <Hold label="처음 3초 안에 넘긴 비율" value={post.skipRate === null ? "-" : `${Math.round(post.skipRate)}%`} usual={usualHook === null ? null : `${Math.round(usualHook * 100)}%`} better={usualHook !== null && post.skipRate !== null ? usualHook - post.skipRate / 100 : 0} />
+                <Hold label="평균 시청 시간" value={post.avgWatchMs === null ? "-" : `${(post.avgWatchMs / 1000).toFixed(1)}초`} usual={usualWatch === null ? null : `${usualWatch.toFixed(1)}초`} better={usualWatch !== null && post.avgWatchMs !== null ? post.avgWatchMs / 1000 - usualWatch : 0} />
+              </div>
+            </section>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[14px] font-bold text-sd-fg">{metric === "reach" ? "하루에 새로 본 사람" : `하루에 늘어난 ${metricLabel}`}</h3>
             <SegmentedControl options={options} value={metric} onChange={setMetric} />
           </div>
           <div className="mt-4">
-            {gains.days.length === 0 ? (
+            {gains.days.length < 2 ? (
               <div className="rounded-xl bg-sd-fill px-4 py-6 text-center text-[13px] leading-relaxed text-sd-fg-muted">
                 기록이 쌓이는 중이에요.
                 <br />
-                매일 아침 누적 숫자를 찍어서, 이틀치가 모이면 하루에 늘어난 양을 그려요.
+                매일 아침 누적 숫자를 찍어서, 사흘치가 모이면 하루에 늘어난 양을 그려요.
                 {post.series[0] && <span className="mt-1 block text-sd-fg-subtle">{md(post.series[0].day)}부터 기록하고 있어요</span>}
               </div>
             ) : (
@@ -189,7 +204,7 @@ export function PostDrawer({ post, onClose }: { post: PostRow; onClose: () => vo
           </p>
 
           <h3 className="mt-6 text-[14px] font-bold text-sd-fg">지금까지 누적</h3>
-          <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-sd-line bg-sd-hairline sm:grid-cols-4">
+          <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-sd-line bg-sd-hairline sm:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2">
             {cells.map(([k, v]) => (
               <div key={k} className="bg-sd-surface px-3 py-3">
                 <dt className="text-[12px] text-sd-fg-muted">{k}</dt>
@@ -214,5 +229,60 @@ export function PostDrawer({ post, onClose }: { post: PostRow; onClose: () => vo
         </div>
       </div>
     </>
+  );
+}
+
+/** 릴스를 붙잡은 정도와 우리 릴스의 보통 값 */
+function Hold({ label, value, usual, better }: { label: string; value: string; usual: string | null; better: number }) {
+  return (
+    <div className="rounded-xl bg-sd-fill px-4 py-3">
+      <p className="text-[12px] text-sd-fg-muted">{label}</p>
+      <p className={`mt-0.5 text-[22px] font-bold ${usual !== null && better > 0 ? "text-chart-up" : "text-sd-fg"}`}>{value}</p>
+      {usual !== null && <p className="text-[12px] text-sd-fg-subtle">평소 {usual}</p>}
+    </div>
+  );
+}
+
+/** 공동 게시물 표시. 인스타가 상대 계정에는 알려 주지 않아 사람이 켠다 */
+function CollabSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => Promise<string | null> }) {
+  const [value, setValue] = useState(on);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toggle = async () => {
+    const next = !value;
+    setValue(next);
+    setBusy(true);
+    const failed = await onChange(next);
+    if (failed) setValue(!next);
+    setError(failed);
+    setBusy(false);
+  };
+  return (
+    <div className="mb-6 rounded-xl border border-sd-line px-4 py-3">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p id="collab-label" className="text-[14px] font-bold text-sd-fg">
+            두 계정에 함께 올린 게시물
+          </p>
+          <p className="mt-0.5 text-[12px] leading-relaxed text-sd-fg-muted">켜면 두 계정에 모두 표시돼요.</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={value}
+          aria-labelledby="collab-label"
+          disabled={busy}
+          onClick={toggle}
+          className={`relative h-7 w-12 shrink-0 rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:opacity-60 ${value ? "bg-accent" : "bg-sd-gray-300"}`}
+        >
+          <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${value ? "translate-x-5" : ""}`} />
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-[12px] text-sd-critical">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

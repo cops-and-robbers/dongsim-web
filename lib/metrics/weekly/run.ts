@@ -8,6 +8,7 @@
 import { sendDiscord } from "../discord.ts";
 import { db, selectAll } from "../db.ts";
 import { addDays, todayIn } from "../dates.ts";
+import { MAIN_ACCOUNT, hasAccountColumn } from "../instagram/accounts.ts";
 import { claimNotification, releaseNotification } from "../instagram/store.ts";
 import { buildWeeklyReport } from "./messages.ts";
 import { lastTwoWeeks, playWindow, shiftPt, weeklyNumbers, type WeeklyInput } from "./numbers.ts";
@@ -50,18 +51,19 @@ export async function runWeekly(opts: { dry: boolean; now?: Date; webhookUrl?: s
   )
     .then((rows) => rows.map((r) => ({ day: r.day, impressions: Number(r.impressions), clicks: Number(r.clicks), costWon: Number(r.cost_won) })))
     .catch(() => []);
+  // 인스타는 첫 계정만 센다. 다른 계정을 섞으면 지난주보다 늘어난 것처럼 보인다(instagram/accounts.ts)
+  const byAccount = await hasAccountColumn(client);
+  const main = <Q,>(q: Q): Q => (byAccount ? (q as unknown as { eq(column: string, value: string): Q }).eq("account", MAIN_ACCOUNT.key) : q);
   const [igDays, igPosts, ga4, sales, admob, play] = await Promise.all([
     selectAll<{ day: string; views: number | null; profile_views: number | null; website_clicks: number | null }>(
       (a, b) =>
-        client.from("instagram_account_daily").select("day, views, profile_views, website_clicks").gte("day", ptFrom).lte("day", to).order("day").range(a, b),
+        main(client.from("instagram_account_daily").select("day, views, profile_views, website_clicks")).gte("day", ptFrom).lte("day", to).order("day").range(a, b),
       "인스타 하루 지표 읽기",
     ),
     // 게시물은 한국 날짜로 나눈다. 앞뒤 하루씩 넉넉히 읽고 numbers 가 거른다
     selectAll<{ posted_at: string }>(
       (a, b) =>
-        client
-          .from("instagram_media")
-          .select("posted_at")
+        main(client.from("instagram_media").select("posted_at"))
           .gte("posted_at", `${addDays(from, -1)}T00:00:00Z`)
           .lte("posted_at", `${addDays(to, 1)}T23:59:59Z`)
           .order("posted_at")

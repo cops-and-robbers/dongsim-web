@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/admin/Button";
 import { Callout } from "@/components/admin/Callout";
 import { ErrorBlock, PageHeader, ScrollPage, SectionCard, EmptyBlock, SURFACE } from "@/components/admin/Parts";
@@ -11,7 +11,8 @@ import { TrendChart, type Marker } from "@/components/admin/metrics/TrendChart";
 import { DateRangePicker, type DayRange } from "@/components/admin/metrics/DateRangePicker";
 import { ScheduleList } from "@/components/admin/metrics/ScheduleList";
 import { LinksPanel } from "@/components/admin/metrics/LinksPanel";
-import { PostDrawer } from "@/components/admin/metrics/PostDrawer";
+import { InstagramTab, isInstagramView, type InstagramView } from "@/components/admin/metrics/InstagramTab";
+import { Cell, Cells, Delta, Group, MIN_SAMPLE, Note, RatioCell, Step, firstLine, fmt, md, pct, seoulDay } from "@/components/admin/metrics/cells";
 import { FunnelCard } from "@/components/admin/metrics/FunnelCard";
 import { countryName } from "@/components/admin/metrics/countryName";
 import { RetentionSection } from "@/components/admin/metrics/Retention";
@@ -22,12 +23,10 @@ import { CHANNELS } from "@/lib/metrics/channels";
 import { funnelByChannel } from "@/lib/metrics/funnel";
 import { getAccessToken } from "@/lib/admin/auth/tokens";
 import { reissue } from "@/lib/admin/auth/session";
-import type { Dashboard, DailyPoint, PostRow } from "@/lib/metrics/dashboard/data";
+import type { Dashboard, DailyPoint } from "@/lib/metrics/dashboard/data";
 import { SOURCE_OF } from "@/lib/metrics/dashboard/sources";
-import { MIN_REACH, engagementOf, smallReach } from "@/lib/metrics/dashboard/engagement";
-import { CarrotFillIcon, ChevronRightIcon } from "@/components/admin/icons";
+import { CarrotFillIcon } from "@/components/admin/icons";
 import { Tooltip } from "@/components/admin/Tooltip";
-import { SmallReachNote } from "@/components/admin/metrics/PostDrawer";
 import { compareParam, parseCompare, rangeLabel } from "@/lib/metrics/dashboard/calendar";
 import { CompareMenu } from "@/components/admin/metrics/CompareMenu";
 import { SearchTab } from "@/components/admin/metrics/SearchTab";
@@ -43,7 +42,7 @@ import type { Ratio, WeeklyNumbers } from "@/lib/metrics/weekly/numbers";
  *
  * 탭 다섯으로 나눈다. 매일 여는 사람은 요약만 보고, 맡은 일이 있는 사람은 그 탭으로 간다.
  * - 요약: 앱 첫 실행 큰 숫자, 모든 경로를 합친 흐름, 나라별 다운로드, 핵심 비율, 인스타그램에서 온 것, 이 기간 일정(넣고 고치기는 어드민 "일정", #302)
- * - 인스타그램: 계정 지표와 비율, 팔로워, 게시물별 숫자(정렬)
+ * - 인스타그램: 계정을 골라 보거나 두 계정을 함께 본다. 계정 지표, 다음 영상 전에 볼 것, 게시물. components/admin/metrics/InstagramTab.tsx
  * - 유입 경로: 채널별 방문과 전환율, 소스별 표
  * - 검색(#309): 구글에 색인된 페이지, 단계별 페이지 목록, 검색 실적과 검색어. components/admin/metrics/SearchTab.tsx
  * - 스토어: 전체 / App Store / Google Play 를 골라 본다(#147). 스토어 화면에서 설치까지, 나라별,
@@ -99,9 +98,6 @@ const STORES = [
 ] as const;
 type Store = (typeof STORES)[number]["value"];
 
-/** 비율의 분모가 이보다 작으면 참고용이라고 적는다 */
-const MIN_SAMPLE = 30;
-
 // 보고 있는 탭과 기간을 주소(?tab=, ?days= 또는 ?from=&to=)에 남겨, 링크를 보내면 같은 화면이 열린다.
 // 주소는 바깥 값이라 useSyncExternalStore 로 읽고, 바꿀 때 직접 알린다
 const URL_EVENT = "admin-metrics-url";
@@ -132,17 +128,7 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 // 고를 수 있는 가장 이른 날. 수집을 시작한 날(App Store 판매, GA4 웹 2026-04-01)
 const MIN_DAY = "2026-04-01";
 
-const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
-const md = (ymd: string | null) => {
-  if (!ymd) return "-";
-  const [, m, d] = ymd.split("-").map(Number);
-  return `${m}월 ${d}일`;
-};
-const seoulDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date(iso));
-const firstLine = (caption: string | null) => caption?.split(/\r?\n/).find((l) => l.trim())?.trim() ?? "(캡션 없음)";
 const usd = (micros: number) => `$${(micros / 1e6).toFixed(2)}`;
-const rate = (r: Ratio) => (r.den > 0 ? r.num / r.den : null);
-const pct = (v: number | null, digits = 1) => (v === null ? "-" : `${(v * 100).toFixed(digits)}%`);
 
 async function authedFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const send = () =>
@@ -216,6 +202,7 @@ export default function MetricsPage() {
   // 물어보기 패널(#163)도 주소(?ask=1)에 남긴다. 예전 물어보기 탭 주소(?tab=ask)로 들어와도 패널로 연다
   const askOpen = params.get("ask") === "1" || tabParam === "ask";
   const setAsk = (open: boolean) => setParams({ ask: open ? "1" : null, ...(tabParam === "ask" && { tab: null }) });
+  const igParam = params.get("ig");
   const storeParam = params.get("store");
   const store: Store = STORES.some((x) => x.value === storeParam) ? (storeParam as Store) : "all";
   const from = params.get("from");
@@ -357,6 +344,9 @@ export default function MetricsPage() {
                 compare={compare}
                 tab={tab}
                 store={store}
+                igView={isInstagramView(igParam) ? igParam : "ko"}
+                onIgView={(v) => setParams({ ig: v === "ko" ? null : v })}
+                onChanged={reload}
                 onStore={(v) => setParams({ store: v === "all" ? null : v })}
                 yesterday={yesterday}
                 onCompareEvent={(day) => {
@@ -381,184 +371,6 @@ export default function MetricsPage() {
   );
 }
 
-/**
- * 이전 기간과의 차이. 화살표와 색을 같이 쓴다(색만으로 뜻을 전하지 않는다).
- * 좋아진 쪽은 초록, 나빠진 쪽은 빨강 대신 회색(Polaris). good 이 "down" 이면(삭제 비율처럼) 줄어든 게 좋은 것이다.
- * 개수는 이전 기간이 20 이상일 때만 비율을 붙인다. 작은 숫자에서 3 → 6 이 "+100%"로 부풀려 보이기 때문이다.
- */
-function Delta({
-  now,
-  before,
-  size = "sm",
-  good = "up",
-  points = false,
-}: {
-  now: number;
-  before: number;
-  size?: "sm" | "md";
-  good?: "up" | "down";
-  /** 비율끼리의 차이(%p)로 적는다. now, before 는 0~1 */
-  points?: boolean;
-}) {
-  const cmp = useCompare();
-  const diff = points ? (now - before) * 100 : Math.round(now - before);
-  const text = size === "md" ? "text-[14px]" : "text-[12px]";
-  if (points ? Math.abs(diff) < 0.05 : diff === 0) return <span className={`${text} font-semibold text-sd-fg-subtle`}>{cmp.word}과 같아요</span>;
-  const up = diff > 0;
-  const better = good === "up" ? up : !up;
-  const amount = points ? `${Math.abs(diff).toFixed(1)}%p` : fmt(Math.abs(diff));
-  const pctPart = !points && before >= 20 ? ` (${up ? "+" : "-"}${Math.round((Math.abs(diff) / before) * 100)}%)` : "";
-  return (
-    <span className={`inline-flex items-center gap-0.5 ${text} font-bold tabular-nums ${better ? "text-chart-up" : "text-sd-fg-muted"}`}>
-      <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${up ? "" : "rotate-180"}`} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M12 19V6M6 12l6-6 6 6" />
-      </svg>
-      <span className="sr-only">{up ? "늘어남" : "줄어듦"}</span>
-      {amount}
-      {pctPart}
-    </span>
-  );
-}
-
-/**
- * 개수 칸. 이전 기간 중에 그 소스를 아직 모으기 전인 날이 있으면(noPrev) 이전 기간 합이 작게 나와
- * 크게 늘어난 것처럼 보인다. 그때는 증감을 숨기고 "이전 기간 숫자 없음"이라고 적는다
- */
-function Step({
-  label,
-  now,
-  before,
-  sub,
-  unit = "",
-  noPrev = false,
-  none = false,
-  good = "up",
-}: {
-  label: string;
-  now: number;
-  before: number;
-  sub?: string;
-  /** 숫자 뒤에 붙는 단위(판 등). 없으면 숫자만 */
-  unit?: string;
-  noPrev?: boolean;
-  /** 이 기간 전체가 그 소스를 모으기 전이면 0 이 아니라 "-" 로 보인다 */
-  none?: boolean;
-  /** 삭제처럼 줄어야 좋은 숫자면 "down" */
-  good?: "up" | "down";
-}) {
-  const cmp = useCompare();
-  if (none) return <Cell label={label} value="-" lines={["이 기간엔 숫자가 없어요"]} />;
-  return (
-    <div className="flex flex-col gap-1 bg-sd-surface px-4 py-4">
-      <span className="text-[13px] font-medium text-sd-fg-muted">{label}</span>
-      {/* 큰 숫자는 비례 숫자로 둔다. 고정폭(tabular)은 121 처럼 듬성해 보인다 */}
-      <span className="text-[24px] font-bold leading-tight text-sd-fg">
-        {fmt(now)}
-        {unit && <span className="ml-0.5 text-[15px] font-semibold text-sd-fg-muted">{unit}</span>}
-      </span>
-      {/* 비교를 껐으면 증감과 비교 줄을 숨기고 덧붙이는 설명(sub)만 남긴다 */}
-      {!cmp.on ? (
-        sub && <span className="text-[12px] text-sd-fg-subtle">{sub}</span>
-      ) : noPrev ? (
-        <span className="text-[12px] text-sd-fg-subtle">
-          {cmp.word} 숫자 없음{sub ? `, ${sub}` : ""}
-        </span>
-      ) : (
-        <>
-          <Delta now={now} before={before} good={good} />
-          <span className="text-[12px] text-sd-fg-subtle tabular-nums">
-            {cmp.word} {fmt(before)}
-            {unit}
-            {sub ? `, ${sub}` : ""}
-          </span>
-        </>
-      )}
-    </div>
-  );
-}
-
-/**
- * 비율 칸. 분자와 분모를 같이 적어 무엇을 나눴는지 보인다. 분모가 적으면 참고용이라고 적고 증감을 숨긴다
- */
-function RatioCell({
-  label,
-  now,
-  before,
-  of,
-  good = "up",
-  noPrev = false,
-}: {
-  label: string;
-  now: Ratio;
-  before?: Ratio;
-  /** "99 / 459" 옆에 붙는 설명. 예: "방문 중 버튼 클릭" */
-  of: string;
-  good?: "up" | "down";
-  noPrev?: boolean;
-}) {
-  const v = rate(now);
-  const small = now.den < MIN_SAMPLE;
-  const b = before ? rate(before) : null;
-  const cmp = useCompare();
-  const comparable = cmp.on && !noPrev && !small && !!before && before.den >= MIN_SAMPLE && b !== null && v !== null;
-  return (
-    <div className="flex flex-col gap-1 bg-sd-surface px-4 py-4">
-      <span className="text-[13px] font-medium text-sd-fg-muted">{label}</span>
-      <span className={`text-[24px] font-bold leading-tight ${small ? "text-sd-fg-muted" : "text-sd-fg"}`}>{pct(v)}</span>
-      {comparable && <Delta now={v as number} before={b as number} points good={good} />}
-      <span className="text-[12px] text-sd-fg-subtle tabular-nums">
-        {fmt(now.num)} / {fmt(now.den)}, {of}
-      </span>
-      {small && now.den > 0 && <span className="text-[12px] text-sd-fg-subtle">숫자가 적어 참고만 해요</span>}
-      {comparable && (
-        <span className="text-[12px] text-sd-fg-subtle tabular-nums">
-          {cmp.word} {pct(b)}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function Cell({ label, value, lines }: { label: string; value: string; lines: string[] }) {
-  return (
-    <div className="flex flex-col gap-1 bg-sd-surface px-4 py-4">
-      <span className="text-[13px] font-medium text-sd-fg-muted">{label}</span>
-      <span className="text-[24px] font-bold leading-tight text-sd-fg">{value}</span>
-      {lines.map((l) => (
-        <span key={l} className="text-[12px] text-sd-fg-subtle tabular-nums">
-          {l}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** 칸 묶음. 칸 수에 맞춰 줄을 나눈다(5칸이면 넓은 화면에서 한 줄) */
-function Cells({ children, cols = 4 }: { children: ReactNode; cols?: 2 | 3 | 4 | 5 }) {
-  const wide = cols === 5 ? "sm:grid-cols-3 lg:grid-cols-5" : cols === 3 ? "sm:grid-cols-3" : cols === 2 ? "sm:grid-cols-2" : "sm:grid-cols-4";
-  return <div className={`grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-sd-line bg-sd-hairline ${wide}`}>{children}</div>;
-}
-
-/** 탭 안의 묶음 제목. 무엇을 묻는 묶음인지 한 줄로 */
-function Group({ title, icon, note, children }: { title: string; icon?: ReactNode; note?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <div>
-        <h2 className="flex items-center gap-1.5 text-[16px] font-bold text-sd-fg">
-          {icon}
-          {title}
-        </h2>
-        {note && <p className="mt-1 text-[12px] leading-relaxed text-sd-fg-subtle">{note}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-const Note = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <p className={`text-[12px] leading-relaxed text-sd-fg-subtle ${className}`}>{children}</p>
-);
-
 /** 어제까지 숫자가 안 들어온 소스. 그 뒤 날짜는 차트에서 비어 보이니 맨 위에 알린다 */
 function lagging(d: Dashboard): string[] {
   const names: [keyof Dashboard["freshness"], string][] = [
@@ -579,6 +391,9 @@ function MetricsBody({
   tab,
   store,
   onStore,
+  igView,
+  onIgView,
+  onChanged,
   yesterday,
   onCompareEvent,
   onOpenCountries,
@@ -588,6 +403,11 @@ function MetricsBody({
   tab: Tab;
   store: Store;
   onStore: (s: Store) => void;
+  /** 인스타그램 탭에서 고른 계정 */
+  igView: InstagramView;
+  onIgView: (v: InstagramView) => void;
+  /** 저장한 뒤 숫자를 다시 받는다 */
+  onChanged: () => void;
   yesterday: string;
   onCompareEvent: (day: string) => void;
   /** 요약 탭 나라 카드에서 스토어 탭(전체)으로 */
@@ -780,42 +600,27 @@ function MetricsBody({
       )}
 
       {tab === "instagram" && (
-        <>
-          <Group title="계정" note={partial("instagram") ? `인스타그램 계정 숫자는 ${md(d.since.instagram)}부터 있어요. 그 앞은 차트에서 비어 있어요.` : undefined}>
-            <Cells>
-              <Step label="조회수" now={c.instagram.views} before={p.instagram.views} noPrev={noPrev("instagram")} none={none("instagram")} />
-              <Step label="프로필 방문" now={c.instagram.profileViews} before={p.instagram.profileViews} noPrev={noPrev("instagram")} none={none("instagram")} />
-              <Step label="프로필 링크 클릭" now={c.instagram.linkClicks} before={p.instagram.linkClicks} noPrev={noPrev("instagram")} none={none("instagram")} />
-              <FollowerCell d={d} />
-            </Cells>
-            <Cells cols={3}>
-              <RatioCell
-                label="프로필 방문률"
-                now={{ num: c.instagram.profileViews, den: c.instagram.views }}
-                before={{ num: p.instagram.profileViews, den: p.instagram.views }}
-                of="조회수 중 프로필 방문"
-                noPrev={noPrev("instagram")}
-              />
-              <RatioCell
-                label="링크 클릭률"
-                now={{ num: c.instagram.linkClicks, den: c.instagram.profileViews }}
-                before={{ num: p.instagram.linkClicks, den: p.instagram.profileViews }}
-                of="프로필 방문 중 링크 클릭"
-                noPrev={noPrev("instagram")}
-              />
-              <Step label="새 게시물" now={c.instagram.posts} before={p.instagram.posts} />
-            </Cells>
-          </Group>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <FadeIn delay={0.04}>{chart("조회수", "igViews", "회", "조회수")}</FadeIn>
-            <FadeIn delay={0.08}>{chart("프로필 방문", "igProfileViews", "회", "프로필 방문")}</FadeIn>
-            <FadeIn delay={0.12}>{chart("프로필 링크 클릭", "igLinkClicks", "회", "링크 클릭")}</FadeIn>
-            <FadeIn delay={0.16}>{chart("인스타에서 온 사이트 방문", "webFromInstagram", "회", "사이트 방문")}</FadeIn>
-          </div>
-          <FadeIn>
-            <PostsTable posts={d.posts} />
-          </FadeIn>
-        </>
+        <InstagramTab
+          d={d}
+          compare={compare}
+          view={igView}
+          onView={onIgView}
+          onCollab={async (id, on) => {
+            const res = await authedFetch("/api/admin/metrics/instagram-collab", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, collab: on }) }).catch(() => null);
+            if (res?.ok) {
+              onChanged();
+              return null;
+            }
+            const body = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+            return body?.error ?? "저장하지 못했어요. 다시 시도해 주세요.";
+          }}
+          siteChart={
+            <SectionCard title="인스타에서 온 사이트 방문">
+              <TrendChart days={days} series={[{ label: "사이트 방문", values: col("webFromInstagram") }]} previous={prev("webFromInstagram")} markers={markers} unit="회" />
+              <Note className="mt-3">두 계정에서 온 방문을 합친 숫자예요.</Note>
+            </SectionCard>
+          }
+        />
       )}
 
       {tab === "traffic" && (
@@ -1307,25 +1112,6 @@ function TestDeviceNote({ n }: { n: number }) {
   );
 }
 
-function FollowerCell({ d }: { d: Dashboard }) {
-  const f = d.followers;
-  if (!f) return <Cell label="팔로워" value="-" lines={["아직 기록이 없어요. 매일 아침 수집 때부터 쌓여요"]} />;
-  return (
-    <div className="flex flex-col gap-1 bg-sd-surface px-4 py-4">
-      <span className="text-[13px] font-medium text-sd-fg-muted">팔로워</span>
-      <span className="text-[24px] font-bold leading-tight text-sd-fg">{fmt(f.now)}</span>
-      {f.change !== null && f.changeFrom ? (
-        <>
-          {f.change === 0 ? <span className="text-[12px] font-semibold text-sd-fg-subtle">변화 없음</span> : <Delta now={f.change} before={0} />}
-          <span className="text-[12px] text-sd-fg-subtle">{md(f.changeFrom)} 아침 기록보다</span>
-        </>
-      ) : (
-        <span className="text-[12px] text-sd-fg-subtle">{md(f.nowDay)}부터 기록하고 있어요</span>
-      )}
-    </div>
-  );
-}
-
 /** 나라별 최초 설치. 두 스토어 합이면 어느 스토어 몫인지는 툴팁으로 */
 function CountryCell({ d, source = "all" }: { d: Dashboard; source?: "all" | "play" }) {
   const n = (x: Dashboard["countries"][number]) => (source === "play" ? x.play : x.appStore + x.play);
@@ -1579,120 +1365,6 @@ function ChannelTable({ d }: { d: Dashboard }) {
         처음 연 날부터 7일 안에 게임한 사람을 세요. 우리 다운로드 링크를 거쳐 Play 스토어에서 받은 사람만 그 채널로 세요. 인스타나 당근을 보고 스토어에서
         직접 검색해 받은 사람은 어디서 왔는지 알 수 없어서, 인스타, 당근 같은 채널의 첫 실행과 첫 판은 실제보다 적게 보여요.
       </Note>
-    </SectionCard>
-  );
-}
-
-type SortKey = "postedAt" | "views" | "reach" | "engagement" | "shares";
-
-/**
- * 게시물 표. 머리 칸을 누르면 그 숫자로 정렬해 "어느 콘텐츠가 반응을 얻었나"를 바로 본다.
- * 줄(또는 캡션)을 누르면 그 게시물의 날짜별 추세가 옆에서 열린다(PostDrawer)
- */
-function PostsTable({ posts }: { posts: PostRow[] }) {
-  const [sort, setSort] = useState<SortKey>("postedAt");
-  const [openId, setOpenId] = useState<string | null>(null);
-  const open = posts.find((p) => p.id === openId) ?? null;
-  const close = () => {
-    const id = openId;
-    setOpenId(null);
-    // 닫으면 눌렀던 게시물로 초점을 돌려 키보드로 이어서 볼 수 있게
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-post="${id}"]`)?.focus());
-  };
-  const value = (p: PostRow): number =>
-    sort === "postedAt" ? new Date(p.postedAt).getTime() : sort === "engagement" ? (engagementOf(p) ?? -1) : (p[sort] ?? -1);
-  const rows = [...posts].sort((a, b) => value(b) - value(a));
-  const head = (key: SortKey, label: string, right = true) => (
-    <Th className={`whitespace-nowrap ${right ? "text-right" : ""}`} aria-sort={sort === key ? "descending" : "none"}>
-      <button
-        type="button"
-        onClick={() => setSort(key)}
-        className={`inline-flex items-center gap-1 rounded transition-colors hover:text-sd-fg ${sort === key ? "font-bold text-sd-fg" : ""}`}
-      >
-        {label}
-        <span aria-hidden className={sort === key ? "" : "opacity-0"}>
-          ↓
-        </span>
-      </button>
-    </Th>
-  );
-  return (
-    <SectionCard title="이 기간에 올린 게시물" flush>
-      {posts.length === 0 ? (
-        <EmptyBlock title="이 기간에 올린 게시물이 없어요" />
-      ) : (
-        <Table
-          head={
-            <>
-              {head("postedAt", "올린 날", false)}
-              <Th className="whitespace-nowrap">게시물</Th>
-              {head("views", "조회수")}
-              {head("reach", "본 사람")}
-              {head("engagement", "반응률")}
-              {head("shares", "공유")}
-              <Th className="whitespace-nowrap text-right">저장</Th>
-              <Th className="whitespace-nowrap text-right">프로필 방문</Th>
-              <Th className="whitespace-nowrap text-right">링크 클릭</Th>
-              <Th className="w-8">
-                <span className="sr-only">상세</span>
-              </Th>
-            </>
-          }
-        >
-          {rows.map((post, i) => {
-            const er = engagementOf(post);
-            return (
-              <Tr key={post.id} index={i} onActivate={() => setOpenId(post.id)}>
-                <Td className="whitespace-nowrap tabular-nums">{md(seoulDay(post.postedAt))}</Td>
-                <Td className="max-w-[260px]">
-                  <button
-                    type="button"
-                    data-post={post.id}
-                    onClick={() => setOpenId(post.id)}
-                    className="block w-full truncate rounded text-left text-sd-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-label={`${firstLine(post.caption)} 상세 보기`}
-                  >
-                    <span className="mr-1.5 text-sd-fg-subtle">{post.productType === "REELS" ? "릴스" : "피드"}</span>
-                    {firstLine(post.caption)}
-                  </button>
-                </Td>
-                {[post.views, post.reach].map((v, k) => (
-                  <Td key={k} className="text-right tabular-nums">
-                    {v === null ? "-" : fmt(v)}
-                  </Td>
-                ))}
-                <Td className="text-right tabular-nums">
-                  {er === null ? (
-                    "-"
-                  ) : smallReach(post) ? (
-                    // 글자를 덧붙이지 않고 흐린 색으로만 구분한다. 이유는 마우스를 올리면 보이고, 화면 읽기 프로그램에는 글로 읽어 준다
-                    <Tooltip content={<SmallReachNote reach={post.reach ?? 0} />} className="text-sd-fg-subtle tabular-nums">
-                      {pct(er)}
-                    </Tooltip>
-                  ) : (
-                    pct(er)
-                  )}
-                </Td>
-                {[post.shares, post.saved, post.profileVisits, post.bioLinkClicks].map((v, k) => (
-                  <Td key={`b${k}`} className="text-right tabular-nums">
-                    {v === null ? "-" : fmt(v)}
-                  </Td>
-                ))}
-                {/* 줄을 누르면 상세가 열린다는 표시 */}
-                <Td className="w-8 pl-0 text-sd-fg-subtle">
-                  <ChevronRightIcon className="h-4 w-4" />
-                </Td>
-              </Tr>
-            );
-          })}
-        </Table>
-      )}
-      <Note className="px-5 py-3">
-        게시물을 누르면 날짜별 추세가 열려요. 숫자는 올린 날부터 지금까지 더한 값이에요. 본 사람은 게시물을 한 번이라도 본 계정 수예요(인스타그램의
-        도달). 반응률은 본 사람 중 좋아요, 댓글, 저장, 공유를 한 비율이라 적게 퍼진 게시물일수록 높게 나와요. 본 사람이 {MIN_REACH}명보다 적은 게시물은 몇 명만
-        반응해도 크게 뛰어서 흐리게 보여요. 흐린 숫자에 마우스를 올리거나 누르면 이유가 나와요. 릴스는 인스타그램이 프로필 방문과 링크 클릭을 주지 않아 비어 있어요.
-      </Note>
-      {open && <PostDrawer post={open} onClose={close} />}
     </SectionCard>
   );
 }

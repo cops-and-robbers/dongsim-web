@@ -7,6 +7,7 @@
  *   2. 게시물 목록과 게시물마다 누적값을 받아 오늘 날짜로 저장
  *   3. 계정 하루 지표 저장 (처음이면 28일치, 이후엔 최근 며칠을 다시)
  *   4. 게시물 리포트, 급상승 알림을 골라 보낸다 (dry 면 보내지 않고 내용만 돌려준다)
+ *   5. 나머지 계정(accounts.ts)도 1~3 만 한다. 디스코드로는 보내지 않는다. 여기서 막혀도 첫 계정에는 영향이 없다
  *
  * 저장은 dry 여도 한다. 같은 날 다시 돌면 덮어쓰는 값이라 미리보기가 기록을
  * 어지럽히지 않고, 오히려 하루를 빠뜨리지 않게 해 준다.
@@ -14,11 +15,13 @@
 
 import { createHash } from "node:crypto";
 import { sendDiscord } from "../discord.ts";
+import { INSTAGRAM_ACCOUNTS, MAIN_ACCOUNT, type InstagramAccount, type InstagramAccountInfo } from "./accounts.ts";
 import {
   fetchAccountDays,
   fetchAllMedia,
   fetchFollowers,
   fetchMediaMetrics,
+  fetchUsername,
   refreshToken,
 } from "./api.ts";
 import { buildPostReport, buildSpikeAlert } from "./messages.ts";
@@ -39,7 +42,7 @@ import {
   writeToken,
   type Snapshot,
 } from "./store.ts";
-import type { AccountDay, MediaWithLatest } from "./types.ts";
+import type { AccountDay, Media, MediaWithLatest } from "./types.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const DAY = 86_400_000;
@@ -75,6 +78,8 @@ export type RunResult = {
   /** error 는 만료가 가까운데 연장이 안 될 때만. 사람이 새 토큰을 넣어야 한다 */
   token: { refreshed: boolean; expiresAt: string | null; error: string | null };
   notifications: NotificationResult[];
+  /** 두 번째 계정부터. off 는 토큰을 아직 안 넣은 계정 */
+  others: { account: InstagramAccount; status: "ok" | "off" | "failed"; media: number; accountDays: number; error: string | null; warnings: string[] }[];
   warnings: string[];
 };
 
@@ -90,13 +95,14 @@ function addDays(ymd: string, days: number): string {
 
 async function ensureToken(
   client: SupabaseClient,
+  account: InstagramAccountInfo,
   now: Date,
   warnings: string[],
 ): Promise<{ token: string; refreshed: boolean; expiresAt: string | null; fatal: string | null }> {
-  const envToken = process.env.INSTAGRAM_ACCESS_TOKEN?.trim();
+  const envToken = process.env[account.env]?.trim();
   const envHash = envToken ? createHash("sha256").update(envToken).digest("hex") : null;
 
-  let stored = await readToken(client, "instagram");
+  let stored = await readToken(client, account.provider);
 
   /*
     처음이거나, 사람이 토큰을 새로 발급해 환경변수를 바꿨으면 그 토큰을 받아들인다.
@@ -114,16 +120,16 @@ async function ensureToken(
       refreshedAt: new Date(0).toISOString(),
       seedHash: envHash,
     };
-    await writeToken(client, "instagram", stored);
+    await writeToken(client, account.provider, stored);
   }
-  if (!stored) throw new Error("인스타 토큰이 없어요. INSTAGRAM_ACCESS_TOKEN 환경변수를 넣어 주세요");
+  if (!stored) throw new Error(`인스타 토큰이 없어요. ${account.env} 환경변수를 넣어 주세요`);
 
   if (now.getTime() - new Date(stored.refreshedAt).getTime() < REFRESH_EVERY_MS) {
     return { token: stored.accessToken, refreshed: false, expiresAt: stored.expiresAt, fatal: null };
   }
   try {
     const next = await refreshToken(stored.accessToken);
-    await writeToken(client, "instagram", {
+    await writeToken(client, account.provider, {
       accessToken: next.token,
       expiresAt: next.expiresAt,
       refreshedAt: now.toISOString(),
@@ -172,21 +178,22 @@ function historyByMedia(snapshots: Snapshot[]): Map<string, Snapshot[]> {
   return map;
 }
 
-export async function runInstagramReport(opts: { dry: boolean; now?: Date; webhookUrl?: string }): Promise<RunResult> {
-  const now = opts.now ?? new Date();
-  const client = db();
-  const warnings: string[] = [];
-  const capturedOn = seoulYmd(now);
-  const webhookUrl = opts.webhookUrl ?? process.env.DISCORD_INSTAGRAM_WEBHOOK_URL;
-  if (!opts.dry && !webhookUrl) throw new Error("DISCORD_INSTAGRAM_WEBHOOK_URL 환경변수가 없어요");
+type Collected = {
+  media: Media[];
+  snapshots: Snapshot[];
+  snapshotFailures: RunResult["snapshotFailures"];
+  accountDays: AccountDay[];
+  accountError: string | null;
+};
 
-  // 1. 토큰
-  const token = await ensureToken(client, now, warnings);
+/** 계정 하나의 게시물, 누적값, 계정 하루 지표, 팔로워 수를 받아 저장한다 */
+async function collect(client: SupabaseClient, account: InstagramAccount, token: string, now: Date, warnings: string[]): Promise<Collected> {
+  const capturedOn = seoulYmd(now);
 
   // 2. 게시물과 누적값
-  const media = await fetchAllMedia(token.token);
-  await upsertMedia(client, media);
-  const settled = await mapLimit(media, 4, (m) => fetchMediaMetrics(m, token.token));
+  const media = await fetchAllMedia(token);
+  await upsertMedia(client, account, media);
+  const settled = await mapLimit(media, 4, (m) => fetchMediaMetrics(m, token));
   const snapshots: Snapshot[] = [];
   const snapshotFailures: RunResult["snapshotFailures"] = [];
   settled.forEach((r, i) => {
@@ -203,7 +210,7 @@ export async function runInstagramReport(opts: { dry: boolean; now?: Date; webho
 
   // 3. 계정 하루 지표. 인스타는 지난 며칠 값을 늦게 고친다(2026-10-06 대조: 4주 조회수가 9회 늘어 있었다).
   //    그래서 최근 7일을 매번 다시 받는다
-  const lastDay = await latestAccountDay(client);
+  const lastDay = await latestAccountDay(client, account);
   // 인스타는 30일 범위까지만 준다. api.ts 가 경계용으로 하루를 더 앞에서 받으므로 28일로 둔다
   const floor = now.getTime() - 28 * DAY;
   const since = new Date(Math.max(floor, lastDay ? new Date(`${lastDay}T00:00:00Z`).getTime() - 7 * DAY : floor));
@@ -211,23 +218,76 @@ export async function runInstagramReport(opts: { dry: boolean; now?: Date; webho
   let accountDays: AccountDay[] = [];
   let accountError: string | null = null;
   try {
-    accountDays = await fetchAccountDays(token.token, since, now);
-    await upsertAccountDays(client, accountDays);
+    accountDays = await fetchAccountDays(token, since, now);
+    await upsertAccountDays(client, account, accountDays);
   } catch (e) {
     accountError = e instanceof Error ? e.message : String(e);
   }
   // 팔로워 수. 지표 화면이 날마다의 차이로 증감을 센다. 실패해도 리포트는 막지 않고 경고로만 남긴다
   // (테이블은 0004 마이그레이션. 아직 안 만들었으면 여기서 실패한다)
   try {
-    await upsertFollowers(client, capturedOn, await fetchFollowers(token.token));
+    await upsertFollowers(client, account, capturedOn, await fetchFollowers(token));
   } catch (e) {
     warnings.push(`팔로워 수 저장 실패: ${e instanceof Error ? e.message : String(e)}`);
   }
+  return { media, snapshots, snapshotFailures, accountDays, accountError };
+}
+
+/** 두 번째 계정부터. 무엇이 잘못돼도 던지지 않고 결과로 돌려준다 */
+async function collectOther(client: SupabaseClient, account: InstagramAccountInfo, now: Date): Promise<RunResult["others"][number]> {
+  const base = { account: account.key, media: 0, accountDays: 0, error: null, warnings: [] as string[] };
+  try {
+    if (!process.env[account.env]?.trim() && !(await readToken(client, account.provider))) return { ...base, status: "off" };
+    const token = await ensureToken(client, account, now, base.warnings);
+    const username = await fetchUsername(token.token);
+    if (username !== account.handle) {
+      throw new Error(`${account.env} 가 ${account.handle} 이 아니라 ${username} 계정의 토큰이에요. 숫자가 섞이지 않게 모으지 않았어요`);
+    }
+    const r = await collect(client, account.key, token.token, now, base.warnings);
+    if (r.snapshotFailures.length) base.warnings.push(`게시물 ${r.snapshotFailures.length}개 숫자를 못 받았어요`);
+    const allFailed = r.media.length > 0 && r.snapshots.length === 0;
+    const error = token.fatal ?? r.accountError ?? (allFailed ? "게시물 숫자를 하나도 못 받았어요" : null);
+    return { ...base, status: error ? "failed" : "ok", media: r.media.length, accountDays: r.accountDays.length, error };
+  } catch (e) {
+    return { ...base, status: "failed", error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export async function runInstagramReport(opts: { dry: boolean; now?: Date; webhookUrl?: string }): Promise<RunResult> {
+  const now = opts.now ?? new Date();
+  const client = db();
+  const collectOthers = async () => {
+    const out: RunResult["others"] = [];
+    for (const a of INSTAGRAM_ACCOUNTS.filter((x) => x.key !== MAIN_ACCOUNT.key)) out.push(await collectOther(client, a, now));
+    return out;
+  };
+  let main: Omit<RunResult, "others">;
+  try {
+    main = await runMain(client, now, opts);
+  } catch (e) {
+    // 첫 계정이 통째로 막힌 날도 나머지 계정의 하루는 남긴다. 찍지 않은 날은 되살릴 수 없다
+    await collectOthers();
+    throw e;
+  }
+  const others = await collectOthers();
+  return { ...main, ok: main.ok && others.every((o) => o.status !== "failed"), others };
+}
+
+async function runMain(client: SupabaseClient, now: Date, opts: { dry: boolean; webhookUrl?: string }): Promise<Omit<RunResult, "others">> {
+  const warnings: string[] = [];
+  const capturedOn = seoulYmd(now);
+  const account = MAIN_ACCOUNT.key;
+  const webhookUrl = opts.webhookUrl ?? process.env.DISCORD_INSTAGRAM_WEBHOOK_URL;
+  if (!opts.dry && !webhookUrl) throw new Error("DISCORD_INSTAGRAM_WEBHOOK_URL 환경변수가 없어요");
+
+  // 1. 토큰
+  const token = await ensureToken(client, MAIN_ACCOUNT, now, warnings);
+  const { media, snapshots, snapshotFailures, accountDays, accountError } = await collect(client, account, token.token, now, warnings);
 
   // 4. 무엇을 보낼지
   // 나흘이면 급상승 하루(알림 이틀 전에 시작)를 덮는 기록까지 들어온다.
   // Supabase 는 한 번에 1,000줄까지 주므로 범위를 넓히면 게시물 수와 함께 따져 봐야 한다
-  const history = historyByMedia(await recentSnapshots(client, addDays(capturedOn, -4)));
+  const history = historyByMedia(await recentSnapshots(client, account, addDays(capturedOn, -4)));
   const withLatest: MediaWithLatest[] = media.map((m) => ({ ...m, latest: history.get(m.id)?.[0]?.metrics ?? null }));
 
   const notifications: NotificationResult[] = [];
@@ -262,7 +322,7 @@ export async function runInstagramReport(opts: { dry: boolean; now?: Date; webho
     await deliver("post_report", post.id, content);
   }
 
-  const spike = accountError ? null : detectSpike(await accountDaysSince(client, addDays(capturedOn, -40)), now);
+  const spike = accountError ? null : detectSpike(await accountDaysSince(client, account, addDays(capturedOn, -40)), now);
   const recordedSpikes = spike ? await sentKeys(client, "reach_spike") : new Set<string>();
   if (spike && !recordedSpikes.has(spike.day.day)) {
     if (isContinuation(spike.day.day, recordedSpikes)) {

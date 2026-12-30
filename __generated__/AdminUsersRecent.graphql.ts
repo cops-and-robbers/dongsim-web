@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<a9d7fc2a85313eca2dacd27fa41f6d9b>>
+ * @generated SignedSource<<7531e1e5d6867498bca877c1f1d6cbf6>>
  * @lightSyntaxTransform
  */
 
@@ -21,6 +21,7 @@ export type AdminUsersRecent$variables = {
 export type AdminUsersRecent$data = {
   readonly adminUsers: {
     readonly content: ReadonlyArray<{
+      readonly gameCount: number;
       readonly id: string;
       readonly recentGame: {
         readonly " $fragmentSpreads": FragmentRefs<"RecentGame_game">;
@@ -108,7 +109,14 @@ v7 = [
     "name": "endedAt",
     "storageKey": null
   }
-];
+],
+v8 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "gameCount",
+  "storageKey": null
+};
 return {
   "fragment": {
     "argumentDefinitions": [
@@ -156,7 +164,8 @@ return {
                   }
                 ],
                 "storageKey": null
-              }
+              },
+              (v8/*:: as any*/)
             ],
             "storageKey": null
           }
@@ -205,7 +214,8 @@ return {
                 "plural": false,
                 "selections": (v7/*:: as any*/),
                 "storageKey": null
-              }
+              },
+              (v8/*:: as any*/)
             ],
             "storageKey": null
           }
@@ -215,16 +225,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "a4050e90f92e9f7a90c2c1dc3ab0c589",
+    "cacheID": "de9d38d6a4739340a91a8734c6158d09",
     "id": null,
     "metadata": {},
     "name": "AdminUsersRecent",
     "operationKind": "query",
-    "text": "query AdminUsersRecent(\n  $page: Int\n  $size: Int\n  $nickname: String\n  $socialType: SocialType\n  $sortDirection: SortDirection\n) {\n  adminUsers(page: $page, size: $size, nickname: $nickname, socialType: $socialType, sortDirection: $sortDirection) {\n    content {\n      id\n      recentGame {\n        ...RecentGame_game\n      }\n    }\n  }\n}\n\nfragment RecentGame_game on UserGameHistory {\n  gameResultId\n  endedAt\n}\n"
+    "text": "query AdminUsersRecent(\n  $page: Int\n  $size: Int\n  $nickname: String\n  $socialType: SocialType\n  $sortDirection: SortDirection\n) {\n  adminUsers(page: $page, size: $size, nickname: $nickname, socialType: $socialType, sortDirection: $sortDirection) {\n    content {\n      id\n      recentGame {\n        ...RecentGame_game\n      }\n      gameCount\n    }\n  }\n}\n\nfragment RecentGame_game on UserGameHistory {\n  gameResultId\n  endedAt\n}\n"
   }
 };
 })();
 
-(node as any).hash = "02ff45993865b40f93b54699deec3bc5";
+(node as any).hash = "13dcb3f712efc5f61197275ee8cd94da";
 
 export default node;

@@ -317,7 +317,7 @@ const ko = {
       },
       {
         question: "한 판에 얼마나 걸리나요?",
-        answer: "방장이 10분부터 3시간까지 정할 수 있는데, 처음이라면 30분을 추천해요.",
+        answer: "방장이 5분부터 60분까지 정할 수 있는데, 처음이라면 30분을 추천해요.",
       },
       {
         question: "도둑 위치는 경찰한테 어떻게 공개되나요?",
@@ -909,7 +909,7 @@ const en: Messages = {
       {
         question: "How long is one game?",
         answer:
-          "The host picks anything from 10 minutes to 3 hours, and 30 minutes is a good place to start.",
+          "The host picks anything from 5 to 60 minutes, and 30 minutes is a good place to start.",
       },
       {
         question: "How is a robber's location shown to the cops?",
@@ -1499,7 +1499,7 @@ const ja: Messages = {
       },
       {
         question: "1試合どれくらいかかりますか？",
-        answer: "ホストが10分から3時間の間で決められます。はじめてなら30分がおすすめです。",
+        answer: "ホストが5分から60分の間で決められます。はじめてなら30分がおすすめです。",
       },
       {
         question: "泥棒の位置はどうやって警察に公開されますか？",
