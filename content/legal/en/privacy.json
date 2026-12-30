@@ -1,10 +1,10 @@
 {
   "title": "Privacy Policy",
-  "effectiveDate": "December 26, 2026",
+  "effectiveDate": "January 6, 2027",
   "sections": [
     {
       "heading": "",
-      "content": "Cops and Robbers Privacy Policy\nEffective date: December 26, 2026\nLast updated: December 26, 2026",
+      "content": "Cops and Robbers Privacy Policy\nEffective date: January 6, 2027\nLast updated: January 6, 2027",
       "items": []
     },
     {
@@ -40,7 +40,7 @@
           "subItems": [
             "Data: social account identifier (Google/Apple), email address, profile information, nickname (up to 20 characters), selected profile icon number",
             "Purpose: identifying and authenticating members, providing the Service",
-            "Retention: until the member withdraws",
+            "Retention: until the member deletes their account",
             "Note: Android supports Google sign-in only; iOS supports both Google and Apple sign-in."
           ]
         },
@@ -49,34 +49,34 @@
           "subItems": [
             "Data: team selection (police/robber), ready state",
             "Purpose: in-game identification, team composition, arrest and chat features, checking game start conditions",
-            "Retention: until the game session ends. However, the items stored as game records and their retention periods follow ④."
+            "Retention: until the game session ends. However, the items stored as game records and their retention periods are set out in item d."
           ]
         },
         {
           "text": "c. Location data",
           "subItems": [
-            "Data: real-time GPS coordinates, location reveal records (footprints), and game statistics accumulated on the device during play such as route (route coordinates), arrest/capture locations, distance travelled and speed, cumulative distance travelled stored on the server (game records), route coordinates (after the route replay service begins)",
-            "Purpose: running the game (location reveals, area departure detection, confirming arrival at jail) and showing game statistics such as route and distance on the result screen, storing game records and determining team MVPs, route replay (after the service begins)",
+            "Data: real-time GPS coordinates; location reveal records (footprints); game statistics accumulated on the device during play, such as route (route coordinates), the locations where the user arrested someone or was arrested, distance travelled and speed; cumulative distance travelled stored on the server (game records); and route coordinates (after the route replay service begins)",
+            "Purpose: running the game (location reveals, area departure detection, confirming arrival at jail); showing game statistics such as route and distance on the result screen; storing game records and determining team MVPs; and providing route replay (after the route replay service begins)",
             "When collected: only while a game session is in progress (IN_PROGRESS), both while the app is on screen (foreground) and while the screen is off or another app is running (background). Collection stops automatically as soon as the game ends (GAME_OVER).",
             "Background collection on Android: collected only through a Foreground Service (foregroundServiceType=\"location\") that displays a persistent notification indicating that a game is in progress.",
             "Background collection on iOS: collected through the UIBackgroundModes location option, with the blue location indicator shown in the system status bar so that users can see that background location is in use.",
-            "Retention: real-time coordinates are held temporarily on the server in encrypted form during the game for location reveals and game progression, and deleted from the server as soon as the session ends. Location reveal records (footprints) are deleted as soon as the session ends. Route and statistics accumulated on the device are held in device memory during the game, with route coordinates and arrest/capture locations also recorded as temporary files in the device's app-specific storage so they can be restored when the user rejoins the same game even if the app is forcibly closed. Route coordinates and arrest/capture locations are not transmitted to the server; only the cumulative distance travelled value is transmitted to the server. Temporary files are deleted immediately when the game ends normally, or remain on the device until the user joins the next game and are deleted then if the game ends while the app is closed. Information in device memory remains after the result screen is closed and disappears when the user joins the next game or fully closes the app. Cumulative distance travelled and route coordinates (after the service begins) stored on the server follow the retention period for game records (④)."
+            "Retention: real-time coordinates are held temporarily on the server in encrypted form during the game for location reveals and game progression, and deleted from the server as soon as the session ends. Location reveal records (footprints) are deleted as soon as the session ends. Route and statistics accumulated on the device are held in device memory during the game, with route coordinates and the locations where the user arrested someone or was arrested also recorded as temporary files in the device's app-specific storage so they can be restored when the user rejoins the same game even if the app is forcibly closed. Route coordinates and the locations where the user arrested someone or was arrested are not transmitted to the server; only the cumulative distance travelled value is transmitted to the server. Temporary files are deleted immediately when the game ends normally, or remain on the device until the user joins the next game and are deleted then if the game ends while the app is closed. Information in device memory remains after the result screen is closed and disappears when the user joins the next game or fully closes the app. Cumulative distance travelled and route coordinates (after the service begins) stored on the server follow the retention period for game records (item d)."
           ]
         },
         {
           "text": "d. Game activity data",
           "subItems": [
-            "Data: state changes during the game (alive / arrested / in jail), team chat messages, game records (team in the game participated in, nickname at the start of the game, member number, state at the end of the game, number of arrests and captures, time of early departure, cumulative distance travelled, team MVP status, and the game's start and end times, duration, round, winning team, reason for ending, number of participants, location reveal interval, event game status, host's member number, locations of the play area and jail)",
-            "Purpose: running the game and determining the outcome, supporting team communication, viewing the user's own game records after the game ends, determining team MVPs, reviewing game records by the operator to respond to user inquiries",
-            "Retention: state changes during the game and team chat messages are retained until the game session ends (the state at the end of the game is stored as part of game records). Game records are stored for the duration of service operation. On withdrawal, the withdrawing member's member number (including the host's member number) is deleted and their nickname is replaced with \"알수없음\" (\"unknown\"). The remaining records are kept to preserve the records of other users who participated in the same game (the retention period for route coordinates will be announced when the service begins)."
+            "Data: state changes during the game (alive / arrested / in jail), team chat messages, game records (the user's team in the game, nickname at the start of the game, member number, state at the end of the game, number of arrests made and number of times arrested, time of early departure, cumulative distance travelled, team MVP status, and the game's start and end times, duration, round, winning team, reason for ending, number of participants, location reveal interval, event game status, host's member number, and locations of the play area and jail)",
+            "Purpose: running the game and determining the outcome, supporting team communication, viewing the user's own game records after the game ends, determining team MVPs, reviewing game records by the operator to respond to user enquiries",
+            "Retention: state changes during the game and team chat messages are retained until the game session ends (the state at the end of the game is stored as part of game records). Game records are stored for the duration of service operation. On account deletion, that member's number (including where it identifies the host) is deleted and their nickname is replaced with \"알수없음\" (\"unknown\"). The remaining records are kept to preserve the records of other users who participated in the same game (the retention period for route coordinates will be announced when the service begins)."
           ]
         },
         {
           "text": "e. Device and notification data",
           "subItems": [
-            "Data: device identifier (such as identifierForVendor), FCM token, device name, device model, operating system type and version, whether the device is physical",
-            "Purpose: sending push notifications (remote and local), optimising the Service and analysing errors, managing device compatibility",
-            "Retention: until the member withdraws (FCM tokens until the token is refreshed)"
+            "Data: device identifier (such as identifierForVendor), FCM token, device name, device model, operating system type and version, whether the app is running on a physical device or an emulator, app language",
+            "Purpose: sending push notifications (remote and local), providing notices in the user's language, optimising the Service and analysing errors, managing device compatibility",
+            "Retention: until the member deletes their account (FCM tokens until the token is refreshed)"
           ]
         },
         {
@@ -107,25 +107,34 @@
           "text": "i. Community activity data",
           "subItems": [
             "Data: recruitment posts (title, body, party size and time, meetup address and venue details, posting country), comments, post chat messages, like and bookmark records, community notification history, reports",
-            "Purpose: providing the community board, post chat, comments and notifications; handling reports and maintaining order in the community",
-            "Retention: a post is kept until its author deletes it; deleting a post also immediately deletes that post's comments, chat messages, likes, bookmarks and notification history. A comment deleted individually is no longer shown to other users, but the original is kept on the server until the post is deleted so that the reply structure is preserved. Posts, comments and chat messages already published are not deleted when the member withdraws; the author's name is anonymised. They can be deleted directly in the app before withdrawal. The community notification history covers the most recent 60 days in the app. Reports are kept for handling and for maintaining order in the community.",
+            "Purpose: providing the community recruitment board, post chat, comments and notifications; handling reports and maintaining order in the community",
+            "Retention: a post is kept until its author deletes it; deleting a post also immediately deletes that post's comments, chat messages, likes, bookmarks and notification history. A comment deleted individually is no longer shown to other users, but the original is kept on the server until the post is deleted so that the reply structure is preserved. Posts, comments and chat messages already published are not deleted when the member deletes their account; the author's name is anonymised. They can be deleted directly in the app before the account is deleted. The community notification history covers the most recent 60 days in the app. Reports are kept for handling and for maintaining order in the community.",
             "Note: recruitment posts and comments may be visible to users who are not signed in and to visitors to the Company's website."
           ]
         },
         {
           "text": "j. Voice radio data",
           "subItems": [
-            "Data: voice captured by the microphone while using the radio, and radio usage time",
-            "Purpose: relaying voice in real time between participants on the same team, and operating and maintaining the quality of the service",
-            "Retention: voice is only relayed in real time and is not recorded or stored. Radio usage time follows the retention period for game records (④)."
+            "Data: voice captured by the microphone while the push-to-talk button is pressed, length of radio use, and the game participant number, nickname and IP address needed to connect to the radio server",
+            "Purpose: relaying voice in real time between participants on the same team, operating the service and maintaining its quality",
+            "Retention: voice is only relayed in real time and is not recorded or stored. The length of radio use is kept for the same period as game records (item d). Connection data is processed for as long as needed to provide the radio and check faults.",
+            "Note: in a game where the host has turned on the radio, participants on the police team are connected to the radio server automatically, even if they do not press the push-to-talk button."
           ]
         },
         {
-          "text": "k. Reports and enquiries",
+          "text": "k. Bug reports and enquiries",
           "subItems": [
-            "Data: the content of bug reports and enquiries written by the user",
-            "Purpose: checking errors, responding to enquiries and improving the service",
+            "Data: the content of bug reports and the member number and nickname of the user who sent them; the sender's email address and name and the subject, content and attachments of enquiry emails; the coordinates of places for which address lookup failed and the error details",
+            "Purpose: investigating errors, responding to enquiries and improving the service",
             "Retention: for the duration of the service"
+          ]
+        },
+        {
+          "text": "l. Website usage data",
+          "subItems": [
+            "Data: IP address, addresses of pages visited, referral source, date and time of visit, browser and device type, approximate location (country and region), random identifiers stored in cookies",
+            "Purpose: providing the website, statistical analysis of usage, improving page loading speed",
+            "Retention: cookies are kept until the user deletes them or they expire; other data is kept in accordance with the policy of each provider listed in Section 6."
           ]
         },
         {
@@ -150,7 +159,7 @@
           "subItems": []
         },
         {
-          "text": "b. Directly from what the user enters (nickname, team selection, community posts, comments and chat messages)",
+          "text": "b. Directly from the user, when they enter it (nickname, team selection, community posts, comments and chat messages, bug reports, enquiry emails)",
           "subItems": []
         },
         {
@@ -162,7 +171,7 @@
           "subItems": []
         },
         {
-          "text": "e. Through external SDKs (Firebase Authentication, Firebase Cloud Messaging, Firebase Crashlytics, Firebase Remote Config, Firebase Analytics, Google Mobile Ads (AdMob), Google Maps SDK - see section 6 for details)",
+          "text": "e. Through external SDKs (Firebase Authentication, Firebase Cloud Messaging, Firebase Crashlytics, Firebase Remote Config, Firebase Analytics, Google Mobile Ads (AdMob), Google Maps SDK, Mapbox Maps SDK - see Section 6 for details)",
           "subItems": []
         }
       ]
@@ -210,7 +219,7 @@
           "subItems": []
         },
         {
-          "text": "e. Showing the user's own route, distance travelled and average speed on the game result screen, storing game records and determining team MVPs, route replay (after the service begins)",
+          "text": "e. Showing game statistics such as the user's own route, distance travelled and average speed on the game result screen; storing game records and determining team MVPs; and providing route replay (after the route replay service begins)",
           "subItems": []
         },
         {
@@ -265,7 +274,7 @@
           "subItems": []
         },
         {
-          "text": "Purpose: running the game (location reveals, area departure detection, the jail system, game statistics), storing game records and determining team MVPs, route replay (after the service begins)",
+          "text": "Purpose: running the game (location reveals, area departure detection, the jail system, game statistics); storing game records and determining team MVPs; and providing route replay (after the route replay service begins)",
           "subItems": []
         },
         {
@@ -285,7 +294,7 @@
           "subItems": []
         },
         {
-          "text": "Retention: real-time coordinates are deleted immediately when the game session ends. Cumulative distance travelled and route coordinates (after the service begins) are stored as game records (see 2-1 ④). Records confirming collection, use and provision are kept for at least six months under the Korean Location Information Act.",
+          "text": "Retention: real-time coordinates are deleted immediately when the game session ends. Cumulative distance travelled and route coordinates (after the service begins) are stored as game records (see 2-1, item d). Records confirming collection, use and provision are kept for at least six months under the Korean Location Information Act.",
           "subItems": []
         }
       ]
@@ -339,7 +348,7 @@
           "subItems": []
         },
         {
-          "text": "b. Sharing of game records with other participants: with the user's consent, their game records, such as routes, may be shared with other participants. (Server storage of game records is governed by 2-1 ③ and ④ and 5-1.)",
+          "text": "b. Sharing of game records with other participants: with the user's consent, their game records, such as routes, may be shared with other participants. (Server storage of game records is governed by 2-1, items c and d, and 5-1.)",
           "subItems": []
         },
         {
@@ -381,10 +390,18 @@
           ]
         },
         {
-          "text": "Google Maps SDK",
+          "text": "Google Maps SDK (app versions released before the change of map service)",
           "subItems": [
             "Purpose: displaying maps and visualising areas",
             "Data: location coordinates (for map rendering)"
+          ]
+        },
+        {
+          "text": "Mapbox Maps SDK",
+          "subItems": [
+            "Purpose: displaying maps and visualising areas",
+            "Data: IP address, the area shown on the map, device and app information, random identifiers used to measure usage",
+            "Optional collection: Mapbox's collection of usage data for map improvement is off by default. Mapbox collects location data and map usage data and uses them to improve its own maps only if the user turns this collection on with the ⓘ button on the map. The user can turn it off again in the same place at any time."
           ]
         },
         {
@@ -404,6 +421,14 @@
         {
           "text": "Data collected through these SDKs is handled in accordance with each provider's privacy policy.",
           "subItems": []
+        },
+        {
+          "text": "Tools used on the website (copsandrobbers.app)",
+          "subItems": [
+            "Google Analytics (installed through Google Tag Manager): uses cookies to analyse visits.",
+            "Vercel Web Analytics and Speed Insights: measure visits and page loading speed without cookies.",
+            "How to opt out: users can block or delete cookies in their browser settings. Users can also opt out of collection by Google Analytics with the tool provided by Google (https://tools.google.com/dlpage/gaoptout). The website can still be used with cookies blocked."
+          ]
         }
       ]
     },
@@ -414,8 +439,8 @@
         {
           "text": "Google LLC (Firebase, AdMob)",
           "subItems": [
-            "Outsourced work: social login authentication (Google, Apple), sending push notifications, analysing app crashes, analysing usage, displaying advertising",
-            "Retention and use period: until the member withdraws or the outsourcing agreement ends"
+            "Outsourced work: social login authentication (Google, Apple), sending push notifications, analysing app crashes, analysing usage of the Service and the website, managing app versions, displaying advertising, receiving enquiry emails, providing maps (app versions released before the change of map service)",
+            "Retention and use period: until the member deletes their account or the outsourcing agreement ends"
           ]
         },
         {
@@ -428,66 +453,170 @@
         {
           "text": "KEPTAGO LTD (operator of Geoapify)",
           "subItems": [
-            "Outsourced work: converting the coordinates of places chosen by the user (meetup places, game areas and the like) into addresses",
+            "Outsourced work: converting the coordinates of places chosen by the user (meetup places, game areas and the like) into addresses (coordinates outside Korea)",
             "Retention and use period: within the scope of the outsourced work (in accordance with each provider's privacy policy)"
           ]
         },
         {
-          "text": "The Company imposes on its processors obligations to protect personal data equivalent to those in this Policy, and enters into agreements setting out technical and administrative measures for secure processing.",
+          "text": "Mapbox, Inc.",
+          "subItems": [
+            "Outsourced work: providing maps and measuring map usage",
+            "Retention and use period: 30 days for IP addresses, after which they are deleted (except where needed to investigate security issues or misuse); other data in accordance with Mapbox's data processing terms"
+          ]
+        },
+        {
+          "text": "Amazon Web Services Korea LLC",
+          "subItems": [
+            "Outsourced work: providing cloud infrastructure for the game server and database (data is stored in the Seoul region)",
+            "Retention and use period: for the retention period of each type of data set out in Section 9, or until the outsourcing agreement ends"
+          ]
+        },
+        {
+          "text": "Oracle Corporation",
+          "subItems": [
+            "Outsourced work: providing cloud infrastructure for the voice radio server",
+            "Retention and use period: voice is not stored; connection data for as long as needed to provide the radio and check faults"
+          ]
+        },
+        {
+          "text": "Supabase Pte. Ltd.",
+          "subItems": [
+            "Outsourced work: providing the database for enquiry emails (data is stored in the Seoul region)",
+            "Retention and use period: for the duration of the service or until the outsourcing agreement ends"
+          ]
+        },
+        {
+          "text": "Cloudflare, Inc.",
+          "subItems": [
+            "Outsourced work: receiving and forwarding enquiry emails",
+            "Retention and use period: for as long as needed to deliver the email"
+          ]
+        },
+        {
+          "text": "Vercel Inc.",
+          "subItems": [
+            "Outsourced work: operating the website, analysing website usage and saving enquiry emails to the Company's inbox",
+            "Retention and use period: until the outsourcing agreement ends"
+          ]
+        },
+        {
+          "text": "Discord Inc.",
+          "subItems": [
+            "Outsourced work: delivering messages that notify the operations team of bug reports and address lookup errors",
+            "Retention and use period: for the duration of the service or until the Company deletes the message"
+          ]
+        },
+        {
+          "text": "In accordance with Article 26 of the Korean Personal Information Protection Act, the Company outsources the processing of personal data, and discloses any change of processor or outsourced work in this Policy.",
           "subItems": []
         }
       ]
     },
     {
       "heading": "8. Transfer of Personal Data Abroad",
-      "content": "Under Article 28-8 of the Korean Personal Information Protection Act, the Company transfers personal data abroad as follows.",
+      "content": "To provide the Service, the Company outsources the processing of personal data to businesses outside the Republic of Korea or stores personal data outside the Republic of Korea. Under Article 28-8 of the Korean Personal Information Protection Act, it discloses the details below.",
       "items": [
         {
-          "text": "Recipient: Google LLC",
-          "subItems": []
-        },
-        {
-          "text": "Contact: https://support.google.com/policies/contact/general_privacy_form",
-          "subItems": []
-        },
-        {
-          "text": "Destination country: United States",
-          "subItems": []
-        },
-        {
-          "text": "Time and method of transfer: transmitted over the network (HTTPS) at the time the Service is used",
-          "subItems": []
-        },
-        {
-          "text": "Data transferred: social account identifier, email address, profile information, FCM token, device identifier, device model, OS version, app crash logs, advertising identifier (AAID/IDFA), app instance ID, event logs (usage data)",
-          "subItems": []
-        },
-        {
-          "text": "Recipient's purpose: social login authentication, sending push notifications, analysing app crashes, managing app versions, analysing usage, displaying advertising",
-          "subItems": []
-        },
-        {
-          "text": "Recipient's retention and use period: until the member withdraws or the outsourcing agreement ends",
-          "subItems": []
-        },
-        {
-          "text": "Safeguards: encryption in transit (HTTPS) and Google's Data Processing and Security Terms",
-          "subItems": []
-        },
-        {
-          "text": "Users have the right to refuse this transfer abroad. If they do, use of core services based on Firebase may be restricted.",
-          "subItems": []
-        },
-        {
-          "text": "Separately from the transfer above, data is transferred as follows to convert the coordinates of places chosen by the user (meetup places, game areas and the like) into addresses.",
+          "text": "a. Login, notifications, error analysis, usage analysis and advertising",
           "subItems": [
+            "Legal basis: Article 28-8(1)3 of the Korean Personal Information Protection Act (outsourcing the processing of personal data, or storing it, as needed to perform a contract)",
+            "Recipient: Google LLC",
+            "Contact: https://support.google.com/policies/contact/general_privacy_form",
+            "Country: United States",
+            "When and how: sent over the network when the Service is used (HTTPS for the app and the website)",
+            "Data transferred: social account identifier, email address, profile information, FCM token, device identifier, device model, OS version, app crash logs, advertising identifier (AAID/IDFA), app instance ID, event logs (usage data), website usage data, information in enquiry emails, location coordinates for displaying maps (app versions released before the change of map service)",
+            "Recipient's purpose of use: social login authentication, sending push notifications, analysing app crashes, managing app versions, analysing usage of the Service and the website, displaying advertising, receiving enquiry emails, providing maps (app versions released before the change of map service)",
+            "Recipient's retention and use period: until the member deletes their account or the outsourcing agreement ends; 90 days for error analysis data; in accordance with Google's policy for advertising and analytics data",
+            "Safeguards: encryption in transit (HTTPS) for the app and the website and Google's Data Processing and Security Terms"
+          ]
+        },
+        {
+          "text": "b. Displaying maps",
+          "subItems": [
+            "Legal basis: Article 28-8(1)3 of the Korean Personal Information Protection Act (outsourcing the processing of personal data, or storing it, as needed to perform a contract)",
+            "Recipient: Mapbox, Inc.",
+            "Contact: privacy@mapbox.com",
+            "Country: United States",
+            "When and how: sent over the network (HTTPS) when a map is displayed",
+            "Data transferred: IP address, the area shown on the map, device and app information, random identifiers used to measure usage. If the user has turned on collection for map improvement with the ⓘ button on the map, location data and map usage data are also included.",
+            "Recipient's purpose of use: providing maps, security, measuring usage, and maintaining and improving the map service",
+            "Recipient's retention and use period: 30 days for IP addresses, after which they are deleted (except where needed to investigate security issues or misuse); other data in accordance with Mapbox's data processing terms"
+          ]
+        },
+        {
+          "text": "c. Converting coordinates into addresses",
+          "subItems": [
+            "Legal basis: Article 28-8(1)3 of the Korean Personal Information Protection Act (outsourcing the processing of personal data, or storing it, as needed to perform a contract)",
             "Recipient: KEPTAGO LTD (operator of Geoapify)",
-            "Contact: https://www.geoapify.com",
-            "Country: Cyprus",
-            "When and how: sent over the network (HTTPS) when an address conversion is needed",
+            "Contact: info@geoapify.com",
+            "Country: member states of the European Union, including Cyprus",
+            "When and how: sent over the network (HTTPS) when an address lookup is needed",
             "Data transferred: coordinates of the place chosen by the user",
             "Recipient's purpose of use: converting coordinates into an address",
-            "Recipient's retention and use period: within the scope of the outsourced work (in accordance with Geoapify's privacy policy)"
+            "Recipient's retention and use period: in accordance with Geoapify's privacy policy (generally no longer than 24 hours for successful requests)"
+          ]
+        },
+        {
+          "text": "d. Voice radio",
+          "subItems": [
+            "Legal basis: Article 28-8(1)3 of the Korean Personal Information Protection Act (outsourcing the processing of personal data, or storing it, as needed to perform a contract)",
+            "Recipient: Oracle Corporation",
+            "Contact: https://www.oracle.com/legal/data-privacy-inquiry-form/",
+            "Country: Japan",
+            "When and how: sent over an encrypted network connection while the user is taking part in a game with the radio turned on (police team participants are connected automatically)",
+            "Data transferred: voice captured while the push-to-talk button is pressed, game participant number, nickname, IP address",
+            "Recipient's purpose of use: operating the server that relays voice to participants on the same team",
+            "Recipient's retention and use period: voice is not stored; connection data for as long as needed to provide the radio and check faults"
+          ]
+        },
+        {
+          "text": "e. Operating the website",
+          "subItems": [
+            "Legal basis: Article 28-8(1)3 of the Korean Personal Information Protection Act (outsourcing the processing of personal data, or storing it, as needed to perform a contract)",
+            "Recipient: Vercel Inc.",
+            "Contact: privacy@vercel.com",
+            "Country: United States",
+            "When and how: sent over the network (HTTPS) when the website is visited or an enquiry email arrives",
+            "Data transferred: website usage data, information in enquiry emails (for attachments, only the file name, type and size)",
+            "Recipient's purpose of use: providing the website, statistical analysis of usage, saving enquiry emails",
+            "Recipient's retention and use period: until the outsourcing agreement ends"
+          ]
+        },
+        {
+          "text": "f. Receiving enquiry emails",
+          "subItems": [
+            "Legal basis: Article 28-8(1)3 of the Korean Personal Information Protection Act (outsourcing the processing of personal data, or storing it, as needed to perform a contract)",
+            "Recipient: Cloudflare, Inc.",
+            "Contact: privacyquestions@cloudflare.com",
+            "Country: the United States and other countries where Cloudflare operates servers",
+            "When and how: sent over the network when an enquiry email is sent",
+            "Data transferred: the sender's email address and name and the subject, content and attachments of enquiry emails",
+            "Recipient's purpose of use: receiving and forwarding enquiry emails",
+            "Recipient's retention and use period: for as long as needed to deliver the email"
+          ]
+        },
+        {
+          "text": "g. Bug reports and error alerts",
+          "subItems": [
+            "Legal basis: Article 28-8(1)3 of the Korean Personal Information Protection Act (outsourcing the processing of personal data, or storing it, as needed to perform a contract)",
+            "Recipient: Discord Inc.",
+            "Contact: privacy@discord.com",
+            "Country: United States",
+            "When and how: sent over the network (HTTPS) when a bug report is sent or an address lookup fails",
+            "Data transferred: content of the bug report, nickname of the user who sent it, coordinates of a place for which address lookup failed and the error details",
+            "Recipient's purpose of use: delivering alert messages to the operations team",
+            "Recipient's retention and use period: for the duration of the service or until the Company deletes the message"
+          ]
+        },
+        {
+          "text": "h. How to refuse a transfer and what happens if you do",
+          "subItems": [
+            "App: users can refuse by stopping use of the app or by deleting their account. Login, notifications, maps, address lookup and error analysis are part of the basic functions of the app, so these transfers cannot be refused separately.",
+            "Advertising identifier: users can turn off tracking or delete the advertising ID in their device settings, as described in 2-1, item h. Personalised advertising may then not be shown, and the Service can still be used.",
+            "Voice radio: no radio data is transferred if the user does not take part in a game with the radio turned on. If the user joins such a game on the police team, connection data is sent. Voice, however, is not sent if the user does not allow microphone access or does not press the push-to-talk button, in which case the user cannot speak over the radio.",
+            "Bug reports and enquiries: no related data is transferred if the user does not send a bug report or enquiry. In that case the Company cannot provide a reply. The coordinates and error details sent when an address lookup fails are transferred whether or not the user sends a report.",
+            "Data for map improvement: this is not transferred unless the user turns it on with the ⓘ button on the map, and it can be turned off again in the same place. The map can still be used with it turned off.",
+            "Website: users can refuse collection by Google Analytics by blocking cookies in the browser settings or by using the Google opt-out tool described in Section 6, and can still use the website. Measurement by Vercel, which does not use cookies, and the transfer of connection data can be refused by not visiting the website."
           ]
         }
       ]
@@ -497,15 +626,15 @@
       "content": "Personal data is destroyed without delay once the purpose of collection and use has been achieved. Data held in electronic file form is deleted in a manner that makes it impossible to restore.",
       "items": [
         {
-          "text": "a. Account data (social account identifier, email address): deleted immediately on withdrawal (the handling of member numbers and nicknames in game records is covered by Item 11)",
+          "text": "a. Account data (social account identifier, email address): deleted immediately on account deletion (the handling of member numbers and nicknames in game records is covered by item k)",
           "subItems": []
         },
         {
-          "text": "b. State data during the game and team chat messages: deleted as soon as the session ends (the state at the end of the game is covered by Item 11)",
+          "text": "b. State data during the game and team chat messages: deleted as soon as the session ends (the state at the end of the game is covered by item k)",
           "subItems": []
         },
         {
-          "text": "c. Real-time location data: held temporarily on the server in encrypted form during the game, and deleted from the server as soon as the session ends (items stored as game records are covered by Item 11)",
+          "text": "c. Real-time location data: held temporarily on the server in encrypted form during the game, and deleted from the server as soon as the session ends (items stored as game records are covered by item k)",
           "subItems": []
         },
         {
@@ -513,7 +642,7 @@
           "subItems": []
         },
         {
-          "text": "e. Route and statistics accumulated on the device during a game: information in device memory disappears when the user joins the next game or fully closes the app, temporary files (route coordinates and arrest/capture locations) are deleted immediately when the game ends normally (deleted when the user joins the next game if the game ends while the app is closed)",
+          "text": "e. Route and statistics accumulated on the device during a game: information in device memory disappears when the user joins the next game or fully closes the app. Temporary files (route coordinates and the locations where the user arrested someone or was arrested) are deleted immediately when the game ends normally (deleted when the user joins the next game if the game ends while the app is closed)",
           "subItems": []
         },
         {
@@ -529,7 +658,7 @@
           "subItems": []
         },
         {
-          "text": "i. Community posts: deleted immediately when the author deletes them — the post's comments, chat messages, likes, bookmarks and notifications are deleted with it. They are not deleted on withdrawal; the author's name is anonymised instead (see Section 2, item i)",
+          "text": "i. Community posts: deleted immediately when the author deletes them — the post's comments, chat messages, likes, bookmarks and notifications are deleted with it. Posts are not deleted on account deletion; the author's name is anonymised instead (see 2-1, item i)",
           "subItems": []
         },
         {
@@ -537,15 +666,19 @@
           "subItems": []
         },
         {
-          "text": "k. Game records (game record items in 2-1 ④, and route coordinates after the service begins): stored for the duration of service operation; on withdrawal, the member number (including the host's member number) is deleted and the nickname is replaced with \"알수없음\" (\"unknown\"), and the remaining records are kept to preserve the records of other users who participated in the same game (the retention period for route coordinates will be announced when the service begins)",
+          "text": "k. Game records (game record items in 2-1, item d, and route coordinates after the service begins): stored for the duration of service operation; on account deletion, the member number (including the host's member number) is deleted and the nickname is replaced with \"알수없음\" (\"unknown\"), and the remaining records are kept to preserve the records of other users who participated in the same game (the retention period for route coordinates will be announced when the service begins)",
           "subItems": []
         },
         {
-          "text": "l. Voice radio: voice is not stored; radio usage time is kept together with the game records in item k",
+          "text": "l. Voice radio: voice is not stored; the length of radio use is kept for the same period as the game records in item k",
           "subItems": []
         },
         {
-          "text": "m. Reports and enquiries: stored for the duration of the service",
+          "text": "m. Bug reports and enquiries: stored for the duration of the service",
+          "subItems": []
+        },
+        {
+          "text": "n. Website usage data: cookies are kept until the user deletes them or they expire; other data is kept in accordance with the policy of each provider",
           "subItems": []
         },
         {
@@ -566,14 +699,14 @@
           "subItems": []
         },
         {
-          "text": "b. Request withdrawal from the Service",
+          "text": "b. Request deletion of their account",
           "subItems": []
         },
         {
           "text": "c. Withdraw consent to the use of location data",
           "subItems": [
             "By revoking the app's location permission in device settings",
-            "By leaving the game or ending the game session (no location data is collected while a game is not in progress)"
+            "By leaving the game or ending the game session (real-time location data for running a game is collected only while the game is in progress)"
           ]
         },
         {
@@ -585,7 +718,7 @@
           "subItems": []
         },
         {
-          "text": "f. Refuse the transfer of personal data abroad",
+          "text": "f. Refuse the transfer of personal data abroad (see Section 8 for how to do so and what happens if you do)",
           "subItems": []
         },
         {
@@ -593,7 +726,7 @@
           "subItems": []
         },
         {
-          "text": "Real-time location data processed on the server during a game is deleted automatically when the game session ends, so it is not retained after the session ends even if no deletion request is made (deletion of temporary files on the device is governed by 2-1 ③). Requests to access or delete game records stored on the server (such as cumulative distance travelled) and other rights may be exercised by email (help@copsandrobbers.app); the Company will verify identity and take the necessary steps without delay.",
+          "text": "Real-time location data processed on the server during a game is deleted automatically when the game session ends, so it is not retained after the session ends even if no deletion request is made (deletion of temporary files on the device is governed by 2-1, item c). Users may email help@copsandrobbers.app to request access to or deletion of game records stored on the server (such as cumulative distance travelled) or to exercise their other rights; the Company will verify identity and take the necessary steps without delay.",
           "subItems": []
         }
       ]
@@ -648,8 +781,10 @@
           "text": "f. Countries where data is processed: the Company processes personal data in the countries below, and has taken the security measures above having regard to the data protection regime in each.",
           "subItems": [
             "Republic of Korea: operation of the Company's service infrastructure (application servers and databases)",
-            "United States: use of Firebase and AdMob provided by Google LLC",
-            "In services provided by Google LLC, personal data may be handled on servers in countries other than those listed, depending on Google's own operations. The Company uses those services having confirmed the safeguards under its agreement with Google."
+            "United States: use of services provided by Google LLC, Mapbox, Inc., Vercel Inc., Cloudflare, Inc. and Discord Inc.",
+            "Japan: operation of the voice radio server",
+            "Member states of the European Union, including Cyprus: conversion of coordinates into addresses by KEPTAGO LTD (operator of Geoapify)",
+            "Depending on how these providers run their services, personal data may also be handled on servers in countries other than those listed. The Company checks the safeguards set out in each provider's terms and policies."
           ]
         }
       ]
@@ -667,11 +802,11 @@
           "subItems": []
         },
         {
-          "text": "Supreme Prosecutors' Office Cyber Investigation Division (Korea): 1301 / www.spo.go.kr",
+          "text": "Supreme Prosecutors' Office (Korea): 1301 / www.spo.go.kr",
           "subItems": []
         },
         {
-          "text": "National Police Agency Cyber Bureau (Korea): 182 / cyberbureau.police.go.kr",
+          "text": "Korean National Police Agency: 182 / ecrm.police.go.kr",
           "subItems": []
         }
       ]
@@ -708,14 +843,14 @@
           "text": "1. Applicable law",
           "subItems": [
             "The processing of personal data of users residing outside the Republic of Korea is also subject to the data protection law of their country of residence, to the extent that law is applicable.",
-            "The legal bases set out in section 3 are those under Korean law."
+            "The legal bases set out in Section 3 are those under Korean law."
           ]
         },
         {
           "text": "2. Users' rights",
           "subItems": [
-            "In addition to the rights in section 10, users may exercise any rights granted by the data protection law of their country of residence, such as the right to object to processing, to restrict processing, or to data portability.",
-            "Requests are made in the same way as in section 10, by email to help@copsandrobbers.app."
+            "In addition to the rights in Section 10, users may exercise any rights granted by the data protection law of their country of residence, such as the right to object to processing, to restrict processing, or to data portability.",
+            "Requests are made in the same way as in Section 10, by email to help@copsandrobbers.app."
           ]
         },
         {
@@ -729,7 +864,7 @@
     },
     {
       "heading": "[Supplementary Provisions]",
-      "content": "This Privacy Policy takes effect on June 29, 2026.\n\nThis amended Policy (reflecting the processing of community activity data and related changes) takes effect on September 8, 2026.\n\nThis amended Policy (storage of cumulative distance travelled and team MVP selection in connection with game record retention, addition of a basis for route storage, and correction of the retention period for game activity data) takes effect on October 23, 2026.\n\nThis amended Policy (deletion of member numbers and replacement of nicknames in game records on withdrawal) takes effect on October 30, 2026.\n\nThis amended Policy (adding voice radio data and reports and enquiries, and adjusting the scope of coordinate-to-address conversion) takes effect on November 30, 2026.\n\nThis amended Policy (changing the contact email address) takes effect on December 26, 2026.\n\nThe Korean text of this Policy is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
+      "content": "This Privacy Policy takes effect on June 29, 2026.\n\nThis amended Policy (reflecting the processing of community activity data and related changes) takes effect on September 8, 2026.\n\nThis amended Policy (storage of cumulative distance travelled and team MVP selection in connection with game record retention, addition of a basis for route storage, and correction of the retention period for game activity data) takes effect on October 23, 2026.\n\nThis amended Policy (deletion of member numbers and replacement of nicknames in game records on account deletion) takes effect on October 30, 2026.\n\nThis amended Policy (adding voice radio data and reports and enquiries, and adjusting the scope of coordinate-to-address conversion) takes effect on November 30, 2026.\n\nThis amended Policy (changing the contact email address) takes effect on December 26, 2026.\n\nThis amended Policy (changing the map service, adding the app language and website usage data, giving more detail on radio connection data and on bug reports and enquiries, and supplementing the details on outsourcing and transfers abroad) takes effect on January 6, 2027.\n\nThe Korean text of this Policy is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
       "items": []
     }
   ]
