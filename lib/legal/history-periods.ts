@@ -73,6 +73,11 @@ export function pastVersions(dates: string[], current: string): PastVersion[] {
     .reverse();
 }
 
+/** 시행을 앞둔 보관본의 시행일. 여럿이면 가장 가까운 것, 없으면 null */
+export function upcomingDate(dates: string[], current: string): string | null {
+  return dates.filter((d) => ISO.test(d) && d > current).sort()[0] ?? null;
+}
+
 /** YYYY-MM-DD 를 그 언어의 문서 표기로 */
 export function formatIsoDate(iso: string, locale: HistoryLocale): string {
   const m = ISO.exec(iso);
