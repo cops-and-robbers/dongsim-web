@@ -9,7 +9,14 @@
 import type { Locale } from "@/lib/i18n/config";
 import { ARCHIVE } from "./archive.generated";
 import { getLegalDoc, type LegalDoc, type PolicyData } from "./documents";
-import { isoFromEffectiveDate, pastVersions, type PastVersion } from "./history-periods";
+import {
+  formatIsoDate,
+  isoFromEffectiveDate,
+  pastVersions,
+  upcomingDate,
+  type PastVersion,
+} from "./history-periods";
+import { UPCOMING_CHANGES } from "./upcoming-changes";
 
 /** 이전 버전을 보관하는 문서. 오픈소스 라이선스는 동의 대상이 아니라 뺀다 */
 export const HISTORY_DOCS = ["terms", "privacy", "location", "marketing"] as const;
@@ -30,6 +37,32 @@ export function currentPath(doc: HistoryDoc, locale: Locale): string {
 
 export function historyPath(doc: HistoryDoc, locale: Locale, date: string): string {
   return `${prefix(locale)}/${doc}/history/${date}`;
+}
+
+/** 날짜를 넣지 않는다. 앱 공지에 건 주소가 시행일이 지나도 열려야 한다 */
+export function upcomingPath(doc: HistoryDoc, locale: Locale): string {
+  return `${currentPath(doc, locale)}/upcoming`;
+}
+
+export type UpcomingVersion = {
+  data: PolicyData;
+  /** 문서 표기로 쓴 시행일 */
+  from: string;
+  changes: string[];
+};
+
+/** 시행 예정 버전(#430). 현재 문서보다 시행일이 늦은 보관본이 없으면 null */
+export function getUpcoming(doc: HistoryDoc, locale: Locale): UpcomingVersion | null {
+  const current = isoFromEffectiveDate(getLegalDoc(doc, locale).effectiveDate);
+  const date = upcomingDate(Object.keys(ARCHIVE[locale][doc]), current);
+  if (!date) return null;
+  const from = formatIsoDate(date, locale);
+  const changes = UPCOMING_CHANGES[date]?.[locale][doc] ?? [];
+  return {
+    data: ARCHIVE[locale][doc][date],
+    from,
+    changes: changes.map((text) => text.replaceAll("{from}", from)),
+  };
 }
 
 /** 이전 버전 목록. 최신이 먼저 */
