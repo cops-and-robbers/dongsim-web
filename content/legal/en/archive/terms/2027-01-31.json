@@ -9,7 +9,7 @@
     },
     {
       "heading": "Article 1 (Purpose)",
-      "content": "These Terms set out the rights, obligations, responsibilities and other necessary matters between Team 동심지키미 (Dongsim Jikimi, the \"Company\") and users in relation to the use of the Cops and Robbers service (the \"Service\").",
+      "content": "These Terms set out the rights, obligations, responsibilities and other necessary matters between [Business name] (representative: [Name]; Team 동심지키미, Dongsim Jikimi; the \"Company\") and users in relation to the use of the Cops and Robbers service (the \"Service\").",
       "items": []
     },
     {
@@ -196,7 +196,7 @@
           "subItems": []
         },
         {
-          "text": "c. Trial ticket: the host uses one ticket and the playing time is 5 minutes. The other participants do not use a ticket.",
+          "text": "c. Trial ticket: each participant, including the host, uses one ticket. The maximum playing time is 10 minutes. If the playing time set for the room is shorter than 10 minutes, the shorter time applies. A game cannot be started with trial tickets unless every participant holds one.",
           "subItems": []
         },
         {
@@ -242,7 +242,7 @@
           "subItems": []
         },
         {
-          "text": "3. Whether to watch an advertisement is the user's choice. Before the advertisement is played, the Company tells the user what ticket they can receive. Users who do not watch advertisements can use ad tickets they already hold, or join games that the host starts with a trial ticket. Once premium tickets go on sale, they can also join games that the host starts with a premium ticket.",
+          "text": "3. Whether to watch an advertisement is the user's choice. Before the advertisement is played, the Company tells the user what ticket they can receive. Users who do not watch advertisements may use ad tickets they already hold. They may also join a game started with trial tickets if every participant holds a trial ticket. Once premium tickets go on sale, they can also join games that the host starts with a premium ticket.",
           "subItems": []
         },
         {
@@ -254,7 +254,7 @@
           "subItems": []
         },
         {
-          "text": "6. The Company provides one trial ticket once per account. The trial ticket is a trial product provided so that users can check what the game is like before buying premium tickets. In a game started with this ticket, the police team's waiting time and the location reveal interval may be shortened to suit a 5-minute game.",
+          "text": "6. The Company provides one trial ticket once per account. The trial ticket is a trial product provided so that users can check what the game is like before buying premium tickets. In a game started with trial tickets, the police team's waiting time and the location reveal interval are each reduced to 2 minutes if they exceed 2 minutes, and the original settings apply to the next game.",
           "subItems": []
         },
         {
@@ -912,8 +912,42 @@
       ]
     },
     {
+      "heading": "Business Information",
+      "content": "",
+      "items": [
+        {
+          "text": "Business name: [Business name]",
+          "subItems": []
+        },
+        {
+          "text": "Representative: [Name]",
+          "subItems": []
+        },
+        {
+          "text": "Address: [Address]",
+          "subItems": []
+        },
+        {
+          "text": "Telephone: [Telephone]",
+          "subItems": []
+        },
+        {
+          "text": "Email: help@copsandrobbers.app",
+          "subItems": []
+        },
+        {
+          "text": "Business registration number: [Number]",
+          "subItems": []
+        },
+        {
+          "text": "Mail-order sales registration number: [Number] ([Registering authority])",
+          "subItems": []
+        }
+      ]
+    },
+    {
       "heading": "Supplementary Provisions",
-      "content": "These Terms take effect on June 29, 2026.\n\nThese amended Terms (adding the community service provisions and adjusting the liability standards) take effect on September 8, 2026.\n\nThese amended Terms (reflecting game record storage and team MVP selection features) take effect on October 23, 2026.\n\nThese amended Terms (adding the provisions on trial features such as the voice radio, and on reports and suggestions) take effect on November 30, 2026.\n\nThese amended Terms (changing the contact email address) take effect on December 26, 2026.\n\nThese amended Terms (changing the map service) take effect on January 6, 2027.\n\nThese amended Terms (adding the provisions on game tickets and revising the provisions on consent and liability) take effect on January 31, 2027. The provisions on the purchase of premium tickets apply from the date on which the Company starts selling them.\n\nThe Korean text of these Terms is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.\n\nContact: help@copsandrobbers.app",
+      "content": "These Terms take effect on June 29, 2026.\n\nThese amended Terms (adding the community service provisions and adjusting the liability standards) take effect on September 8, 2026.\n\nThese amended Terms (reflecting game record storage and team MVP selection features) take effect on October 23, 2026.\n\nThese amended Terms (adding the provisions on trial features such as the voice radio, and on reports and suggestions) take effect on November 30, 2026.\n\nThese amended Terms (changing the contact email address) take effect on December 26, 2026.\n\nThese amended Terms (changing the map service) take effect on January 6, 2027.\n\nThese amended Terms (adding the provisions on game tickets, revising the provisions on consent and liability and stating business information) take effect on January 31, 2027. The provisions on the purchase of premium tickets apply from the date on which the Company starts selling them.\n\nThe Korean text of these Terms is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.\n\nContact: help@copsandrobbers.app",
       "items": []
     }
   ]

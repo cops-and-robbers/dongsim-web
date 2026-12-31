@@ -1,15 +1,15 @@
 {
   "title": "Privacy Policy",
-  "effectiveDate": "January 6, 2027",
+  "effectiveDate": "January 31, 2027",
   "sections": [
     {
       "heading": "",
-      "content": "Cops and Robbers Privacy Policy\nEffective date: January 6, 2027\nLast updated: January 6, 2027",
+      "content": "Cops and Robbers Privacy Policy\nEffective date: January 31, 2027\nLast updated: January 31, 2027",
       "items": []
     },
     {
       "heading": "",
-      "content": "Cops and Robbers is a location-based offline chase game app provided by Team 동심지키미 (Dongsim Jikimi). We treat users' personal data as important and comply with applicable law. This Privacy Policy explains what data Cops and Robbers processes, why, how long it is kept, and what rights users have.",
+      "content": "Cops and Robbers is a location-based offline chase game app provided by [Business name] (Team 동심지키미, Dongsim Jikimi). We treat users' personal data as important and comply with applicable law. This Privacy Policy explains what data Cops and Robbers processes, why, how long it is kept, and what rights users have.",
       "items": []
     },
     {
@@ -17,7 +17,7 @@
       "content": "",
       "items": [
         {
-          "text": "Service provider: Team 동심지키미 (Dongsim Jikimi)",
+          "text": "Service provider: [Business name] (Team 동심지키미, Dongsim Jikimi)",
           "subItems": []
         },
         {
@@ -138,6 +138,15 @@
           ]
         },
         {
+          "text": "m. Payment and ticket data",
+          "subItems": [
+            "Data: account identifier for tickets (a random value), app store used (Apple/Google), transaction identifiers (Apple transaction ID, Google purchase token), product, number of tickets, purchase status, date and time, records of refunds and of tickets taken back, the advertising transaction number and grant time of tickets received by watching advertisements, records of tickets granted and used by type (the game and time of use), records of joining a game without a ticket because an advertisement could not be loaded or the host could not buy a premium ticket, including the reason, whether the trial ticket was granted or used",
+            "Purpose: confirming purchases; confirming that advertisements were watched; granting, using and taking back tickets; handling refunds; preventing abuse; responding to enquiries and disputes",
+            "Retention: purchase and refund records, and records of premium tickets granted and used, are kept for five years. On account deletion, the member number is deleted and these records are kept separately from other personal data. Records of ad tickets and trial tickets granted and used, and records of joining without a ticket, are kept until the member deletes their account.",
+            "Note: payment method details such as card numbers are handled by Apple and Google. The Company does not collect them."
+          ]
+        },
+        {
           "text": "Note: we use Google AdMob and Firebase Analytics to collect and use advertising identifiers (AAID, IDFA and similar) and usage data for advertising and analytics. Whether personalised advertising is shown depends on the user's consent and device settings. Users can opt out of personalised advertising or reset their advertising identifier as follows.",
           "subItems": [
             "iOS: Settings > Privacy & Security > Tracking (turn off \"Allow Apps to Request to Track\")",
@@ -171,7 +180,11 @@
           "subItems": []
         },
         {
-          "text": "e. Through external SDKs (Firebase Authentication, Firebase Cloud Messaging, Firebase Crashlytics, Firebase Remote Config, Firebase Analytics, Google Mobile Ads (AdMob), Google Maps SDK, Mapbox Maps SDK - see Section 6 for details)",
+          "text": "e. Through external SDKs (Firebase Authentication, Firebase Cloud Messaging, Firebase Crashlytics, Firebase Remote Config, Firebase Analytics, Google Mobile Ads (AdMob), Google Maps SDK, Mapbox Maps SDK, Apple StoreKit, Google Play Billing - see Section 6 for details)",
+          "subItems": []
+        },
+        {
+          "text": "f. Through purchase confirmations and refund notifications from the app stores (Apple, Google) and notifications from the advertising provider (Google) that an advertisement was watched to the end",
           "subItems": []
         }
       ]
@@ -193,7 +206,7 @@
           "subItems": []
         },
         {
-          "text": "d. Compliance with applicable law (the Korean Act on the Protection and Use of Location Information, the Korean Personal Information Protection Act and others)",
+          "text": "d. Compliance with applicable law (the Korean Act on the Protection and Use of Location Information, the Korean Personal Information Protection Act, the Korean Act on Consumer Protection in Electronic Commerce and others)",
           "subItems": []
         }
       ]
@@ -219,7 +232,7 @@
           "subItems": []
         },
         {
-          "text": "e. Showing game statistics such as the user's own route, distance travelled and average speed on the game result screen; storing game records and determining team MVPs; and providing route replay (after the route replay service begins)",
+          "text": "e. Showing the user's own route, distance travelled and average speed on the game result screen, storing game records and determining team MVPs, route replay (after the service begins)",
           "subItems": []
         },
         {
@@ -257,6 +270,10 @@
         {
           "text": "n. Checking and responding to bug reports and enquiries",
           "subItems": []
+        },
+        {
+          "text": "o. Confirming purchases of game tickets and the watching of advertisements, granting and using tickets, and handling refunds",
+          "subItems": []
         }
       ]
     },
@@ -270,7 +287,7 @@
       "content": "",
       "items": [
         {
-          "text": "Collected by: Team 동심지키미 (Dongsim Jikimi)",
+          "text": "Collected by: [Business name] (Team 동심지키미, Dongsim Jikimi)",
           "subItems": []
         },
         {
@@ -334,7 +351,7 @@
           "subItems": []
         },
         {
-          "text": "Participants in the same game session who receive location data can view it only while the game is in progress, and all sharing stops as soon as the game ends. The Company imposes on recipients obligations to protect personal data equivalent to those in this Privacy Policy.",
+          "text": "Participants in the same game session who receive location data can view it only while the game is in progress, and all sharing stops as soon as the game ends. Under Article 8 of the Terms of Service, participants who receive location data must not collect, store or disclose other users' location data.",
           "subItems": []
         }
       ]
@@ -414,8 +431,22 @@
         {
           "text": "Google Mobile Ads (AdMob)",
           "subItems": [
-            "Purpose: displaying advertising within the Service",
-            "Data: advertising identifier (AAID/IDFA), advertising interaction data, device information, IP address"
+            "Purpose: displaying advertising within the Service, confirming that advertisements were watched",
+            "Data: advertising identifier (AAID/IDFA), advertising interaction data, device information, IP address, account identifier for tickets (only for advertisements watched to receive a ticket)"
+          ]
+        },
+        {
+          "text": "Apple StoreKit",
+          "subItems": [
+            "Purpose: in-app purchases on iOS",
+            "Data: transaction identifiers, product, account identifier for tickets"
+          ]
+        },
+        {
+          "text": "Google Play Billing",
+          "subItems": [
+            "Purpose: in-app purchases on Android",
+            "Data: purchase token, product, account identifier for tickets"
           ]
         },
         {
@@ -439,7 +470,7 @@
         {
           "text": "Google LLC (Firebase, AdMob)",
           "subItems": [
-            "Outsourced work: social login authentication (Google, Apple), sending push notifications, analysing app crashes, analysing usage of the Service and the website, managing app versions, displaying advertising, receiving enquiry emails, providing maps (app versions released before the change of map service)",
+            "Outsourced work: social login authentication (Google, Apple), sending push notifications, analysing app crashes, analysing usage of the Service and the website, managing app versions, displaying advertising, confirming that advertisements were watched, receiving enquiry emails, providing maps (app versions released before the change of map service)",
             "Retention and use period: until the member deletes their account or the outsourcing agreement ends"
           ]
         },
@@ -507,6 +538,10 @@
           ]
         },
         {
+          "text": "In-app purchases are handled by Apple Inc. and Google LLC under their own privacy policies.",
+          "subItems": []
+        },
+        {
           "text": "In accordance with Article 26 of the Korean Personal Information Protection Act, the Company outsources the processing of personal data, and discloses any change of processor or outsourced work in this Policy.",
           "subItems": []
         }
@@ -517,15 +552,15 @@
       "content": "To provide the Service, the Company outsources the processing of personal data to businesses outside the Republic of Korea or stores personal data outside the Republic of Korea. Under Article 28-8 of the Korean Personal Information Protection Act, it discloses the details below.",
       "items": [
         {
-          "text": "a. Login, notifications, error analysis, usage analysis and advertising",
+          "text": "a. Login, notifications, error analysis, usage analysis, advertising and Google Play payments",
           "subItems": [
             "Legal basis: Article 28-8(1)3 of the Korean Personal Information Protection Act (outsourcing the processing of personal data, or storing it, as needed to perform a contract)",
             "Recipient: Google LLC",
             "Contact: https://support.google.com/policies/contact/general_privacy_form",
             "Country: United States",
             "When and how: sent over the network when the Service is used (HTTPS for the app and the website)",
-            "Data transferred: social account identifier, email address, profile information, FCM token, device identifier, device model, OS version, app crash logs, advertising identifier (AAID/IDFA), app instance ID, event logs (usage data), website usage data, information in enquiry emails, location coordinates for displaying maps (app versions released before the change of map service)",
-            "Recipient's purpose of use: social login authentication, sending push notifications, analysing app crashes, managing app versions, analysing usage of the Service and the website, displaying advertising, receiving enquiry emails, providing maps (app versions released before the change of map service)",
+            "Data transferred: social account identifier, email address, profile information, FCM token, device identifier, device model, OS version, app crash logs, advertising identifier (AAID/IDFA), app instance ID, event logs (usage data), account identifier for tickets, for Google Play payments the purchase token and product, website usage data, information in enquiry emails, location coordinates for displaying maps (app versions released before the change of map service)",
+            "Recipient's purpose of use: social login authentication, sending push notifications, analysing app crashes, managing app versions, analysing usage of the Service and the website, displaying advertising, confirming that advertisements were watched, confirming purchases and handling refunds, receiving enquiry emails, providing maps (app versions released before the change of map service)",
             "Recipient's retention and use period: until the member deletes their account or the outsourcing agreement ends; 90 days for error analysis data; in accordance with Google's policy for advertising and analytics data",
             "Safeguards: encryption in transit (HTTPS) for the app and the website and Google's Data Processing and Security Terms"
           ]
@@ -609,10 +644,25 @@
           ]
         },
         {
-          "text": "h. How to refuse a transfer and what happens if you do",
+          "text": "h. Apple App Store payments",
+          "subItems": [
+            "Legal basis: Article 28-8(1)3 of the Korean Personal Information Protection Act (outsourcing the processing of personal data, or storing it, as needed to perform a contract)",
+            "Recipient: Apple Inc.",
+            "Contact: https://www.apple.com/legal/privacy/contact/",
+            "Country: United States",
+            "When and how: sent over the network (HTTPS) when a payment is made, a purchase is confirmed or a refund is handled",
+            "Data transferred: transaction identifiers, product, account identifier for tickets",
+            "Recipient's purpose of use: confirming purchases and handling refunds",
+            "Recipient's retention and use period: in accordance with Apple's privacy policy"
+          ]
+        },
+        {
+          "text": "i. How to refuse a transfer and the effect",
           "subItems": [
             "App: users can refuse by stopping use of the app or by deleting their account. Login, notifications, maps, address lookup and error analysis are part of the basic functions of the app, so these transfers cannot be refused separately.",
             "Advertising identifier: users can turn off tracking or delete the advertising ID in their device settings, as described in 2-1, item h. Personalised advertising may then not be shown, and the Service can still be used.",
+            "Ad tickets: the account identifier for tickets is not transferred to the advertising provider if the user does not watch advertisements offered for a ticket. In that case the user cannot receive ad tickets.",
+            "Premium tickets: payment data is not transferred if the user does not buy premium tickets. The user can still use other tickets and any premium tickets they already hold.",
             "Voice radio: no radio data is transferred if the user does not take part in a game with the radio turned on. If the user joins such a game on the police team, connection data is sent. Voice, however, is not sent if the user does not allow microphone access or does not press the push-to-talk button, in which case the user cannot speak over the radio.",
             "Bug reports and enquiries: no related data is transferred if the user does not send a bug report or enquiry. In that case the Company cannot provide a reply. The coordinates and error details sent when an address lookup fails are transferred whether or not the user sends a report.",
             "Data for map improvement: this is not transferred unless the user turns it on with the ⓘ button on the map, and it can be turned off again in the same place. The map can still be used with it turned off.",
@@ -682,10 +732,16 @@
           "subItems": []
         },
         {
+          "text": "o. Payment and ticket records: purchase and refund records, and records of premium tickets granted and used, are kept for five years, and on account deletion the member number is deleted and they are kept separately; records of ad tickets and trial tickets granted and used, and records of joining without a ticket, are kept until the member deletes their account",
+          "subItems": []
+        },
+        {
           "text": "Where retention is required by law, the data is kept for the relevant period and then destroyed.",
           "subItems": [
             "Access logs: three months (Korean Protection of Communications Secrets Act)",
-            "Records of consumer complaints and dispute handling: three years (Korean Act on Consumer Protection in Electronic Commerce)"
+            "Records of consumer complaints and dispute handling: three years (Korean Act on Consumer Protection in Electronic Commerce)",
+            "Records of contracts and withdrawals: five years (Korean Act on Consumer Protection in Electronic Commerce)",
+            "Records of payments and supply of goods or services: five years (Korean Act on Consumer Protection in Electronic Commerce)"
           ]
         }
       ]
@@ -816,11 +872,15 @@
       "content": "",
       "items": [
         {
-          "text": "Data protection officer: 동심지키미 (Dongsim Jikimi)",
+          "text": "Data protection officer: [Name]",
           "subItems": []
         },
         {
           "text": "Enquiries: help@copsandrobbers.app",
+          "subItems": []
+        },
+        {
+          "text": "Telephone: [Telephone]",
           "subItems": []
         }
       ]
@@ -864,7 +924,7 @@
     },
     {
       "heading": "[Supplementary Provisions]",
-      "content": "This Privacy Policy takes effect on June 29, 2026.\n\nThis amended Policy (reflecting the processing of community activity data and related changes) takes effect on September 8, 2026.\n\nThis amended Policy (storage of cumulative distance travelled and team MVP selection in connection with game record retention, addition of a basis for route storage, and correction of the retention period for game activity data) takes effect on October 23, 2026.\n\nThis amended Policy (deletion of member numbers and replacement of nicknames in game records on account deletion) takes effect on October 30, 2026.\n\nThis amended Policy (adding voice radio data and reports and enquiries, and adjusting the scope of coordinate-to-address conversion) takes effect on November 30, 2026.\n\nThis amended Policy (changing the contact email address) takes effect on December 26, 2026.\n\nThis amended Policy (changing the map service, adding the app language and website usage data, giving more detail on radio connection data and on bug reports and enquiries, and supplementing the details on outsourcing and transfers abroad) takes effect on January 6, 2027.\n\nThe Korean text of this Policy is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
+      "content": "This Privacy Policy takes effect on June 29, 2026.\n\nThis amended Policy (reflecting the processing of community activity data and related changes) takes effect on September 8, 2026.\n\nThis amended Policy (storage of cumulative distance travelled and team MVP selection in connection with game record retention, addition of a basis for route storage, and correction of the retention period for game activity data) takes effect on October 23, 2026.\n\nThis amended Policy (deletion of member numbers and replacement of nicknames in game records on account deletion) takes effect on October 30, 2026.\n\nThis amended Policy (adding voice radio data and reports and enquiries, and adjusting the scope of coordinate-to-address conversion) takes effect on November 30, 2026.\n\nThis amended Policy (changing the contact email address) takes effect on December 26, 2026.\n\nThis amended Policy (changing the map service, adding the app language and website usage data, giving more detail on radio connection data and on bug reports and enquiries, and supplementing the details on outsourcing and transfers abroad) takes effect on January 6, 2027.\n\nThis amended Policy (adding the processing of payment and ticket data, and changing the data controller information) takes effect on January 31, 2027.\n\nThe Korean text of this Policy is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
       "items": []
     }
   ]

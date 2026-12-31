@@ -9,7 +9,7 @@
     },
     {
       "heading": "",
-      "content": "Cops and Robbers is a location-based offline chase game app provided by Team 동심지키미 (Dongsim Jikimi). We treat users' personal data as important and comply with applicable law. This Privacy Policy explains what data Cops and Robbers processes, why, how long it is kept, and what rights users have.",
+      "content": "Cops and Robbers is a location-based offline chase game app provided by [Business name] (Team 동심지키미, Dongsim Jikimi). We treat users' personal data as important and comply with applicable law. This Privacy Policy explains what data Cops and Robbers processes, why, how long it is kept, and what rights users have.",
       "items": []
     },
     {
@@ -17,7 +17,7 @@
       "content": "",
       "items": [
         {
-          "text": "Service provider: Team 동심지키미 (Dongsim Jikimi)",
+          "text": "Service provider: [Business name] (Team 동심지키미, Dongsim Jikimi)",
           "subItems": []
         },
         {
@@ -287,7 +287,7 @@
       "content": "",
       "items": [
         {
-          "text": "Collected by: Team 동심지키미 (Dongsim Jikimi)",
+          "text": "Collected by: [Business name] (Team 동심지키미, Dongsim Jikimi)",
           "subItems": []
         },
         {
@@ -872,11 +872,15 @@
       "content": "",
       "items": [
         {
-          "text": "Data protection officer: 동심지키미 (Dongsim Jikimi)",
+          "text": "Data protection officer: [Name]",
           "subItems": []
         },
         {
           "text": "Enquiries: help@copsandrobbers.app",
+          "subItems": []
+        },
+        {
+          "text": "Telephone: [Telephone]",
           "subItems": []
         }
       ]
@@ -920,7 +924,7 @@
     },
     {
       "heading": "[Supplementary Provisions]",
-      "content": "This Privacy Policy takes effect on June 29, 2026.\n\nThis amended Policy (reflecting the processing of community activity data and related changes) takes effect on September 8, 2026.\n\nThis amended Policy (storage of cumulative distance travelled and team MVP selection in connection with game record retention, addition of a basis for route storage, and correction of the retention period for game activity data) takes effect on October 23, 2026.\n\nThis amended Policy (deletion of member numbers and replacement of nicknames in game records on account deletion) takes effect on October 30, 2026.\n\nThis amended Policy (adding voice radio data and reports and enquiries, and adjusting the scope of coordinate-to-address conversion) takes effect on November 30, 2026.\n\nThis amended Policy (changing the contact email address) takes effect on December 26, 2026.\n\nThis amended Policy (changing the map service, adding the app language and website usage data, giving more detail on radio connection data and on bug reports and enquiries, and supplementing the details on outsourcing and transfers abroad) takes effect on January 6, 2027.\n\nThis amended Policy (adding the processing of payment and ticket data) takes effect on January 31, 2027.\n\nThe Korean text of this Policy is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
+      "content": "This Privacy Policy takes effect on June 29, 2026.\n\nThis amended Policy (reflecting the processing of community activity data and related changes) takes effect on September 8, 2026.\n\nThis amended Policy (storage of cumulative distance travelled and team MVP selection in connection with game record retention, addition of a basis for route storage, and correction of the retention period for game activity data) takes effect on October 23, 2026.\n\nThis amended Policy (deletion of member numbers and replacement of nicknames in game records on account deletion) takes effect on October 30, 2026.\n\nThis amended Policy (adding voice radio data and reports and enquiries, and adjusting the scope of coordinate-to-address conversion) takes effect on November 30, 2026.\n\nThis amended Policy (changing the contact email address) takes effect on December 26, 2026.\n\nThis amended Policy (changing the map service, adding the app language and website usage data, giving more detail on radio connection data and on bug reports and enquiries, and supplementing the details on outsourcing and transfers abroad) takes effect on January 6, 2027.\n\nThis amended Policy (adding the processing of payment and ticket data, and changing the data controller information) takes effect on January 31, 2027.\n\nThe Korean text of this Policy is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
       "items": []
     }
   ]

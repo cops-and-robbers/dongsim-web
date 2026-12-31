@@ -9,7 +9,7 @@
     },
     {
       "heading": "Article 1 (Purpose)",
-      "content": "These Terms set out the rights, obligations, responsibilities and other necessary matters between Team 동심지키미 (Dongsim Jikimi, the \"Company\") and users (referred to here as \"location data subjects\", the term used in Korean law) in relation to their use of the Cops and Robbers location-based service (the \"Service\").",
+      "content": "These Terms set out the rights, obligations, responsibilities and other necessary matters between [Business name] (Team 동심지키미, Dongsim Jikimi; the \"Company\") and users (referred to here as \"location data subjects\", the term used in Korean law) in relation to their use of the Cops and Robbers location-based service (the \"Service\").",
       "items": []
     },
     {
@@ -328,11 +328,15 @@
       "content": "The Company's name and contact details are as follows.",
       "items": [
         {
-          "text": "Name: Team 동심지키미 (Dongsim Jikimi)",
+          "text": "Name: [Business name] (Team 동심지키미, Dongsim Jikimi)",
           "subItems": []
         },
         {
-          "text": "Address: Room 304B, Student Union Building, 114 Gunja-ro, Gwangjin-gu, Seoul, Republic of Korea",
+          "text": "Address: 304B, 209 Neungdong-ro, Gwangjin-gu, Seoul, Republic of Korea",
+          "subItems": []
+        },
+        {
+          "text": "Telephone: [Telephone]",
           "subItems": []
         },
         {
@@ -365,7 +369,7 @@
     },
     {
       "heading": "Supplementary Provisions",
-      "content": "These Terms take effect on May 19, 2026.\n\nThese amended Terms (adding the community location-based services, the new Article 4-2, and adjusting the compensation and disclaimer standards) take effect on September 8, 2026.\n\nThese amended Terms (adding the game record storage service and adjusting the retention standards for personal location data) take effect on October 23, 2026.\n\nThese amended Terms (deletion of member numbers and replacement of nicknames in game records on withdrawal) take effect on October 30, 2026.\n\nThese amended Terms (adding the conversion of game area coordinates into addresses, and stating the Company's address) take effect on November 30, 2026.\n\nThese amended Terms (changing the contact email address) take effect on December 26, 2026.\n\nThese amended Terms (changing the fees and updating the name of the dispute resolution body) take effect on January 31, 2027.\n\nThe Korean text of these Terms is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
+      "content": "These Terms take effect on May 19, 2026.\n\nThese amended Terms (adding the community location-based services, the new Article 4-2, and adjusting the compensation and disclaimer standards) take effect on September 8, 2026.\n\nThese amended Terms (adding the game record storage service and adjusting the retention standards for personal location data) take effect on October 23, 2026.\n\nThese amended Terms (deletion of member numbers and replacement of nicknames in game records on withdrawal) take effect on October 30, 2026.\n\nThese amended Terms (adding the conversion of game area coordinates into addresses, and stating the Company's address) take effect on November 30, 2026.\n\nThese amended Terms (changing the contact email address) take effect on December 26, 2026.\n\nThese amended Terms (changing the fees, and updating the Company information and the name of the dispute resolution body) take effect on January 31, 2027.\n\nThe Korean text of these Terms is the original. The English version is a translation provided for reference. In the event of any discrepancy in interpretation between the English and Korean versions, the Korean version prevails. This does not apply to the provisions for users outside the Republic of Korea, which are set out in the English version in order to address the laws of other countries and apply to such users regardless of that principle.",
       "items": []
     }
   ]
