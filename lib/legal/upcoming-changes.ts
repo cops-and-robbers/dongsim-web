@@ -12,8 +12,8 @@ export const UPCOMING_CHANGES: Record<string, Record<HistoryLocale, Record<strin
   "2027-01-31": {
     ko: {
       terms: [
-        "게임을 시작할 때 티켓을 써요. 광고 1개를 끝까지 보면 1장 받는 광고 티켓, 구매하는 프리미엄 티켓, 계정마다 한 번 드리는 맛보기 티켓이 있어요. 맛보기 티켓으로는 5분 동안 게임할 수 있어요.",
-        "광고 티켓은 참가자마다 1장씩 쓰고, 프리미엄 티켓과 맛보기 티켓은 방장만 1장 써요. 쓸 수 있는 티켓은 나라마다 달라요.",
+        "게임을 시작할 때 티켓을 써요. 광고 1개를 끝까지 보면 1장 받는 광고 티켓, 구매하는 프리미엄 티켓, 계정마다 한 번 드리는 맛보기 티켓이 있어요. 맛보기 티켓으로는 최대 10분 동안 게임할 수 있어요.",
+        "광고 티켓과 맛보기 티켓은 참가자마다 1장씩 쓰고, 프리미엄 티켓은 방장만 1장 써요. 쓸 수 있는 티켓은 나라마다 달라요.",
         "티켓은 {from} 이후에 시작하고, 정확한 날은 앱에서 미리 알려 드려요. 그 전까지는 지금처럼 티켓 없이 할 수 있어요.",
         "프리미엄 티켓 환불과 미성년자 결제 기준을 더했어요. 티켓 판매를 중단하거나 서비스를 종료할 때의 기준도 더했어요.",
         "이용자가 약관 변경에 동의한 것으로 보는 경우와 회사와 이용자의 책임 범위를 더 분명하게 적었어요.",
@@ -30,8 +30,8 @@ export const UPCOMING_CHANGES: Record<string, Record<HistoryLocale, Record<strin
     },
     ja: {
       terms: [
-        "ゲームの開始時にチケットを使うようになります。広告を1本最後まで見ると1枚もらえる広告チケット、有料のプレミアムチケット、1アカウントにつき1回だけもらえるお試しチケットがあります。お試しチケットで遊べる時間は5分間です。",
-        "広告チケットは参加者が1枚ずつ使い、プレミアムチケットとお試しチケットはホストだけが1枚使います。使えるチケットは国によって異なり、日本ではプレミアムチケットを販売しません。",
+        "ゲームの開始時にチケットを使うようになります。広告を1本最後まで見ると1枚もらえる広告チケット、有料のプレミアムチケット、1アカウントにつき1回だけもらえるお試しチケットがあります。お試しチケットで遊べる時間は最長10分です。",
+        "広告チケットとお試しチケットは参加者全員が1枚ずつ使い、プレミアムチケットはホストだけが1枚使います。使えるチケットは国によって異なり、日本ではプレミアムチケットを販売しません。",
         "チケットの利用は{from}以降に始まり、正確な日はアプリで事前にお知らせします。それまでは、これまでどおりチケットなしで遊べます。",
         "プレミアムチケットの返金と未成年者による購入のルールを追加しました。チケットの販売を中止する場合やサービスを終了する場合の対応も定めました。",
         "利用者が規約の変更に同意したものとみなす場合と、当社と利用者の責任の範囲をより明確にしました。",
@@ -48,8 +48,8 @@ export const UPCOMING_CHANGES: Record<string, Record<HistoryLocale, Record<strin
     },
     en: {
       terms: [
-        "You'll use tickets to start a game. You get one ad ticket for each ad you watch to the end, you can buy premium tickets, and each account gets one trial ticket for a five-minute game.",
-        "With ad tickets, each player uses one. With a premium or trial ticket, only the host uses one. The tickets you can use depend on the country.",
+        "You'll use tickets to start a game. You get one ad ticket for each ad you watch to the end. You can buy premium tickets, and each account gets one trial ticket. With trial tickets, you can play for up to 10 minutes.",
+        "With ad or trial tickets, each player uses one. With a premium ticket, only the host uses one. The tickets you can use depend on the country.",
         "Tickets will start on or after {from}, and we'll announce the exact date in the app beforehand. Until then, you can keep playing without tickets.",
         "We've added rules on premium ticket refunds and purchases by minors, and on what happens if we stop selling tickets or close the service.",
         "We've made it clearer when users are treated as having agreed to changes to the terms, and what the company and users are each responsible for.",
