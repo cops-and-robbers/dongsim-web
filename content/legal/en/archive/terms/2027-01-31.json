@@ -196,7 +196,7 @@
           "subItems": []
         },
         {
-          "text": "c. Trial ticket: the host uses one ticket and the playing time is 5 minutes. The other participants do not use a ticket.",
+          "text": "c. Trial ticket: each participant, including the host, uses one ticket. The maximum playing time is 10 minutes. If the playing time set for the room is shorter than 10 minutes, the shorter time applies. A game cannot be started with trial tickets unless every participant holds one.",
           "subItems": []
         },
         {
@@ -242,7 +242,7 @@
           "subItems": []
         },
         {
-          "text": "3. Whether to watch an advertisement is the user's choice. Before the advertisement is played, the Company tells the user what ticket they can receive. Users who do not watch advertisements can use ad tickets they already hold, or join games that the host starts with a trial ticket. Once premium tickets go on sale, they can also join games that the host starts with a premium ticket.",
+          "text": "3. Whether to watch an advertisement is the user's choice. Before the advertisement is played, the Company tells the user what ticket they can receive. Users who do not watch advertisements may use ad tickets they already hold. They may also join a game started with trial tickets if every participant holds a trial ticket. Once premium tickets go on sale, they can also join games that the host starts with a premium ticket.",
           "subItems": []
         },
         {
@@ -254,7 +254,7 @@
           "subItems": []
         },
         {
-          "text": "6. The Company provides one trial ticket once per account. The trial ticket is a trial product provided so that users can check what the game is like before buying premium tickets. In a game started with this ticket, the police team's waiting time and the location reveal interval may be shortened to suit a 5-minute game.",
+          "text": "6. The Company provides one trial ticket once per account. The trial ticket is a trial product provided so that users can check what the game is like before buying premium tickets. In a game started with trial tickets, the police team's waiting time and the location reveal interval are each reduced to 2 minutes if they exceed 2 minutes, and the original settings apply to the next game.",
           "subItems": []
         },
         {
