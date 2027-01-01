@@ -11,11 +11,13 @@
 import { unstable_cache } from "next/cache";
 import { db, selectAll } from "@/lib/metrics/db";
 import {
+  alertEventsOf,
   alertValueOf,
   eventStateOf,
   HISTORY_DAYS,
   ruleIdOf,
   ruleStateOf,
+  type AlertAnnotation,
   type AlertEvent,
   type Metrics,
   type RuleNow,
@@ -96,6 +98,7 @@ const Q = {
   err1h: `sum(increase(http_server_requests_seconds_count{${APP},status=~"5.."}[1h])) or vector(0)`,
   avgMs: `1000 * sum(rate(http_server_requests_seconds_sum{${APP}}[5m])) / sum(rate(http_server_requests_seconds_count{${APP}}[5m]))`,
   heap: `max(jvm_memory_used_bytes{${PROD},id="G1 Old Gen"} / jvm_memory_max_bytes{${PROD},id="G1 Old Gen"})`,
+  swap: `max(1 - node_memory_SwapFree_bytes{${PROD}} / node_memory_SwapTotal_bytes{${PROD}})`,
   oom24h: `sum(increase(node_vmstat_oom_kill{${PROD}}[24h]))`,
   cpu: `1 - avg by (host) (rate(node_cpu_seconds_total{mode="idle"}[5m]))`,
   mem: `max by (host) (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)`,
@@ -111,13 +114,14 @@ const Q = {
 };
 
 async function readMetrics(): Promise<Metrics> {
-  const [slotsUp, rpm, req1h, err1h, avgMs, heap, oom24h, cpu, mem, disk, voiceUp, rooms, people, devUp, dbActive, dbMax, dbPending] = await Promise.all([
+  const [slotsUp, rpm, req1h, err1h, avgMs, heap, swap, oom24h, cpu, mem, disk, voiceUp, rooms, people, devUp, dbActive, dbMax, dbPending] = await Promise.all([
     one(Q.slotsUp),
     one(Q.rpm),
     one(Q.req1h),
     one(Q.err1h),
     one(Q.avgMs),
     one(Q.heap),
+    one(Q.swap),
     one(Q.oom24h),
     byHost(Q.cpu),
     byHost(Q.mem),
@@ -132,7 +136,7 @@ async function readMetrics(): Promise<Metrics> {
   ]);
   const up = (v: number | null) => (v === null ? null : v >= 1);
   return {
-    prod: { slotsUp, rpm, req1h, err1h, avgMs, heap, oom24h, cpu: cpu.prod ?? null, mem: mem.prod ?? null, disk: disk.prod ?? null, db: { active: dbActive, max: dbMax, pending: dbPending } },
+    prod: { slotsUp, rpm, req1h, err1h, avgMs, heap, oom24h, cpu: cpu.prod ?? null, mem: mem.prod ?? null, swap, disk: disk.prod ?? null, db: { active: dbActive, max: dbMax, pending: dbPending } },
     voice: { up: up(voiceUp), cpu: cpu.voice ?? null, mem: mem.voice ?? null, disk: disk.voice ?? null, rooms, people },
     dev: { up: up(devUp), cpu: cpu.dev ?? null, mem: mem.dev ?? null, disk: disk.dev ?? null },
   };
@@ -175,9 +179,10 @@ async function readTrends(range: RangeKey, now: number): Promise<Trends> {
     ]).then(([cpu, mem, disk]) => ({ cpu, mem, disk }));
   const reqs = (win: string) => `sum(increase(http_server_requests_seconds_count{${APP}}[${win}])) or vector(0)`;
   const errs = (win: string) => `sum(increase(http_server_requests_seconds_count{${APP},status=~"5.."}[${win}])) or vector(0)`;
-  const [hosts, heap, requests, errors, latencyAvg, latencyMax, dbActive, rooms, people] = await Promise.all([
+  const [hosts, heap, swap, requests, errors, latencyAvg, latencyMax, dbActive, rooms, people] = await Promise.all([
     Promise.all(HOSTS.map(hostSeries)).then((list) => Object.fromEntries(HOSTS.map((h, i) => [h, list[i]])) as Record<HostKey, HostTrends>),
     line(Q.heap),
+    line(Q.swap),
     buckets(reqs, now, r.bucket, r.buckets),
     buckets(errs, now, r.bucket, r.buckets),
     line(`1000 * sum(rate(http_server_requests_seconds_sum{${APP}}[${w}])) / sum(rate(http_server_requests_seconds_count{${APP}}[${w}]))`),
@@ -186,7 +191,7 @@ async function readTrends(range: RangeKey, now: number): Promise<Trends> {
     line(Q.rooms),
     line(Q.people),
   ]);
-  return { range, hosts, heap, requests, errors, latencyAvg, latencyMax, dbActive, rooms, people };
+  return { range, hosts, heap, swap, requests, errors, latencyAvg, latencyMax, dbActive, rooms, people };
 }
 
 /** 라벨 몇 개로 묶은 값. 라벨 값을 이어 붙인 열쇠로 찾는다 */
@@ -311,18 +316,10 @@ async function readRules(): Promise<RuleNow[]> {
   );
 }
 
-type Annotation = { time: number; alertName?: string; newState?: string; text?: string };
-
 async function readEvents(now: number): Promise<AlertEvent[]> {
   const from = now - HISTORY_DAYS * 86_400_000;
-  const list = await get<Annotation[]>(`/api/annotations?type=alert&from=${from}&to=${now}&limit=5000`);
-  const out: AlertEvent[] = [];
-  for (const a of list) {
-    const state = eventStateOf(a.newState ?? "");
-    if (!state || !a.alertName) continue;
-    out.push({ rule: ruleIdOf(a.alertName) ?? a.alertName, at: a.time, state, value: alertValueOf(a.text) });
-  }
-  return out.sort((a, b) => a.at - b.at);
+  const list = await get<AlertAnnotation[]>(`/api/annotations?type=alert&from=${from}&to=${now}&limit=5000`);
+  return alertEventsOf(list, now);
 }
 
 // ---------- 한 번에 ----------
@@ -352,19 +349,19 @@ function cachedFresh<A extends unknown[], T>(fn: (...args: A) => Promise<T>, key
   };
 }
 
-const trendsShort = cachedFresh((range: RangeKey) => readTrends(range, Date.now()), "server-trends-short-v3", 30);
-const trendsLong = cachedFresh((range: RangeKey) => readTrends(range, Date.now()), "server-trends-long-v3", 120);
+const trendsShort = cachedFresh((range: RangeKey) => readTrends(range, Date.now()), "server-trends-short-v4", 30);
+const trendsLong = cachedFresh((range: RangeKey) => readTrends(range, Date.now()), "server-trends-long-v4", 120);
 const breakdownShort = cachedFresh(readBreakdown, "server-breakdown-short-v2", 30);
 const breakdownLong = cachedFresh(readBreakdown, "server-breakdown-long-v2", 120);
 
 // 부분마다 캐시를 따로 둬서 서버 화면과 개요가 같은 값을 나눠 쓴다. 던지면 저장하지 않아 실패는 캐시되지 않는다
 const cached = {
   rules: cachedFresh(readRules, "server-rules-v2", 30),
-  metrics: cachedFresh(readMetrics, "server-metrics-v2", 30),
+  metrics: cachedFresh(readMetrics, "server-metrics-v3", 30),
   // 기간이 인자라 기간마다 따로 저장된다. 짧은 기간일수록 자주 바뀌어 1시간은 30초, 나머지는 2분
   trends: (range: RangeKey) => (range === "1h" ? trendsShort : trendsLong)(range),
   breakdown: (range: RangeKey) => (range === "1h" ? breakdownShort : breakdownLong)(range),
-  events: cachedFresh(() => readEvents(Date.now()), "server-events-v2", 120),
+  events: cachedFresh(() => readEvents(Date.now()), "server-events-v3", 120),
   // 실패는 던져서 캐시하지 않는다. null 을 하루 동안 들고 있으면 기록이 없던 날까지 "경고 없음"으로 칠한다
   from: cachedFresh(readHistoryFrom, "server-history-from-v2", 86_400),
   // 4주 표는 한 시간에 한 칸씩 바뀌어 30분이면 충분하다. 조회가 가장 무거운 부분이라 자주 묻지 않는다
