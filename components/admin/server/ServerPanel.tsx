@@ -38,7 +38,7 @@ const ruleState = (s: ServerStatus, id: RuleId | null) => (id ? (s.rules?.find((
 function Resources({ s, k }: { s: ServerStatus; k: HostKey }) {
   const list = resourcesOf(s.metrics, k);
   return (
-    <div className={`grid gap-x-8 gap-y-5 ${list.length === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-1 sm:grid-cols-3"}`}>
+    <div className={`grid gap-x-8 gap-y-5 ${k === "prod" ? "grid-cols-2 md:grid-cols-3 xl:grid-cols-5" : "grid-cols-1 sm:grid-cols-3"}`}>
       {list.map((r) => (
         <Gauge key={r.key} label={r.label} value={r.value} threshold={r.threshold} state={ruleState(s, r.rule)} lineName={k === "voice" && r.key === "cpu" ? "새 참여 제한 기준" : "경고 기준"}
           plain={k === "voice" && r.key === "cpu"} />
@@ -104,7 +104,7 @@ function Prod({ s, range, onRange, strip }: { s: ServerStatus; range: RangeKey; 
         )}
       </Block>
       {!!m?.oom24h && <Callout variant="danger" icon={<AlertIcon className="h-[18px] w-[18px]" />} title={`최근 24시간 동안 메모리가 모자라 프로그램이 ${Math.round(m.oom24h)}번 강제로 꺼졌어요`} />}
-      <Block title="자원 사용률">
+      <Block title="자원 사용률" right="스왑은 메모리의 데이터를 잠시 옮겨 두는 디스크 공간이에요">
         <Resources s={s} k="prod" />
       </Block>
       <Trends s={s} range={range} onRange={onRange}>
@@ -121,10 +121,11 @@ function Prod({ s, range, onRange, strip }: { s: ServerStatus; range: RangeKey; 
               <TimeChart title="응답 시간" unit="ms" range={range} lines={[{ name: "평균", series: t.latencyAvg }, { name: "가장 느림", series: t.latencyMax }]} />
               <TimeChart title="데이터베이스 연결" unit="count" range={range} lines={[{ name: "사용 중", series: t.dbActive }]} threshold={db?.max ?? null} thresholdLabel={db?.max ? `최대 ${Math.round(db.max)}개` : undefined} now={db?.active ?? null} />
             </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-8 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-8 md:grid-cols-3 xl:grid-cols-5">
               <TimeChart title="CPU" unit="pct" range={range} lines={[{ name: "CPU", series: t.hosts.prod.cpu }]} threshold={RULES["host-cpu"].threshold} height="h-24" />
-              <TimeChart title="메모리" unit="pct" range={range} lines={[{ name: "메모리", series: t.hosts.prod.mem }]} threshold={RULES["host-mem"].threshold} height="h-24" />
               <TimeChart title="저장 공간" unit="pct" range={range} lines={[{ name: "저장 공간", series: t.hosts.prod.disk }]} threshold={RULES["host-disk"].threshold} height="h-24" />
+              <TimeChart title="메모리" unit="pct" range={range} lines={[{ name: "메모리", series: t.hosts.prod.mem }]} height="h-24" />
+              <TimeChart title="스왑 메모리" unit="pct" range={range} lines={[{ name: "스왑 메모리", series: t.swap }]} threshold={RULES["host-swap"].threshold} height="h-24" />
               <TimeChart title="자바 메모리" unit="pct" range={range} lines={[{ name: "자바 메모리", series: t.heap }]} threshold={RULES["api-heap"].threshold} height="h-24" />
             </div>
           </div>

@@ -1,5 +1,5 @@
 // 로컬에서 서버 화면을 만져 보는 가짜 그라파나. dev 에서는 MSW 가 이 값으로 답해 실제 그라파나에 닿지 않는다.
-// 2026-11 실제 모습을 본떴다: 운영 서버 메모리가 90% 언저리라 95% 기준을 하루에도 여러 번 잠깐 넘고, 가끔 경고가 울린다.
+// 2027-01 모습을 본떴다: 운영 서버 메모리는 90% 안팎이고 스왑은 40%대다. 이틀 전까지는 메모리 95% 기준이라 하루에도 여러 번 잠깐 넘었다.
 // 요청은 하루 6천 건 남짓이고 가장 많은 건 /graphql 이다(2026-11-30 실제 24시간 값). 경로는 일부만 둔다
 // 주소에 ?예시=기준넘음 처럼 붙이면 다른 상황도 볼 수 있다(아래 SCENARIOS)
 import type { AlertEvent, Breakdown, HostKey, Metrics, RangeKey, RuleNow, Series, ServerStatus, Trends, Usage } from "@/lib/admin/serverStatus";
@@ -54,7 +54,7 @@ const slot = (t: number, size: number) => Math.floor(t / size);
 function trendsOf(range: RangeKey, now: number, m: Metrics, scenario: Scenario): Trends {
   const memAt = (t: number) => {
     const i = slot(t, 10 * MIN);
-    return Math.min(0.99, 0.86 + Math.sin(i / 9) * 0.035 + wobble(i, 1) * 0.04 + (wobble(i, 21) > 0.97 ? 0.06 : 0));
+    return Math.min(0.99, 0.9 + Math.sin(i / 9) * 0.025 + wobble(i, 1) * 0.04 + (wobble(i, 21) > 0.97 ? 0.06 : 0));
   };
   const host = (h: HostKey, base: { cpu: number; mem: number; disk: number }) => ({
     cpu: line(range, now, (t) => base.cpu * 0.4 + busy(t) * base.cpu + wobble(slot(t, 5 * MIN), h.length) * 0.01, m[h].cpu),
@@ -71,6 +71,7 @@ function trendsOf(range: RangeKey, now: number, m: Metrics, scenario: Scenario):
       voice: host("voice", { cpu: scenario === "무전차단" ? 0.6 : 0.012, mem: 0.335, disk: 0.118 }),
       dev: host("dev", { cpu: 0.02, mem: 0.743, disk: 0.177 }),
     },
+    swap: line(range, now, (t) => (m.prod.swap! > 0.7 && now - t < 50 * MIN ? 0.7 + (1 - (now - t) / (50 * MIN)) * 0.03 : 0.41 + Math.sin(slot(t, HOUR) / 7) * 0.04 + wobble(slot(t, 10 * MIN), 22) * 0.015), m.prod.swap),
     heap: line(range, now, (t) => 0.33 + ((t / (3 * HOUR)) % 1) * 0.1, m.prod.heap),
     requests: bars(range, now, reqPerHour),
     errors: bars(range, now, (t) => (wobble(slot(t, HOUR), 9) > 0.86 ? 2 + wobble(slot(t, HOUR), 10) * 3 : 0)),
@@ -136,20 +137,21 @@ function breakdownOf(range: RangeKey): Breakdown {
 
 function events(now: number, from: number, scenario: Scenario): AlertEvent[] {
   const out: AlertEvent[] = [];
-  // 메모리가 기준을 잠깐 넘었다 내려온 것. 날마다 몇 번씩
-  for (let t = from + 3 * HOUR, i = 0; t < now - 40 * MIN; t += (35 + wobble(i, 3) * 160) * MIN, i++) {
+  // 규칙을 스왑으로 바꾸기 전, 메모리가 기준을 잠깐 넘었다 내려온 것. 날마다 몇 번씩
+  const switched = now - 2 * DAY;
+  for (let t = from + 3 * HOUR, i = 0; t < switched - 40 * MIN; t += (35 + wobble(i, 3) * 160) * MIN, i++) {
     if (wobble(i, 7) < 0.45) continue;
     const peak = 0.951 + wobble(i, 11) * 0.012;
     out.push({ rule: "host-mem", at: t, state: "pending", value: peak });
     out.push({ rule: "host-mem", at: t + (1 + Math.floor(wobble(i, 5) * 6)) * MIN, state: "normal", value: 0.83 + wobble(i, 13) * 0.08 });
   }
-  // 오늘 낮 메모리 경고(23분)와 엿새 전 무전 과부하(12분)
-  const mem = now - 3 * HOUR;
+  // 사흘 전 메모리 경고(23분)와 엿새 전 무전 과부하(12분)
+  const mem = now - 3 * DAY;
   out.push({ rule: "host-mem", at: mem - 10 * MIN, state: "pending", value: 0.953 }, { rule: "host-mem", at: mem, state: "firing", value: 0.962 }, { rule: "host-mem", at: mem + 23 * MIN, state: "normal", value: 0.88 });
   const voice = now - 6 * DAY - 5 * HOUR;
   out.push({ rule: "voice-overload", at: voice - 2 * MIN, state: "pending", value: 0.82 }, { rule: "voice-overload", at: voice, state: "firing", value: 0.87 }, { rule: "voice-overload", at: voice + 12 * MIN, state: "normal", value: 0.55 });
-  if (scenario === "기준넘음") out.push({ rule: "host-mem", at: now - 4 * MIN, state: "pending", value: 0.958 });
-  if (scenario === "알림") out.push({ rule: "host-mem", at: now - 24 * MIN, state: "pending", value: 0.955 }, { rule: "host-mem", at: now - 14 * MIN, state: "firing", value: 0.967 });
+  if (scenario === "기준넘음") out.push({ rule: "host-swap", at: now - 4 * MIN, state: "pending", value: 0.708 });
+  if (scenario === "알림") out.push({ rule: "host-swap", at: now - 24 * MIN, state: "pending", value: 0.704 }, { rule: "host-swap", at: now - 14 * MIN, state: "firing", value: 0.726 });
   if (scenario === "무전차단") out.push({ rule: "voice-overload", at: now - 9 * MIN, state: "pending", value: 0.83 }, { rule: "voice-overload", at: now - 7 * MIN, state: "firing", value: 0.86 });
   if (scenario === "운영꺼짐") out.push({ rule: "api-down", at: now - 8 * MIN, state: "pending", value: 0 }, { rule: "api-down", at: now - 6 * MIN, state: "firing", value: 0 });
   return out.filter((e) => e.at >= now - 30 * DAY && e.at <= now).sort((a, b) => a.at - b.at);
@@ -169,12 +171,12 @@ export function mockServerStatus(url: string): ServerStatus {
   if (scenario === "연결전") return { connected: false, readAt: now, ...empty, errors: {} };
   if (scenario === "닿지않음") return { connected: true, readAt: now, ...empty, errors: { rules: again, metrics: again, trends: again, breakdown: again, events: again } };
 
-  const memNow = scenario === "알림" ? 0.967 : scenario === "기준넘음" ? 0.958 : 0.886;
+  const swapNow = scenario === "알림" ? 0.726 : scenario === "기준넘음" ? 0.708 : 0.432;
   const voiceCpu = scenario === "무전차단" ? 0.86 : 0.012;
   const rules: RuleNow[] = RULE_IDS.map((rule) => ({ rule, uid: null, state: "ok", since: null, value: null }));
   const set = (rule: string, patch: Partial<RuleNow>) => Object.assign(rules.find((r) => r.rule === rule)!, patch);
-  if (scenario === "기준넘음") set("host-mem", { state: "pending", since: now - 4 * MIN, value: memNow });
-  if (scenario === "알림") set("host-mem", { state: "firing", since: now - 14 * MIN, value: memNow });
+  if (scenario === "기준넘음") set("host-swap", { state: "pending", since: now - 4 * MIN, value: swapNow });
+  if (scenario === "알림") set("host-swap", { state: "firing", since: now - 24 * MIN, value: swapNow });
   if (scenario === "무전차단") set("voice-overload", { state: "firing", since: now - 7 * MIN, value: voiceCpu });
   if (scenario === "운영꺼짐") set("api-down", { state: "firing", since: now - 6 * MIN, value: 0 });
 
@@ -189,7 +191,8 @@ export function mockServerStatus(url: string): ServerStatus {
       heap: 0.41,
       oom24h: 0,
       cpu: 0.031,
-      mem: memNow,
+      mem: 0.946,
+      swap: swapNow,
       disk: 0.231,
       db: { active: down ? null : 1, max: down ? null : 10, pending: down ? null : 0 },
     },

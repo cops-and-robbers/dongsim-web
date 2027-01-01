@@ -19,7 +19,8 @@ function peakText(rule: string, peak: number | null): string | null {
 }
 
 function GrafanaLink({ rule, base }: { rule: string; base: string }) {
-  if (!(rule in RULES)) return null;
+  // 지금은 없는 규칙이면 그라파나에서 다른 값을 재는 규칙이 열린다
+  if (!(rule in RULES) || RULES[rule as RuleId].retired) return null;
   return (
     <a
       href={`${base}/alerting/grafana/${RULES[rule as RuleId].uid}/view`}

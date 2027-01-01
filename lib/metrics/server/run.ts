@@ -12,7 +12,7 @@
  * 그래서 "@/" 경로 없이 상대 경로만 쓴다(node 로 바로 돌릴 수 있게)
  */
 
-import { alertValueOf, eventStateOf, historyOf, kstDayStart, ruleIdOf, type AlertEvent } from "../../admin/serverStatus.ts";
+import { alertEventsOf, historyOf, kstDayStart, type AlertAnnotation } from "../../admin/serverStatus.ts";
 import { db } from "../db.ts";
 
 const HOUR = 3_600_000;
@@ -137,13 +137,8 @@ export async function collectServer({ from, now = Date.now() }: { from?: string;
   ]);
 
   // 경고와 기준 잠깐 넘음. 그라파나가 남긴 상태 기록에서 센다(그라파나가 지운 날은 비운다)
-  type Ann = { time: number; alertName?: string; newState?: string; text?: string };
-  const anns = await get<Ann[]>(`/api/annotations?type=alert&from=${start - DAY}&to=${now}&limit=10000`);
-  const events: AlertEvent[] = anns.flatMap((a) => {
-    const state = eventStateOf(a.newState ?? "");
-    return state && a.alertName ? [{ rule: ruleIdOf(a.alertName) ?? a.alertName, at: a.time, state, value: alertValueOf(a.text) }] : [];
-  });
-  const history = historyOf(events);
+  const anns = await get<AlertAnnotation[]>(`/api/annotations?type=alert&from=${start - DAY}&to=${now}&limit=10000`);
+  const history = historyOf(alertEventsOf(anns, now));
   const earliestAnn = anns.length ? Math.min(...anns.map((a) => a.time)) : null;
 
   const days: DayRow[] = [];

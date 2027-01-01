@@ -5,7 +5,7 @@
 // 아래 RULES 의 기준값은 그 사본이다. 규칙을 바꾸면 여기도 같이 고친다(화면의 기준선과 알림이 같은 선이어야 한다)
 
 export type ComponentKey = "prod" | "voice" | "dev";
-export type RuleId = "api-down" | "api-5xx" | "api-heap" | "host-cpu" | "host-mem" | "host-disk" | "host-oom" | "voice-down" | "voice-overload";
+export type RuleId = "api-down" | "api-5xx" | "api-heap" | "host-cpu" | "host-swap" | "host-mem" | "host-disk" | "host-oom" | "voice-down" | "voice-overload";
 export type RuleState = "ok" | "pending" | "firing";
 
 export type RuleDef = {
@@ -27,6 +27,8 @@ export type RuleDef = {
   threshold: number | null;
   unit: "pct" | "count" | "none";
   severity: "critical" | "warning";
+  /** 지금은 쓰지 않는 규칙. 지난 경고 기록의 이름과 단위로만 남긴다 */
+  retired?: boolean;
 };
 
 export const RULES: Record<RuleId, RuleDef> = {
@@ -34,14 +36,23 @@ export const RULES: Record<RuleId, RuleDef> = {
   "api-5xx": { uid: "prod-be-5xx", title: "운영 BE 5xx 비율", component: "prod", name: "운영 서버 오류율", firing: "운영 서버 오류율이 5%를 넘었어요", pending: "운영 서버 오류율이 5%를 넘었어요", threshold: 0.05, unit: "pct", severity: "critical" },
   "api-heap": { uid: "prod-be-heap", title: "운영 BE 힙", component: "prod", name: "운영 서버 자바 메모리", firing: "운영 서버 자바 메모리 사용률이 85%를 넘었어요", pending: "운영 서버 자바 메모리 사용률이 85%를 넘었어요", threshold: 0.85, unit: "pct", severity: "critical" },
   "host-cpu": { uid: "prod-host-cpu", title: "운영 호스트 CPU", component: "prod", name: "운영 서버 CPU", firing: "운영 서버 CPU 사용률이 85%를 넘었어요", pending: "운영 서버 CPU 사용률이 85%를 넘었어요", threshold: 0.85, unit: "pct", severity: "critical" },
-  "host-mem": { uid: "prod-host-mem", title: "운영 호스트 메모리", component: "prod", name: "운영 서버 메모리", firing: "운영 서버 메모리 사용률이 95%를 넘었어요", pending: "운영 서버 메모리 사용률이 95%를 넘었어요", threshold: 0.95, unit: "pct", severity: "critical" },
+  // 메모리(RAM)는 평소에도 95% 안팎이라 2027-01 에 스왑으로 바꿨다. 그라파나 uid 와 제목은 그대로다(BE #301)
+  "host-swap": { uid: "prod-host-mem", title: "운영 호스트 메모리", component: "prod", name: "운영 서버 스왑 메모리", firing: "운영 서버 스왑 메모리 사용률이 70%를 넘었어요", pending: "운영 서버 스왑 메모리 사용률이 70%를 넘었어요", threshold: 0.7, unit: "pct", severity: "critical" },
+  "host-mem": { retired: true, uid: "prod-host-mem", title: "운영 호스트 메모리", component: "prod", name: "운영 서버 메모리", firing: "운영 서버 메모리 사용률이 95%를 넘었어요", pending: "운영 서버 메모리 사용률이 95%를 넘었어요", threshold: 0.95, unit: "pct", severity: "critical" },
   "host-disk": { uid: "prod-host-disk", title: "운영 호스트 디스크", component: "prod", name: "운영 서버 저장 공간", firing: "운영 서버 저장 공간 사용률이 85%를 넘었어요", pending: "운영 서버 저장 공간 사용률이 85%를 넘었어요", threshold: 0.85, unit: "pct", severity: "critical" },
   "host-oom": { uid: "prod-host-oom", title: "운영 호스트 OOM kill", component: "prod", name: "운영 서버 강제 종료", firing: "운영 서버에서 메모리가 모자라 프로그램이 강제로 꺼졌어요", pending: "운영 서버에서 메모리가 모자라 프로그램이 강제로 꺼졌어요", threshold: 0, unit: "count", severity: "critical" },
   "voice-down": { uid: "voice-down", title: "무전 서버 다운", component: "voice", name: "무전 서버 응답 없음", firing: "무전 서버가 응답하지 않아요", pending: "무전 서버가 응답하지 않아요", threshold: null, unit: "none", severity: "critical" },
   "voice-overload": { uid: "voice-overload", title: "무전 서버 과부하", component: "voice", name: "무전 서버 CPU", firing: "지금은 새로 무전에 참여할 수 없어요", pending: "무전 서버 CPU 사용률이 80%를 넘었어요", pendingNote: "2분 넘게 이어지면 새 참여를 막아요.", valueLabel: "무전 서버 CPU는", threshold: 0.8, unit: "pct", severity: "warning" },
 };
 
-export const RULE_IDS = Object.keys(RULES) as RuleId[];
+/** 지금 쓰는 규칙만 */
+export const RULE_IDS = (Object.keys(RULES) as RuleId[]).filter((id) => !RULES[id].retired);
+
+/**
+ * 모니터링 서버에 스왑 규칙을 올린 때. 같은 제목의 경고 기록을 이 앞은 메모리, 뒤는 스왑으로 읽는다.
+ * 지금 값은 백엔드 PR 을 머지한 때다. 웹을 머지하기 전에 실제로 올린 때로 바꾼다
+ */
+export const SWAP_RULE_FROM = Date.parse("2027-01-02T00:34:00+09:00");
 
 /** 무전 과부하는 80% 에서 막고 60% 아래로 내려와야 푼다(rules.yml unloadEvaluator) */
 export const VOICE_RELEASE = 0.6;
@@ -87,6 +98,8 @@ export type Metrics = {
     heap: number | null;
     cpu: number | null;
     mem: number | null;
+    /** 스왑(메모리가 모자랄 때 쓰는 디스크 공간) 사용률 */
+    swap: number | null;
     disk: number | null;
     oom24h: number | null;
     /** DB 연결 풀(HikariCP). 쓰는 중, 최대, 기다리는 요청 */
@@ -125,6 +138,8 @@ export type Trends = {
   hosts: Record<HostKey, HostTrends>;
   /** 운영 서버 자바 메모리(Old Gen) */
   heap: Series;
+  /** 운영 서버 스왑 */
+  swap: Series;
   /** 막대 칸 단위. values[i] 는 [start + i*step, start + (i+1)*step) 동안의 수, 마지막 칸은 지금까지 */
   requests: Series;
   errors: Series;
@@ -200,6 +215,25 @@ export function alertValueOf(text: string | null | undefined): number | null {
 }
 
 // ---------- 알림 기록 ----------
+
+export type AlertAnnotation = { time: number; alertName?: string; newState?: string; text?: string };
+
+/**
+ * 그라파나 상태 기록을 우리 사건으로 바꾼다. 서버 화면과 매일 수집(lib/metrics/server/run.ts)이 같이 쓴다.
+ * 메모리 경고는 제목이 그대로인 채 재는 값만 스왑으로 바뀌어서 시각으로 나눈다. 바뀔 때 이어지던 메모리 경고는
+ * 그때 끝난 것으로 본다(그냥 두면 끝을 만나지 못해 계속 울리는 것으로 남는다)
+ */
+export function alertEventsOf(list: readonly AlertAnnotation[], now: number): AlertEvent[] {
+  const out: AlertEvent[] = [];
+  for (const a of list) {
+    const state = eventStateOf(a.newState ?? "");
+    if (!state || !a.alertName) continue;
+    const id = ruleIdOf(a.alertName);
+    out.push({ rule: id === "host-swap" && a.time < SWAP_RULE_FROM ? "host-mem" : (id ?? a.alertName), at: a.time, state, value: alertValueOf(a.text) });
+  }
+  if (now >= SWAP_RULE_FROM && out.some((e) => e.rule === "host-mem")) out.push({ rule: "host-mem", at: SWAP_RULE_FROM, state: "normal", value: null });
+  return out.sort((a, b) => a.at - b.at);
+}
 
 /** 울린 알림. end 가 null 이면 아직 울리는 중 */
 export type Incident = { rule: string; start: number; end: number | null; peak: number | null };
@@ -445,8 +479,10 @@ export function resourcesOf(m: Metrics | null, key: HostKey): Resource[] {
     const p = m?.prod;
     return [
       { key: "cpu", label: "CPU", value: p?.cpu ?? null, threshold: RULES["host-cpu"].threshold, rule: "host-cpu" },
-      { key: "mem", label: "메모리", value: p?.mem ?? null, threshold: RULES["host-mem"].threshold, rule: "host-mem" },
       { key: "disk", label: "저장 공간", value: p?.disk ?? null, threshold: RULES["host-disk"].threshold, rule: "host-disk" },
+      // 메모리는 평소에도 95% 안팎이라 기준을 두지 않는다. 모자라는지는 스왑이 말해 준다
+      { key: "mem", label: "메모리", value: p?.mem ?? null, threshold: null, rule: null },
+      { key: "swap", label: "스왑 메모리", value: p?.swap ?? null, threshold: RULES["host-swap"].threshold, rule: "host-swap" },
       { key: "heap", label: "자바 메모리", value: p?.heap ?? null, threshold: RULES["api-heap"].threshold, rule: "api-heap" },
     ];
   }
